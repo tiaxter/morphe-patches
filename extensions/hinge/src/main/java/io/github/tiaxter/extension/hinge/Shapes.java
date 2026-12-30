@@ -50,6 +50,21 @@ final class Shapes {
         return new Icon(path, color, true);
     }
 
+    /** An arrow that points down to a tray. */
+    static Drawable backup(int color) {
+        Path path = new Path();
+        path.moveTo(12, 4);
+        path.lineTo(12, 15);
+        path.moveTo(7, 10);
+        path.lineTo(12, 15);
+        path.lineTo(17, 10);
+        path.moveTo(4, 15);
+        path.lineTo(4, 20);
+        path.lineTo(20, 20);
+        path.lineTo(20, 15);
+        return new Icon(path, color, true);
+    }
+
     static GradientDrawable rounded(int color, float radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);

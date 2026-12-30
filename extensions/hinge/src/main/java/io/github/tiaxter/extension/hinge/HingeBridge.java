@@ -27,6 +27,11 @@ public final class HingeBridge {
         return false;
     }
 
+    /** Whether the "Back up history and statistics" patch was applied. */
+    public static boolean isBackupEnabled() {
+        return false;
+    }
+
     /** The id of the person of a SubjectProfile. */
     public static String getId(Object profile) {
         throw notPatched();

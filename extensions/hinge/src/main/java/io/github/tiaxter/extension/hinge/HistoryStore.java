@@ -7,13 +7,14 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The profiles that were shown, on the device only and never in a backup. Not for the main thread. */
+/** The profiles that were shown, on the device only. {@link Backup} can copy them. Not for the main thread. */
 final class HistoryStore extends SQLiteOpenHelper {
 
     private static final long ANY_VERSION = 0;
@@ -156,6 +157,56 @@ final class HistoryStore extends SQLiteOpenHelper {
                 new String[]{id, String.valueOf(ANY_VERSION), String.valueOf(appVersion)})) {
             return cursor.moveToFirst() ? cursor.getBlob(0) : null;
         }
+    }
+
+    boolean isEmpty() {
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT EXISTS (SELECT 1 FROM history) OR EXISTS (SELECT 1 FROM messages)", null)) {
+            return !cursor.moveToFirst() || cursor.getInt(0) == 0;
+        }
+    }
+
+    void export(BackupFile.Writer out) throws IOException {
+        for (String table : new String[]{"history", "messages"}) {
+            out.table(table, getReadableDatabase().rawQuery("SELECT * FROM " + table, null));
+        }
+    }
+
+    void inTransaction(Runnable action) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            action.run();
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** Adds a row of a backup. Of a profile that is already here, the last one that was seen is kept. */
+    boolean restore(String table, BackupFile.Row row) {
+        SQLiteDatabase db = getWritableDatabase();
+        if (table.equals("history")) {
+            String newer = "CASE WHEN excluded.seen > seen THEN excluded.";
+            // One with the full profile is better than one without
+            String better = "CASE WHEN excluded.data IS NOT NULL AND (data IS NULL OR excluded.seen > seen) "
+                    + "THEN excluded.";
+            db.execSQL("INSERT INTO history (id, name, photos, seen, liked, app_version, data) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+                    + "name = " + newer + "name ELSE name END, photos = " + newer + "photos ELSE photos END, "
+                    + "app_version = " + better + "app_version ELSE app_version END, "
+                    + "data = " + better + "data ELSE data END, "
+                    + "liked = MAX(liked, excluded.liked), seen = MAX(seen, excluded.seen)",
+                    row.values("id", "name", "photos", "seen", "liked", "app_version", "data"));
+            return true;
+        }
+        if (table.equals("messages")) {
+            db.execSQL("INSERT INTO messages (id, person, sent, text, photo, question, answer) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING",
+                    row.values("id", "person", "sent", "text", "photo", "question", "answer"));
+            return true;
+        }
+        return false;
     }
 
     void clear() {

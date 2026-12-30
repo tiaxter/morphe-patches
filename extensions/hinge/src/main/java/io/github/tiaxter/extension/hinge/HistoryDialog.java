@@ -35,6 +35,7 @@ final class HistoryDialog extends FullScreenDialog {
         super(activity);
         this.entries = entries;
         boolean none = entries == null || entries.isEmpty();
+        hasBackup = true;
         setUp(strings.history, none ? null : count(), null, none ? message() : grid());
     }
 

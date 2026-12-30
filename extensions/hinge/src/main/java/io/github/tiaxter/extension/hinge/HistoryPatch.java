@@ -193,7 +193,10 @@ public final class HistoryPatch {
         openedProfile = null;
         DOWNLOADS.clear();
         PhotoLoader.clear();
-        run("clear the history", () -> store.clear());
+        run("clear the history", () -> {
+            Backup.beforeLogout();
+            store.clear();
+        });
     }
 
     /** Main thread only. Always the same object, so that Compose does not draw the button again. */
@@ -225,6 +228,11 @@ public final class HistoryPatch {
     }
 
     // endregion
+
+    /** Null if the "Profile history" patch was not applied. */
+    static HistoryStore getStore() {
+        return store;
+    }
 
     /** The activity of Hinge, or null. */
     static Activity getActivity() {
