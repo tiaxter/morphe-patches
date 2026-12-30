@@ -11,6 +11,7 @@ import android.widget.ImageView;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
@@ -74,18 +75,25 @@ final class PhotoLoader {
 
     /** Not for the main thread. */
     static byte[] download(String url) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        copy(url, out, MAX_BYTES);
+        return out.toByteArray();
+    }
+
+    /** Not for the main thread. */
+    static void copy(String url, OutputStream out, long maximum) throws IOException {
         if (!url.startsWith("https://")) throw new IOException("Not HTTPS");
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setConnectTimeout(TIMEOUT);
         connection.setReadTimeout(TIMEOUT);
         try (InputStream in = connection.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            long total = 0;
             byte[] buffer = new byte[16_384];
             for (int read; (read = in.read(buffer)) != -1; ) {
+                total += read;
+                if (total > maximum) throw new IOException("Too large");
                 out.write(buffer, 0, read);
-                if (out.size() > MAX_BYTES) throw new IOException("Too large");
             }
-            return out.toByteArray();
         } finally {
             connection.disconnect();
         }

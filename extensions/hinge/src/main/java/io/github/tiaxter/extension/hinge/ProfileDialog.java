@@ -86,7 +86,7 @@ final class ProfileDialog extends FullScreenDialog {
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setBackground(Shapes.rounded(Color.WHITE, dp(24)));
         button.setContentDescription(strings.download);
-        button.setOnClickListener(view -> HistoryPatch.download(url, name, number));
+        button.setOnClickListener(view -> HistoryPatch.download(url, false, name, number));
         return button;
     }
 

@@ -106,7 +106,7 @@ How it works, in `extensions/hinge/`:
 | `HistoryPatch` | What the patches call from Hinge: a profile was drawn, a like was saved, the user logged out |
 | `HistoryStore`, `ObjectCodec` | Save the profiles. `ObjectCodecCheck` checks that they can be read back |
 | `HistoryDialog`, `ProfileDialog`, `Shapes` | The two screens, their icons and backgrounds |
-| `PhotoSaver` | The "Download photos" patch, see below |
+| `MediaSaver` | The "Download photos" patch, see below |
 | `HingeBridge`, `Lambdas` | Hinge is obfuscated: the patches write the calls to its code here |
 
 What the patches look for in Hinge is in
@@ -115,12 +115,12 @@ with the tag `HingeHistory`.
 
 ## Hinge: download photos
 
-Adds a button next to the like button of each photo in Discover, which downloads that photo. The photos of the profile
-history have it too, if that patch is applied.
+Adds a button next to the like button of each photo and video in Discover, which downloads it. Those of the profile history
+have it too, if that patch is applied.
 
-- Photos are saved in `Pictures/Hinge`, in the gallery. No permission is needed.
+- Photos and videos are saved in `Pictures/Hinge`, in the gallery. No permission is needed.
 - They are downloaded again from the address that Hinge has for them, without the crop and the smaller size that it
-  asks for to show them. Videos have no button. If a photo is no longer there, it fails.
+  asks for to show them. If one is no longer there, it fails.
 - As above, Hinge may limit the account that uses a modified app.
 
 ## 🛠️ Building locally

@@ -17,20 +17,22 @@ final class Lambdas {
         }
     }
 
-    /** Function0: downloads a photo. */
-    static final class DownloadPhoto {
+    /** Function0: downloads a photo or a video. */
+    static final class DownloadMedia {
         private final String url;
+        private final boolean video;
         private final String name;
         private final int number;
 
-        DownloadPhoto(String url, String name, int number) {
+        DownloadMedia(String url, boolean video, String name, int number) {
             this.url = url;
+            this.video = video;
             this.name = name;
             this.number = number;
         }
 
         public Object invoke() {
-            HistoryPatch.download(url, name, number);
+            HistoryPatch.download(url, video, name, number);
             return null;
         }
     }

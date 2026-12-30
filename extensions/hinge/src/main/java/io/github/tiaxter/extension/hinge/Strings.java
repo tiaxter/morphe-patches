@@ -12,12 +12,14 @@ final class Strings {
             "Profile history", "Back", "1 profile", "%d profiles", "No profiles yet",
             "The people you are shown will appear here.", "Could not read the history", "Like sent", "No like",
             "The full profile is not available. These are its photos.",
-            "Download photo", "Photo saved in the gallery", "Photo not downloaded");
+            "Download", "Downloading the video…", "Photo saved in the gallery", "Photo not downloaded",
+            "Video saved in the gallery", "Video not downloaded");
     private static final Strings ITALIAN = new Strings(
             "Cronologia", "Indietro", "1 profilo", "%d profili", "Ancora nessun profilo",
             "Le persone che ti vengono mostrate compariranno qui.", "Impossibile leggere la cronologia",
             "Like inviato", "Nessun like", "Il profilo completo non è disponibile. Queste sono le sue foto.",
-            "Scarica foto", "Foto salvata nella galleria", "Foto non scaricata");
+            "Scarica", "Download del video in corso…", "Foto salvata nella galleria", "Foto non scaricata",
+            "Video salvato nella galleria", "Video non scaricato");
 
     final String history;
     final String back;
@@ -30,13 +32,16 @@ final class Strings {
     final String notLiked;
     final String photosOnly;
     final String download;
-    private final String saved;
-    private final String notSaved;
+    final String downloading;
+    private final String photoSaved;
+    private final String photoNotSaved;
+    private final String videoSaved;
+    private final String videoNotSaved;
 
     private Strings(
             String history, String back, String one, String many, String empty, String emptyHint, String error,
-            String liked, String notLiked, String photosOnly, String download, String saved,
-            String notSaved) {
+            String liked, String notLiked, String photosOnly, String download, String downloading,
+            String photoSaved, String photoNotSaved, String videoSaved, String videoNotSaved) {
         this.history = history;
         this.back = back;
         this.one = one;
@@ -48,8 +53,11 @@ final class Strings {
         this.notLiked = notLiked;
         this.photosOnly = photosOnly;
         this.download = download;
-        this.saved = saved;
-        this.notSaved = notSaved;
+        this.downloading = downloading;
+        this.photoSaved = photoSaved;
+        this.photoNotSaved = photoNotSaved;
+        this.videoSaved = videoSaved;
+        this.videoNotSaved = videoNotSaved;
     }
 
     static Strings get(Context context) {
@@ -67,7 +75,8 @@ final class Strings {
     }
 
     /** The result of a download. */
-    String downloaded(boolean isSaved) {
-        return isSaved ? saved : notSaved;
+    String downloaded(boolean video, boolean saved) {
+        if (video) return saved ? videoSaved : videoNotSaved;
+        return saved ? photoSaved : photoNotSaved;
     }
 }
