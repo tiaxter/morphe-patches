@@ -215,13 +215,7 @@ private fun bridgeCompose() {
         "OpenHistory" to FUNCTION0, "DownloadMedia" to FUNCTION0, "NoAction" to FUNCTION1,
         "ProfileContent" to FUNCTION2, "HistoryIcon" to iconLambda, "DownloadIcon" to iconLambda
     )) {
-        val lambda = mutableClassDefBy("$EXTENSION/Lambdas\$$name;")
-        val invoke = lambda.methods.single { it.name == "invoke" }
-        val implemented = classDefByOrNull(type)?.methods?.any {
-            it.name == invoke.name && it.parameterList == invoke.parameterList && it.returnType == invoke.returnType
-        }
-        if (implemented != true) throw PatchException("$type is not the interface of $name")
-        lambda.interfaces.add(type)
+        implementLambda(name, type)
     }
 
     bridge(
@@ -291,6 +285,17 @@ private fun bridgeCompose() {
             return-void
         """
     )
+}
+
+/** Makes a class of Lambdas implement [type], the interface that Hinge expects it to have. */
+internal fun implementLambda(name: String, type: String) {
+    val lambda = mutableClassDefBy("$EXTENSION/Lambdas\$$name;")
+    val invoke = lambda.methods.single { it.name == "invoke" }
+    val implemented = classDefByOrNull(type)?.methods?.any {
+        it.name == invoke.name && it.parameterList == invoke.parameterList && it.returnType == invoke.returnType
+    }
+    if (implemented != true) throw PatchException("$type is not the interface of $name")
+    lambda.interfaces.add(type)
 }
 
 /** The name that Class.forName() takes. */

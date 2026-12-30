@@ -138,6 +138,23 @@ for each, in `Download/Hinge`. The file can then be shared.
 `ChatReader` reads the database of Hinge, whose names are not obfuscated, `ChatText` writes the text and `ChatExport`
 does the rest. `ChatTextCheck` checks the text. Errors are in the log with the tag `HingeExport`.
 
+## Hinge: profile statistics
+
+Adds a button above your own profile, next to the settings. It shows the likes received by day, day of the week and hour,
+how many of the people you wrote to replied, and which of your photos and prompts brought most matches.
+
+- Hinge only has the likes and matches of now, so each new one is copied when Hinge gets it. Of the likes from before the
+  patch, only those still waiting or that became a match are there.
+- A like has the time at which it was sent. If Hinge does not say what it was for, it is only counted in the totals.
+- A reply is a message received after the first one that you sent. Until a chat is opened, Hinge may only have its last
+  message: it is not counted if that is not enough to know.
+- Only ids, dates and your own photos and prompts are saved: no names and no messages. They are in a database of their own
+  on the device, never in a backup, and are deleted on logout.
+- As above, Hinge may limit the account that uses a modified app.
+
+`HingeDatabase` reads the database of Hinge, `StatsStore` keeps what it finds, `Stats` counts and `StatsDialog` shows it.
+`StatsCheck` checks the counts. Errors are in the log with the tag `HingeStats`.
+
 ## 🛠️ Building locally
 
 - Run `./gradlew buildAndroid` with the Android SDK installed.
