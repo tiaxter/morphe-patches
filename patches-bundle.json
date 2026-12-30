@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T13:18:46",
-  "description": "## [1.5.0](https://github.com/tiaxter/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-30)\n\n### ✨ New Features\n\n* Add video downloads to Hinge ([#3](https://github.com/tiaxter/morphe-patches/issues/3)) ([c73c7b2](https://github.com/tiaxter/morphe-patches/commit/c73c7b2ec8006c6a38888364dd1ceeb6e1ed34c1))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-30T13:54:55",
+  "description": "## [1.6.0](https://github.com/tiaxter/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-30)\n\n### ✨ New Features\n\n* Add downloads to the profiles in the chats of Hinge ([#4](https://github.com/tiaxter/morphe-patches/issues/4)) ([93e3404](https://github.com/tiaxter/morphe-patches/commit/93e340433be259d472e3077898d65c1be718334c))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.6.0"
 }
