@@ -16,7 +16,7 @@ val downloadPhotosPatch = patch(
     execute {
         enable("isDownloadEnabled")
 
-        bridgeIcon("composeDownloadIcon", "ic_download")
+        bridgeIcon("composeDownloadIcon", "ic_arrow_down")
         addProfileButton(
             "composeDownloadButton", action = "getPhotosAction", label = "getDownloadLabel", icon = "getDownloadIcon"
         )

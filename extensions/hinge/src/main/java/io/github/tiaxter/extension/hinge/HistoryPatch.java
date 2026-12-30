@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.IOException;
@@ -34,6 +35,11 @@ public final class HistoryPatch {
 
     /** The profile on the screen. It also has the values that are the same for every profile. */
     private static volatile Object lastProfile;
+
+    // Hinge fades the profile before it out, and can draw it again meanwhile. Main thread only
+    private static final long FADE_OUT = 500;
+    private static Object leavingProfile;
+    private static long shownAt;
 
     /** The profile of the history that is open. */
     private static volatile Object openedProfile;
@@ -73,6 +79,10 @@ public final class HistoryPatch {
 
     private static void save(Object profile) {
         if (profile == lastProfile) return;
+        long now = SystemClock.uptimeMillis();
+        if (profile == leavingProfile && now - shownAt < FADE_OUT) return;
+        leavingProfile = lastProfile;
+        shownAt = now;
         lastProfile = profile;
         run("save a profile", () -> {
             ObjectCodec.Encoded data = null;
@@ -99,6 +109,7 @@ public final class HistoryPatch {
     /** Called when Hinge deletes its database, which it does when the user logs out. */
     public static void onLogout() {
         lastProfile = null;
+        leavingProfile = null;
         openedProfile = null;
         PhotoLoader.clear();
         run("clear the history", () -> store.clear());

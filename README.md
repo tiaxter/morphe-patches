@@ -119,7 +119,8 @@ Adds a button next to the profiles in Discover, and to the profiles of the histo
 shows the photos of the profile: tap one to download it, or download them all.
 
 - Photos are saved in `Pictures/Hinge`, in the gallery. No permission is needed.
-- They are downloaded again from the address that Hinge has for them. If a photo is no longer there, it fails.
+- They are downloaded again from the address that Hinge has for them, without the crop and the smaller size that it
+  asks for to show them. Of a video, only its still image is downloaded. If a photo is no longer there, it fails.
 - As above, Hinge may limit the account that uses a modified app.
 
 ## 🛠️ Building locally
