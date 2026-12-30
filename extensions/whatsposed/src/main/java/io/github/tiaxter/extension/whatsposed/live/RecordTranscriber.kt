@@ -96,7 +96,7 @@ internal class RecordTranscriber private constructor(
 
         private val window = TranscriptWindow(
             activity,
-            ThemeColor.of(activity, bridge, preferences),
+            WindowColors.of(activity, ThemeColor.of(activity, bridge, preferences)),
             TranscriptWindow.Texts(
                 listening = string("live_transcription_listening"),
                 send = string("live_transcription_send"),

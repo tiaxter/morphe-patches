@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.Rect
@@ -32,7 +31,7 @@ import android.widget.TextView
 @SuppressLint("ViewConstructor", "SetTextI18n")
 internal class TranscriptWindow(
     private val activity: Activity,
-    private val accent: Int,
+    private val palette: WindowColors,
     private val texts: Texts,
     private val languages: List<Language>,
     private val onLanguage: (Language) -> Unit,
@@ -44,13 +43,7 @@ internal class TranscriptWindow(
 
     class Texts(val listening: String, val send: String, val sending: String, val language: String)
 
-    private val isDark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-        Configuration.UI_MODE_NIGHT_YES
-    private val surface = if (isDark) 0xFF1F2C34.toInt() else Color.WHITE
-    private val primary = if (isDark) 0xFFE9EDEF.toInt() else 0xFF111B21.toInt()
-    private val secondary = if (isDark) 0xFF8696A0.toInt() else 0xFF667781.toInt()
-
-    private val translucentAccent = accent and 0xFFFFFF or 0x33000000
+    private val translucentAccent = palette.accent and 0xFFFFFF or 0x33000000
 
     private val languageName = label(15f).apply { maxLines = 1 }
     private val languageButton = pill(Icon.globe(), languageName, Icon.chevronUp()).apply {
@@ -66,7 +59,7 @@ internal class TranscriptWindow(
         setPadding(dp(18), dp(14), dp(18), dp(14))
         gravity = Gravity.TOP or Gravity.START
         hint = texts.listening
-        setHintTextColor(secondary)
+        setHintTextColor(palette.secondaryText)
         highlightColor = translucentAccent
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
             InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
@@ -75,10 +68,10 @@ internal class TranscriptWindow(
         maxHeight = dp(150)
         isSaveEnabled = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            textCursorDrawable = rounded(accent, 1).apply { setSize(dp(2), 0) }
-            textSelectHandle?.let { setTextSelectHandle(it.mutate().apply { setTint(accent) }) }
-            textSelectHandleLeft?.let { setTextSelectHandleLeft(it.mutate().apply { setTint(accent) }) }
-            textSelectHandleRight?.let { setTextSelectHandleRight(it.mutate().apply { setTint(accent) }) }
+            textCursorDrawable = rounded(palette.accent, 1).apply { setSize(dp(2), 0) }
+            textSelectHandle?.let { setTextSelectHandle(it.mutate().apply { setTint(palette.accent) }) }
+            textSelectHandleLeft?.let { setTextSelectHandleLeft(it.mutate().apply { setTint(palette.accent) }) }
+            textSelectHandleRight?.let { setTextSelectHandleRight(it.mutate().apply { setTint(palette.accent) }) }
         }
     }
     private var isUpdating = false
@@ -91,7 +84,7 @@ internal class TranscriptWindow(
         private set
 
     private val status = label(13f).apply {
-        setTextColor(secondary)
+        setTextColor(palette.secondaryText)
         setPadding(dp(18), 0, dp(18), dp(12))
         visibility = View.GONE
     }
@@ -113,12 +106,12 @@ internal class TranscriptWindow(
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(surface, 24).apply { setStroke(dp(2), accent) }
+            background = rounded(palette.surface, 24).apply { setStroke(dp(2), palette.accent) }
             clipToOutline = true
             elevation = dp(6).toFloat()
             // The glow
-            outlineAmbientShadowColor = accent
-            outlineSpotShadowColor = accent
+            outlineAmbientShadowColor = palette.accent
+            outlineSpotShadowColor = palette.accent
             addView(transcript, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(status, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(languageScroll, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -255,10 +248,12 @@ internal class TranscriptWindow(
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(40)
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = RippleDrawable(ColorStateList.valueOf(translucentAccent), rounded(surface, 20), rounded(Color.WHITE, 20))
+            background = RippleDrawable(
+                ColorStateList.valueOf(translucentAccent), rounded(palette.surface, 20), rounded(Color.WHITE, 20)
+            )
             elevation = dp(3).toFloat()
             fun add(path: Path, start: Int, end: Int) = addView(
-                View(activity).apply { background = Icon(dp(20), primary, path) },
+                View(activity).apply { background = Icon(dp(20), palette.text, path) },
                 LinearLayout.LayoutParams(dp(20), dp(20)).apply {
                     marginStart = dp(start)
                     marginEnd = dp(end)
@@ -272,7 +267,7 @@ internal class TranscriptWindow(
     private fun label(size: Float) = TextView(activity).apply { style(size) }
 
     private fun TextView.style(size: Float) {
-        setTextColor(primary)
+        setTextColor(palette.text)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
