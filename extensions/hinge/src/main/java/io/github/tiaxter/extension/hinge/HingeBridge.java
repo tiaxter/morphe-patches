@@ -135,6 +135,19 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /**
+     * Adds the button of the statistics to the header of the user's own profile, which calls this with its own
+     * parameters. Only the first and the last one are used.
+     */
+    public static void composeHeaderButton(
+            Object scope, Object rowScope, Object onPreferences, Object onSettings, Object composer) {
+        throw notPatched();
+    }
+
+    public static void composeStatsIcon(Object scope, Object composer, int flags) {
+        throw notPatched();
+    }
+
     /** The profile as in Discover. {@code callback} is a Function1. */
     public static void composeProfile(Object profile, Object callback, Object composer) {
         throw notPatched();

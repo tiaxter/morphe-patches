@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/tiaxter/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add profile statistics to Hinge ([#8](https://github.com/tiaxter/morphe-patches/issues/8)) ([77dadf3](https://github.com/tiaxter/morphe-patches/commit/77dadf3332aaee2c3f7297c3f81a5e15a99ed38a))
+
 ## [1.7.0](https://github.com/tiaxter/morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-30)
 
 ### ✨ New Features

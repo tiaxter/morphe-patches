@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Download photos",
@@ -104,6 +104,33 @@
     {
       "name": "Profile history",
       "description": "Adds a button above \"save for later\" that shows the profiles seen before in Discover, and whether they were liked. The history stays on the device and is deleted on logout. Hinge may detect a modified app and limit the account.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.hinge.app",
+          "name": "Hinge",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.16.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Profile statistics",
+      "description": "Adds a button above your own profile that shows when you receive likes, how many people reply to you, and which photos and prompts bring matches. The statistics stay on the device and are deleted on logout. Hinge may detect a modified app and limit the account.",
       "default": true,
       "category": null,
       "compatiblePackages": [

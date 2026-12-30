@@ -74,4 +74,20 @@ final class Lambdas {
             return null;
         }
     }
+
+    /** Function0: opens the statistics. */
+    static final class OpenStats {
+        public Object invoke() {
+            StatsPatch.open();
+            return null;
+        }
+    }
+
+    /** Function3, a composable. */
+    static final class StatsIcon {
+        public Object invoke(Object scope, Object composer, Object flags) {
+            HingeBridge.composeStatsIcon(scope, composer, (Integer) flags);
+            return null;
+        }
+    }
 }
