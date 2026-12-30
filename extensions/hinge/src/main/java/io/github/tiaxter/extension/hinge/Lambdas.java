@@ -17,6 +17,14 @@ final class Lambdas {
         }
     }
 
+    /** Function0: opens the photos of the profile on the screen. */
+    static final class OpenPhotos {
+        public Object invoke() {
+            HistoryPatch.openPhotos();
+            return null;
+        }
+    }
+
     /** Function1: does nothing. */
     static final class NoAction {
         public Object invoke(Object argument) {
@@ -43,6 +51,14 @@ final class Lambdas {
     static final class HistoryIcon {
         public Object invoke(Object scope, Object composer, Object flags) {
             HingeBridge.composeIcon(scope, composer, (Integer) flags);
+            return null;
+        }
+    }
+
+    /** Function3, a composable. */
+    static final class DownloadIcon {
+        public Object invoke(Object scope, Object composer, Object flags) {
+            HingeBridge.composeDownloadIcon(scope, composer, (Integer) flags);
             return null;
         }
     }

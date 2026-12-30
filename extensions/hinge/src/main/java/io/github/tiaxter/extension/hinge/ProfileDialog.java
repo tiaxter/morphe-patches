@@ -20,7 +20,10 @@ final class ProfileDialog extends FullScreenDialog {
         super(activity);
         composeView = profile == null ? null : HingeBridge.createComposeView(
                 activity, HingeBridge.createComposable(new Lambdas.ProfileContent(profile), 0x74696179));
-        setUp(entry.name, likeLabel(entry.liked), composeView == null ? photos(entry) : composeView);
+        View download = !HingeBridge.isDownloadEnabled() || entry.photos.isEmpty() ? null : button(
+                Shapes.download(TEXT), strings.downloadPhotos,
+                view -> new PhotosDialog(activity, entry.name, entry.photos).show());
+        setUp(entry.name, likeLabel(entry.liked), download, composeView == null ? photos(entry) : composeView);
     }
 
     @Override

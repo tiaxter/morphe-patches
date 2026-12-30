@@ -103,14 +103,24 @@ How it works, in `extensions/hinge/`:
 
 | Part | Does |
 | --- | --- |
-| `HistoryPatch` | What the patch calls from Hinge: a profile was drawn, a like was saved, the user logged out |
+| `HistoryPatch` | What the patches call from Hinge: a profile was drawn, a like was saved, the user logged out |
 | `HistoryStore`, `ObjectCodec` | Save the profiles. `ObjectCodecCheck` checks that they can be read back |
 | `HistoryDialog`, `ProfileDialog`, `Shapes` | The two screens, their icons and backgrounds |
-| `HingeBridge`, `Lambdas` | Hinge is obfuscated: the patch writes the calls to its code here |
+| `PhotosDialog`, `PhotoSaver` | The "Download photos" patch, see below |
+| `HingeBridge`, `Lambdas` | Hinge is obfuscated: the patches write the calls to its code here |
 
-What the patch looks for in Hinge is in
+What the patches look for in Hinge is in
 [`Fingerprints.kt`](patches/src/main/kotlin/io/github/tiaxter/patches/hinge/Fingerprints.kt). Errors are in the log
 with the tag `HingeHistory`.
+
+## Hinge: download photos
+
+Adds a button next to the profiles in Discover, and to the profiles of the history if that patch is applied too. It
+shows the photos of the profile: tap one to download it, or download them all.
+
+- Photos are saved in `Pictures/Hinge`, in the gallery. No permission is needed.
+- They are downloaded again from the address that Hinge has for them. If a photo is no longer there, it fails.
+- As above, Hinge may limit the account that uses a modified app.
 
 ## 🛠️ Building locally
 

@@ -4,8 +4,8 @@ import android.content.Context;
 import android.view.View;
 
 /**
- * The code of Hinge that the extension uses. Its names are obfuscated, so the "Profile history" patch finds them and
- * writes the body of these methods.
+ * The code of Hinge that the extension uses. Its names are obfuscated, so the patches find them and
+ * write the body of these methods.
  */
 @SuppressWarnings("unused")
 public final class HingeBridge {
@@ -15,6 +15,16 @@ public final class HingeBridge {
 
     private static UnsupportedOperationException notPatched() {
         return new UnsupportedOperationException("Not patched");
+    }
+
+    /** Whether the "Profile history" patch was applied. */
+    public static boolean isHistoryEnabled() {
+        return false;
+    }
+
+    /** Whether the "Download photos" patch was applied. */
+    public static boolean isDownloadEnabled() {
+        return false;
     }
 
     /** The id of the person of a SubjectProfile. */
@@ -74,7 +84,18 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** Like {@link #composeButton}, with the button that downloads the photos. */
+    public static void composeDownloadButton(
+            Object size, Object onSnooze, Object snoozeTooltip, Object onSkip, String snoozeLabel, String skipLabel,
+            Object modifier, Object composer) {
+        throw notPatched();
+    }
+
     public static void composeIcon(Object scope, Object composer, int flags) {
+        throw notPatched();
+    }
+
+    public static void composeDownloadIcon(Object scope, Object composer, int flags) {
         throw notPatched();
     }
 

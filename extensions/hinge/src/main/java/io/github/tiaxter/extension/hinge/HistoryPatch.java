@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** What the "Profile history" patch calls from the code of Hinge. */
+/** What the "Profile history" and "Download photos" patches call from the code of Hinge. */
 @SuppressWarnings("unused")
 public final class HistoryPatch {
 
@@ -40,6 +40,8 @@ public final class HistoryPatch {
 
     private static Object openAction;
     private static Object icon;
+    private static Object photosAction;
+    private static Object downloadIcon;
 
     private HistoryPatch() {
     }
@@ -48,7 +50,7 @@ public final class HistoryPatch {
 
     public static void onActivityCreated(Activity created) {
         activity = new WeakReference<>(created);
-        if (store != null) return;
+        if (store != null || !HingeBridge.isHistoryEnabled()) return;
         Context context = created.getApplicationContext();
         try {
             appVersion = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
@@ -118,6 +120,24 @@ public final class HistoryPatch {
         return Strings.get(activity.get()).history;
     }
 
+    /** Main thread only, as the three above but for the button that downloads the photos. */
+    public static Object getPhotosAction() {
+        if (photosAction == null) photosAction = new Lambdas.OpenPhotos();
+        return photosAction;
+    }
+
+    /** Main thread only. */
+    public static Object getDownloadIcon() {
+        if (downloadIcon == null) {
+            downloadIcon = HingeBridge.createComposable(new Lambdas.DownloadIcon(), 0x7469617A);
+        }
+        return downloadIcon;
+    }
+
+    public static String getDownloadLabel() {
+        return Strings.get(activity.get()).downloadPhotos;
+    }
+
     // endregion
 
     /** Main thread only. */
@@ -127,6 +147,19 @@ public final class HistoryPatch {
         load("read the history", () -> store.list(), entries -> {
             if (!current.isFinishing() && !current.isDestroyed()) new HistoryDialog(current, entries).show();
         });
+    }
+
+    /** Main thread only. Opens the photos of the profile that Discover shows. */
+    static void openPhotos() {
+        Activity current = activity.get();
+        Object profile = lastProfile;
+        if (current == null || current.isFinishing() || profile == null) return;
+        try {
+            String name = HingeBridge.getName(profile);
+            new PhotosDialog(current, name == null ? "" : name, photos(profile)).show();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            log("read the photos", e);
+        }
     }
 
     /** Main thread only. Gives null if the full profile is not available. */

@@ -35,7 +35,7 @@ final class HistoryDialog extends FullScreenDialog {
         super(activity);
         this.entries = entries;
         boolean none = entries == null || entries.isEmpty();
-        setUp(strings.history, none ? null : count(), none ? message() : grid());
+        setUp(strings.history, none ? null : count(), null, none ? message() : grid());
     }
 
     private View count() {
