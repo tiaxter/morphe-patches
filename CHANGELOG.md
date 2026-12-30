@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/tiaxter/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add photo downloads to Hinge ([#2](https://github.com/tiaxter/morphe-patches/issues/2)) ([167a882](https://github.com/tiaxter/morphe-patches/commit/167a88215b634a0df2c0e3706e1cd24670003cad))
+
 ## [1.3.0](https://github.com/tiaxter/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 ### ✨ New Features
