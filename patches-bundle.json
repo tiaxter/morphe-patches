@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T00:24:53",
-  "description": "## 1.0.0 (2026-12-30)\n\n### ✨ New Features\n\n* Add tinyasr transcription patch for WhatsPosed ([7b34892](https://github.com/tiaxter/morphe-patches/commit/7b34892bc32faae4815b377d5a0e83583cce7f84))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-30T09:38:51",
+  "description": "## [1.1.0](https://github.com/tiaxter/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-30)\n\n### ✨ New Features\n\n* Add live transcription while recording to WhatsPosed ([fa32b78](https://github.com/tiaxter/morphe-patches/commit/fa32b780cd8e899067ca19fd40e1ff87621ef186))\n* Make the live transcript editable while recording ([99c137d](https://github.com/tiaxter/morphe-patches/commit/99c137d6e8ff322af38179b4ae0bb0af43a527c5))\n* Use the theme colour in the live transcription window ([983b022](https://github.com/tiaxter/morphe-patches/commit/983b022ce34d012c483b2df32d69a1ec884fd870))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
