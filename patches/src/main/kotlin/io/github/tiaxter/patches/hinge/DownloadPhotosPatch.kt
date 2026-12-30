@@ -18,8 +18,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 @Suppress("unused")
 val downloadPhotosPatch = patch(
     name = "Download photos",
-    description = "Adds a button next to the like button of each photo and video in Discover, and to those of " +
-        "\"Profile history\", to download it to the gallery. " +
+    description = "Adds a button next to the like button of each photo and video in Discover, and to those of the " +
+        "profiles in chats and \"Profile history\", to download it to the gallery. " +
         "Hinge may detect a modified app and limit the account.",
     default = true
 ) {
@@ -53,6 +53,9 @@ val downloadPhotosPatch = patch(
             icon = "getDownloadIcon"
         )
         addToPhotos(modifier)
+        ChatProfileFingerprint.method.addInstructions(
+            0, "invoke-static/range { p0 .. p0 }, $HISTORY_CLASS->onChatProfileDrawn($OBJECT)V"
+        )
     }
 }
 

@@ -115,8 +115,8 @@ with the tag `HingeHistory`.
 
 ## Hinge: download photos
 
-Adds a button next to the like button of each photo and video in Discover, which downloads it. Those of the profile history
-have it too, if that patch is applied.
+Adds a button next to the like button of each photo and video in Discover, which downloads it. Those of the profile opened
+from a chat have it too, and those of the profile history if that patch is applied.
 
 - Photos and videos are saved in `Pictures/Hinge`, in the gallery. No permission is needed.
 - They are downloaded again from the address that Hinge has for them, without the crop and the smaller size that it

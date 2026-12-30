@@ -169,6 +169,16 @@ internal object IconFingerprint : Fingerprint(
     }
 )
 
+/** The profile of a match, next to the messages in a chat. */
+internal object ChatProfileFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "V",
+    // profile, ..., modifier, list state, padding, nudge, onNudge, ..., composer, flags
+    parameters = {
+        listOf(SubjectProfileFingerprint.originalClassDef.type, "Z", "L", "L", "L", "L", FUNCTION1, "L", "L", "I")
+    },
+)
+
 /** Draws a photo or a video of a profile, with its buttons. */
 internal object PhotoCardFingerprint : Fingerprint(
     name = "invoke",
