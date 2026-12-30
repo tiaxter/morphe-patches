@@ -83,6 +83,34 @@ How it works, in `extensions/whatsposed/.../live/`:
 
 The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.
 
+## Hinge: profile history
+
+Adds a button above "save for later" in Discover. It opens the profiles that were shown before, the last one first,
+with their name and first photo. A profile opens as in Discover but without the like buttons, and says whether it was
+liked.
+
+- Hinge verifies on its servers that the app is the original one, and may limit the account that uses a modified app.
+- Patch the app with its splits (`.apkm`, `.apks`): Hinge does not start with the base APK alone.
+- The history starts empty, and only has profiles shown by the patched app. It is in a database of its own on the
+  device, never in a backup, and is deleted on logout.
+- Photos are loaded again from Hinge. If one is no longer there, the initial of the name is shown.
+- Profiles are saved without obfuscated names, so they still open after an update of Hinge. If the update changed what
+  a profile has, the older ones only show their name and photos.
+- Hinge only shows the column of buttons next to a profile, so with no profile left the history cannot be opened.
+
+How it works, in `extensions/hinge/`:
+
+| Part | Does |
+| --- | --- |
+| `HistoryPatch` | What the patch calls from Hinge: a profile was drawn, a like was saved, the user logged out |
+| `HistoryStore`, `ObjectCodec` | Save the profiles. `ObjectCodecCheck` checks that they can be read back |
+| `HistoryDialog`, `ProfileDialog`, `Shapes` | The two screens, their icons and backgrounds |
+| `HingeBridge`, `Lambdas` | Hinge is obfuscated: the patch writes the calls to its code here |
+
+What the patch looks for in Hinge is in
+[`Fingerprints.kt`](patches/src/main/kotlin/io/github/tiaxter/patches/hinge/Fingerprints.kt). Errors are in the log
+with the tag `HingeHistory`.
+
 ## 🛠️ Building locally
 
 - Run `./gradlew buildAndroid` with the Android SDK installed.

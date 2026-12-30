@@ -56,7 +56,17 @@ jobs:
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      # So a branch can be tried before it is released.
+      - name: Upload patches file
+        if: steps.release.outputs.new_release_published != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches-${{ github.sha }}
+          path: patches/build/libs/patches-*.mpp
+          if-no-files-found: error
+          retention-days: 14
 
   # Keeps dev in sync with every change to main, with or without a release.
   # This must run after the release job, because release commits do not trigger workflows.
