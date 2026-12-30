@@ -65,8 +65,9 @@ private fun addToPhotos(modifier: String) {
     val likeButtons = method.instructions.withIndex().filter { (_, instruction) ->
         instruction.opcode == Opcode.INVOKE_STATIC_RANGE && instruction.getReference<MethodReference>()?.let {
             val parameters = it.parameterTypes.map(CharSequence::toString)
-            it.returnType == "V" && parameters.size == 6 && parameters[1] == media && parameters[3] == modifier &&
-                parameters[4] == composer && parameters[5] == "I"
+            // The caption has the same parameters, but its state is a boolean
+            it.returnType == "V" && parameters.size == 6 && parameters[0] != "Z" && parameters[1] == media &&
+                parameters[3] == modifier && parameters[4] == composer && parameters[5] == "I"
         } == true
     }
     val (index, instruction) = likeButtons.singleOrNull()
