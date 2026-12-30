@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/tiaxter/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* Match the live transcription window to the message field ([6c99546](https://github.com/tiaxter/morphe-patches/commit/6c995463fe00e9b6a9fdb53874347ec85443b966))
+
 ## [1.1.0](https://github.com/tiaxter/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-30)
 
 ### ✨ New Features
