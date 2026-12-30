@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **5 patches** across **3 apps** · back to [README](README.md)
+
+---
+
+## Hinge (co.hinge.app)
+
+**Supported versions:** `10.16.0`
+
+| Patch | Details |
+|---|---|
+| **Profile history** | Adds a button above "save for later" that shows the profiles seen before in Discover, and whether they were liked. The history stays on the device and is deleted on logout. Hinge may detect a modified app and limit the account. |
 
 ---
 

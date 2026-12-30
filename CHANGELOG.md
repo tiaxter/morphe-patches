@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/tiaxter/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add profile history to Hinge ([#1](https://github.com/tiaxter/morphe-patches/issues/1)) ([999e505](https://github.com/tiaxter/morphe-patches/commit/999e505c3e7ca4d18b0ce8cea6276c8133cee0d7))
+
 ## [1.2.0](https://github.com/tiaxter/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
 
 ### ✨ New Features
