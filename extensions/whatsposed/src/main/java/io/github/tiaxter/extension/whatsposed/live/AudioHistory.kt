@@ -1,12 +1,15 @@
 package io.github.tiaxter.extension.whatsposed.live
 
-/** The audio of the recording, to transcribe it again in another language. In memory only, and not without limit. */
+/** The audio of the recording, to transcribe it again if needed. In memory only, and not without limit. */
 internal class AudioHistory {
 
     private var pieces = ArrayList<ShortArray>()
     private var size = 0
 
-    /** Whether the recording is longer than what is kept: then its text so far cannot be redone. */
+    /** How many pieces there are, for [removeFirst]. */
+    val count get() = pieces.size
+
+    /** Whether there was more audio than what is kept: then nothing is, until [clear]. */
     var isIncomplete = false
         private set
 
@@ -23,9 +26,17 @@ internal class AudioHistory {
 
     fun pieces(): List<FloatArray> = pieces.map { piece -> FloatArray(piece.size) { piece[it] / 32768f } }
 
+    fun removeFirst(count: Int) {
+        val removed = pieces.subList(0, minOf(count, pieces.size))
+        size -= removed.sumOf { it.size }
+        removed.clear()
+    }
+
+    /** Starts again from here. */
     fun clear() {
         pieces = ArrayList()
         size = 0
+        isIncomplete = false
     }
 
     private companion object {

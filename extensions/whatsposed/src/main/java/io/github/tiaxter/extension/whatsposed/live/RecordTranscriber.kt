@@ -79,14 +79,17 @@ internal class RecordTranscriber private constructor(
         private var transcriber: LiveTranscriber? = null
         private var language = options.initial()
 
-        // Text that a change of language does not redo, see AudioHistory
-        private var keptText = ""
-        private var text = ""
+        private val merger = TranscriptMerger()
+
+        // Whether the text has parts that the history cannot give back
+        private var isTextKept = false
+        private var sentPieces = 0
         private var ended = false
         private var sending = false
 
         /** The transcriber gave up, see [LiveTranscriber.Listener.onError]. */
         private var failed = false
+        private var isRetry = false
 
         var isPaused = false
             private set
@@ -157,7 +160,7 @@ internal class RecordTranscriber private constructor(
             if (!sending) transcriber?.push(audio)
         }
 
-        /** Starts from the beginning of the recording. */
+        /** Starts with the audio in the history. */
         private fun transcribe() {
             transcriber?.close()
             failed = false
@@ -165,9 +168,8 @@ internal class RecordTranscriber private constructor(
             fun update(action: () -> Unit) = onMain { if (transcriber === current) action() }
             val listener = object : LiveTranscriber.Listener {
                 override fun onText(text: String) = update {
-                    this@Recording.text = join(keptText, text)
                     window.setStatus(null)
-                    window.setText(this@Recording.text)
+                    window.update(merger.merge(window.text, text))
                 }
 
                 override fun onDownload(bytes: Long) = update {
@@ -180,11 +182,22 @@ internal class RecordTranscriber private constructor(
 
                 override fun onError(error: Throwable, fatal: Boolean) = update {
                     if (fatal) failed = true
-                    if (fatal && sending) stopSending()
-                    showError(error)
+                    when {
+                        !fatal || !sending -> showError(error)
+                        // Twice in a row, and the user wrote what is missing
+                        isRetry && window.isEdited && window.text.isNotBlank() -> sendText()
+                        else -> {
+                            stopSending()
+                            redo()
+                            showError(error)
+                        }
+                    }
                 }
 
-                override fun onFinished(text: String) = update { sendText(join(keptText, text).trim()) }
+                override fun onFinished(text: String) = update {
+                    window.update(merger.merge(window.text, text, isFinal = true))
+                    sendText()
+                }
             }
             current = options.createTranscriber(language, listener)
             transcriber = current
@@ -196,12 +209,27 @@ internal class RecordTranscriber private constructor(
             language = chosen
             options.save(chosen)
             window.setStatus(null)
-            restart()
+            if (isTextKept || window.isEdited || history.isIncomplete) {
+                // The new language is for what comes next
+                isTextKept = true
+                history.clear()
+                transcriber?.pending()?.takeIf { it.isNotEmpty() }?.let(history::add)
+            } else {
+                window.update("")
+            }
+            merger.reset()
+            transcribe()
         }
 
-        private fun restart() {
-            if (history.isIncomplete) keptText = text else text = ""
-            window.setText(text)
+        /** Transcribes the same audio again, after an error. */
+        private fun redo() {
+            if (history.isIncomplete) {
+                isTextKept = true
+                history.clear()
+                merger.reset()
+            } else {
+                merger.catchUp()
+            }
             transcribe()
         }
 
@@ -219,23 +247,30 @@ internal class RecordTranscriber private constructor(
             sending = true
             window.setSending(true)
             // Tries again, with all that was said
-            if (failed) restart()
+            isRetry = failed
+            if (failed) redo()
+            // What is said from now on is only needed if the text is not sent
+            sentPieces = history.count
             transcriber?.finish()
         }
 
-        /** Goes on listening: what was said meanwhile is in the history. */
         private fun stopSending() {
             sending = false
             window.setSending(false)
-            restart()
         }
 
         /** The recording is only discarded now that its text is certain. */
-        private fun sendText(text: String) {
+        private fun sendText() {
+            val text = window.text.trim()
             val discard = window.discardButton()
             if (text.isEmpty() || discard == null) {
                 toast(if (text.isEmpty()) "live_transcription_empty" else "live_transcription_send_failed")
                 stopSending()
+                // Goes on with what was said meanwhile: the rest is already in the text
+                isTextKept = true
+                history.removeFirst(sentPieces)
+                merger.reset()
+                transcribe()
                 return
             }
             discard.performClick()
@@ -290,9 +325,6 @@ internal class RecordTranscriber private constructor(
                 }
             )
         }
-
-        private fun join(first: String, second: String) =
-            if (first.isEmpty() || second.isEmpty()) first + second else "$first $second"
 
         /** Nothing is shown for a recording that ended. */
         private fun onMain(action: () -> Unit) {

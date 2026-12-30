@@ -11,11 +11,18 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -50,8 +57,32 @@ internal class TranscriptWindow(
     private val sendLabel = label(15f).apply { text = texts.send }
     private val sendButton = pill(Icon.message(), sendLabel, null).apply { setOnClickListener { onSend() } }
 
-    private val transcript = label(19f).apply { setPadding(dp(18), dp(14), dp(18), dp(14)) }
-    private val transcriptScroll = LimitedScrollView(activity, dp(150)).apply { addView(transcript) }
+    private val transcript = EditText(activity).apply {
+        style(19f)
+        background = null
+        setPadding(dp(18), dp(14), dp(18), dp(14))
+        gravity = Gravity.TOP or Gravity.START
+        hint = texts.listening
+        setHintTextColor(secondary)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+        // In landscape the keyboard would otherwise cover the recording
+        imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+        maxHeight = dp(150)
+        isSaveEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            textCursorDrawable = rounded(ACCENT, 1).apply { setSize(dp(2), 0) }
+        }
+    }
+    private var isUpdating = false
+
+    /** What the field contains, with the changes of the user. */
+    val text: String get() = transcript.text.toString()
+
+    /** Whether the user changed the text. */
+    var isEdited = false
+        private set
+
     private val status = label(13f).apply {
         setTextColor(secondary)
         setPadding(dp(18), 0, dp(18), dp(12))
@@ -81,7 +112,7 @@ internal class TranscriptWindow(
             // The green glow
             outlineAmbientShadowColor = ACCENT
             outlineSpotShadowColor = ACCENT
-            addView(transcriptScroll, LinearLayout.LayoutParams(MATCH, WRAP))
+            addView(transcript, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(status, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(languageScroll, LinearLayout.LayoutParams(MATCH, WRAP))
             // Touches do not go through to the messages
@@ -106,7 +137,13 @@ internal class TranscriptWindow(
                 }
             }, LinearLayout.LayoutParams(MATCH, WRAP))
         }
-        setText("")
+        transcript.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) {
+                if (!isUpdating) isEdited = true
+            }
+        })
         container.addView(view, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM))
         container.viewTreeObserver.addOnGlobalLayoutListener(onLayout)
         place()
@@ -118,13 +155,36 @@ internal class TranscriptWindow(
     fun dismiss() {
         container.viewTreeObserver.removeOnGlobalLayoutListener(onLayout)
         view.animate().cancel()
+        hideKeyboard()
         container.removeView(view)
     }
 
-    fun setText(text: String) {
-        transcript.text = text.ifEmpty { texts.listening }
-        transcript.setTextColor(if (text.isEmpty()) secondary else primary)
-        transcriptScroll.post { transcriptScroll.fullScroll(View.FOCUS_DOWN) }
+    /** Only replaces the end that differs, and leaves the cursor where it is: the user may be typing. */
+    fun update(text: String) {
+        val field = transcript.text
+        val same = field.toString().commonPrefixWith(text).length
+        if (same == field.length && same == text.length) return
+        val start = transcript.selectionStart
+        val end = transcript.selectionEnd
+        isUpdating = true
+        try {
+            field.replace(same, field.length, text, same, text.length)
+        } finally {
+            isUpdating = false
+        }
+        if (transcript.isFocused) {
+            transcript.setSelection(start.coerceIn(0, field.length), end.coerceIn(0, field.length))
+        } else {
+            transcript.setSelection(field.length)
+            transcript.post { if (!transcript.isFocused) transcript.bringPointIntoView(transcript.length()) }
+        }
+    }
+
+    private fun hideKeyboard() {
+        if (!transcript.isFocused) return
+        activity.getSystemService(InputMethodManager::class.java)
+            .hideSoftInputFromWindow(transcript.windowToken, 0)
+        transcript.clearFocus()
     }
 
     fun setStatus(text: String?) {
@@ -134,6 +194,8 @@ internal class TranscriptWindow(
 
     fun setSending(sending: Boolean) {
         sendLabel.text = if (sending) texts.sending else texts.send
+        // What is sent is what the user sees
+        transcript.isEnabled = !sending
         listOf(sendButton, languageButton).forEach {
             it.isEnabled = !sending
             it.alpha = if (sending) 0.6f else 1f
@@ -142,8 +204,9 @@ internal class TranscriptWindow(
 
     private fun toggleLanguages() {
         val show = languageScroll.visibility != View.VISIBLE
+        if (show) hideKeyboard()
         languageScroll.visibility = if (show) View.VISIBLE else View.GONE
-        transcriptScroll.visibility = if (show) View.GONE else View.VISIBLE
+        transcript.visibility = if (show) View.GONE else View.VISIBLE
         status.visibility = if (show || status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -199,7 +262,9 @@ internal class TranscriptWindow(
             if (trailing != null) add(trailing, 6, 0)
         }
 
-    private fun label(size: Float) = TextView(activity).apply {
+    private fun label(size: Float) = TextView(activity).apply { style(size) }
+
+    private fun TextView.style(size: Float) {
         setTextColor(primary)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

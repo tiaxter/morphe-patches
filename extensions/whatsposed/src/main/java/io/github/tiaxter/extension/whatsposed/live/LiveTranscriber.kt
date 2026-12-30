@@ -8,6 +8,9 @@ internal interface LiveTranscriber {
     /** No more audio: [Listener.onFinished] follows with the final text, or [Listener.onError]. */
     fun finish()
 
+    /** Audio that is not in the text yet, as far as it is known. */
+    fun pending(): FloatArray
+
     /** Drops everything: the listener is not called anymore. */
     fun close()
 

@@ -48,6 +48,8 @@ internal class CloudLive(
         lock.notifyAll()
     }
 
+    override fun pending(): FloatArray = synchronized(lock) { audio.copyOf(size) }
+
     override fun close() {
         closed = true
         worker.interrupt()

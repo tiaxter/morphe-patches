@@ -65,6 +65,9 @@ internal class TinyAsrLive(
         if (!closed) listener.onFinished(text.toString())
     }
 
+    // Only behind by what is being said
+    override fun pending() = FloatArray(0)
+
     override fun close() {
         closed = true
         TinyAsr.executor.execute {

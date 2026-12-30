@@ -59,8 +59,11 @@ and next to it. If WhatsPosed merges tinyasr, the patch says that it is no longe
 While a voice message is being recorded in a WhatsApp chat, a small window above the recording bar shows its text. It
 uses the transcription provider selected in WhatsPosed, and needs the "tinyasr transcription" patch.
 
-- **Send** discards the recording and sends the text instead. The recording must be locked (slide up) first.
-- **Language** transcribes the recording again in another language, and is remembered. With tinyasr it lists the
+- The text is a field that can be edited at any time. What the user writes is never changed: new words go at the end,
+  and corrections of the transcriber only reach the words that were not touched.
+- **Send** discards the recording and sends the text, as edited, instead. The recording must be locked (slide up) first.
+- **Language** transcribes the recording again in another language, and is remembered. If the text was edited, it is
+  kept and the new language is for what comes next. With tinyasr it lists the
   languages chosen in the settings and the others of the same models.
 - tinyasr writes word by word. Groq and AssemblyAI only take whole files, so their text comes a sentence at a time, and
   the audio is sent to them while recording, even if it is then discarded.
