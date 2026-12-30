@@ -5,8 +5,8 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -14,8 +14,11 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -36,18 +39,21 @@ public final class HistoryPatch {
     /** The profile on the screen. It also has the values that are the same for every profile. */
     private static volatile Object lastProfile;
 
-    // Hinge fades the profile before it out, and can draw it again meanwhile. Main thread only
-    private static final long FADE_OUT = 500;
-    private static Object leavingProfile;
-    private static long shownAt;
-
     /** The profile of the history that is open. */
     private static volatile Object openedProfile;
 
     private static Object openAction;
     private static Object icon;
-    private static Object photosAction;
     private static Object downloadIcon;
+
+    /** What the download button of each photo does, by the address of the photo. */
+    private static final Map<String, Object> DOWNLOADS = new ConcurrentHashMap<>();
+    /** The addresses that are being downloaded. Main thread only. */
+    private static final Set<String> DOWNLOADING = new HashSet<>();
+
+    // From the side of a photo, in dp: next to the like button, and in its place where there is none
+    private static final float NEXT_TO_LIKE = 68;
+    private static final float CORNER = 10;
 
     private HistoryPatch() {
     }
@@ -73,17 +79,56 @@ public final class HistoryPatch {
     public static Object onProfileDrawn(
             Object profile, Object p1, Object p2, Object p3, Object p4, boolean p5, Object onLike, Object screen) {
         if (profile == openedProfile) return null;
-        if (((Enum<?>) screen).name().equals("Discover")) save(profile);
+        if (((Enum<?>) screen).name().equals("Discover") && profile != lastProfile) {
+            lastProfile = profile;
+            addDownloads(profile);
+            save(profile);
+        }
         return onLike;
     }
 
+    /** Before Hinge draws the photos of the profile, which it does after the profile. */
+    private static void addDownloads(Object profile) {
+        if (!HingeBridge.isDownloadEnabled() || profile == null) return;
+        try {
+            String name = HingeBridge.getName(profile);
+            int number = 0;
+            for (String url : photos(profile)) {
+                DOWNLOADS.put(url, new Lambdas.DownloadPhoto(url, name == null ? "" : name, ++number));
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            log("read the photos", e);
+        }
+    }
+
+    /**
+     * Called each time that Hinge draws a photo or a video of a profile, on any screen, after its like button.
+     * Only the photos of Discover and of the history have a download. {@code likeState} is an enum.
+     */
+    public static void onMediaDrawn(
+            Object likeState, Object media, Object unused, Object modifier, Object composer) {
+        if (!HingeBridge.getMediaClass().isInstance(media)) return;
+        String video = HingeBridge.getVideoUrl(media);
+        if (video != null && !video.isEmpty()) return;
+        String url = HingeBridge.getPhotoUrl(media);
+        Object download = url == null ? null : DOWNLOADS.get(url);
+        if (download == null) return;
+        boolean likable = !((Enum<?>) likeState).name().equals("NonLikable");
+        HingeBridge.composeDownloadButton(download, likable ? NEXT_TO_LIKE : CORNER, modifier, composer);
+    }
+
+    /** Main thread only. */
+    static void download(String url, String name, int number) {
+        Activity current = activity.get();
+        if (current == null || !DOWNLOADING.add(url)) return;
+        Context context = current.getApplicationContext();
+        PhotoSaver.save(context, url, name, number, saved -> {
+            DOWNLOADING.remove(url);
+            Toast.makeText(context, Strings.get(current).downloaded(saved), Toast.LENGTH_SHORT).show();
+        });
+    }
+
     private static void save(Object profile) {
-        if (profile == lastProfile) return;
-        long now = SystemClock.uptimeMillis();
-        if (profile == leavingProfile && now - shownAt < FADE_OUT) return;
-        leavingProfile = lastProfile;
-        shownAt = now;
-        lastProfile = profile;
         run("save a profile", () -> {
             ObjectCodec.Encoded data = null;
             try {
@@ -109,8 +154,8 @@ public final class HistoryPatch {
     /** Called when Hinge deletes its database, which it does when the user logs out. */
     public static void onLogout() {
         lastProfile = null;
-        leavingProfile = null;
         openedProfile = null;
+        DOWNLOADS.clear();
         PhotoLoader.clear();
         run("clear the history", () -> store.clear());
     }
@@ -131,12 +176,6 @@ public final class HistoryPatch {
         return Strings.get(activity.get()).history;
     }
 
-    /** Main thread only, as the three above but for the button that downloads the photos. */
-    public static Object getPhotosAction() {
-        if (photosAction == null) photosAction = new Lambdas.OpenPhotos();
-        return photosAction;
-    }
-
     /** Main thread only. */
     public static Object getDownloadIcon() {
         if (downloadIcon == null) {
@@ -146,7 +185,7 @@ public final class HistoryPatch {
     }
 
     public static String getDownloadLabel() {
-        return Strings.get(activity.get()).downloadPhotos;
+        return Strings.get(activity.get()).download;
     }
 
     // endregion
@@ -160,19 +199,6 @@ public final class HistoryPatch {
         });
     }
 
-    /** Main thread only. Opens the photos of the profile that Discover shows. */
-    static void openPhotos() {
-        Activity current = activity.get();
-        Object profile = lastProfile;
-        if (current == null || current.isFinishing() || profile == null) return;
-        try {
-            String name = HingeBridge.getName(profile);
-            new PhotosDialog(current, name == null ? "" : name, photos(profile)).show();
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            log("read the photos", e);
-        }
-    }
-
     /** Main thread only. Gives null if the full profile is not available. */
     static void loadProfile(String id, Callback<Object> callback) {
         load("read a profile", () -> {
@@ -181,6 +207,7 @@ public final class HistoryPatch {
             return data == null || shared == null ? null : decode(data, shared);
         }, profile -> {
             openedProfile = profile;
+            if (profile != null) addDownloads(profile);
             callback.onResult(profile);
         });
     }

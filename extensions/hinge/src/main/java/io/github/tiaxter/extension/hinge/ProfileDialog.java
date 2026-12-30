@@ -1,10 +1,12 @@
 package io.github.tiaxter.extension.hinge;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -20,10 +22,7 @@ final class ProfileDialog extends FullScreenDialog {
         super(activity);
         composeView = profile == null ? null : HingeBridge.createComposeView(
                 activity, HingeBridge.createComposable(new Lambdas.ProfileContent(profile), 0x74696179));
-        View download = !HingeBridge.isDownloadEnabled() || entry.photos.isEmpty() ? null : button(
-                Shapes.download(TEXT), strings.downloadPhotos,
-                view -> new PhotosDialog(activity, entry.name, entry.photos).show());
-        setUp(entry.name, likeLabel(entry.liked), download, composeView == null ? photos(entry) : composeView);
+        setUp(entry.name, likeLabel(entry.liked), composeView == null ? photos(entry) : composeView);
     }
 
     @Override
@@ -59,6 +58,7 @@ final class ProfileDialog extends FullScreenDialog {
         list.addView(notice);
 
         int width = activity.getResources().getDisplayMetrics().widthPixels - dp(32);
+        int number = 0;
         for (String url : entry.photos) {
             ImageView photo = new ImageView(activity);
             photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -67,12 +67,33 @@ final class ProfileDialog extends FullScreenDialog {
             LinearLayout.LayoutParams size =
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, width);
             size.bottomMargin = dp(12);
-            list.addView(photo, size);
+            FrameLayout frame = new FrameLayout(activity);
+            frame.addView(photo);
+            if (HingeBridge.isDownloadEnabled()) frame.addView(downloadButton(url, entry.name, ++number), corner());
+            list.addView(frame, size);
             PhotoLoader.load(photo, url, width);
         }
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(list);
         return scroll;
+    }
+
+    /** As the one that the patch adds to the photos that Hinge draws. */
+    private View downloadButton(String url, String name, int number) {
+        ImageView button = new ImageView(activity);
+        button.setImageDrawable(Shapes.download(TEXT));
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setBackground(Shapes.rounded(Color.WHITE, dp(24)));
+        button.setContentDescription(strings.download);
+        button.setOnClickListener(view -> HistoryPatch.download(url, name, number));
+        return button;
+    }
+
+    private FrameLayout.LayoutParams corner() {
+        FrameLayout.LayoutParams size = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END);
+        size.setMargins(0, 0, 0, dp(10));
+        size.setMarginEnd(dp(10));
+        return size;
     }
 }

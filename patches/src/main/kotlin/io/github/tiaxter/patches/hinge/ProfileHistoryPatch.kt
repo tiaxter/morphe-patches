@@ -22,6 +22,25 @@ val profileHistoryPatch = patch(
             0, "invoke-static/range { p2 .. p2 }, $HISTORY_CLASS->onRating($OBJECT)V"
         )
         bridgeIcon("composeIcon", "ic_list")
-        addProfileButton("composeButton", action = "getOpenAction", label = "getButtonLabel", icon = "getIcon")
+        bridgeButton(
+            "composeButton",
+            size = "move-object/from16 v3, p0",
+            modifier = null,
+            composer = "p7",
+            action = """
+                invoke-static { }, $HISTORY_CLASS->getOpenAction()Ljava/lang/Object;
+                move-result-object v0
+            """,
+            label = "getButtonLabel",
+            icon = "getIcon"
+        )
+        // Above the "save for later" button, and outside the condition that hides it
+        ProfileButtonsFingerprint.let {
+            it.method.addInstructions(
+                it.instructionMatches.first().index,
+                "invoke-static/range { p1 .. p8 }, $BRIDGE_CLASS->composeButton(" +
+                    "${OBJECT.repeat(4)}Ljava/lang/String;Ljava/lang/String;${OBJECT.repeat(2)})V"
+            )
+        }
     }
 }

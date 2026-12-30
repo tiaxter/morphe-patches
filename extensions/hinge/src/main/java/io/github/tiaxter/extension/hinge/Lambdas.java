@@ -17,10 +17,20 @@ final class Lambdas {
         }
     }
 
-    /** Function0: opens the photos of the profile on the screen. */
-    static final class OpenPhotos {
+    /** Function0: downloads a photo. */
+    static final class DownloadPhoto {
+        private final String url;
+        private final String name;
+        private final int number;
+
+        DownloadPhoto(String url, String name, int number) {
+            this.url = url;
+            this.name = name;
+            this.number = number;
+        }
+
         public Object invoke() {
-            HistoryPatch.openPhotos();
+            HistoryPatch.download(url, name, number);
             return null;
         }
     }

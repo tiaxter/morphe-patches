@@ -59,6 +59,11 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** Null or empty if the media is a photo. */
+    public static String getVideoUrl(Object media) {
+        throw notPatched();
+    }
+
     /** The id of the person that a PendingRating is about. */
     public static String getRatedId(Object rating) {
         throw notPatched();
@@ -84,14 +89,15 @@ public final class HingeBridge {
         throw notPatched();
     }
 
-    /** Like {@link #composeButton}, with the button that downloads the photos. */
-    public static void composeDownloadButton(
-            Object size, Object onSnooze, Object snoozeTooltip, Object onSkip, String snoozeLabel, String skipLabel,
-            Object modifier, Object composer) {
+    public static void composeIcon(Object scope, Object composer, int flags) {
         throw notPatched();
     }
 
-    public static void composeIcon(Object scope, Object composer, int flags) {
+    /**
+     * Adds a button to a photo of a profile. {@code modifier} puts it in the corner of the like button, and
+     * {@code end} is its distance from the side of the photo, in dp. {@code action} is a Function0.
+     */
+    public static void composeDownloadButton(Object action, float end, Object modifier, Object composer) {
         throw notPatched();
     }
 

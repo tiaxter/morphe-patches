@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -59,19 +58,14 @@ abstract class FullScreenDialog extends Dialog {
         }
     }
 
-    /** A button for the bar with the title. */
-    final View button(Drawable icon, String label, View.OnClickListener listener) {
-        ImageView button = new ImageView(activity);
-        button.setImageDrawable(icon);
-        button.setPadding(dp(14), dp(14), dp(14), dp(14));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(PLACEHOLDER), null, null));
-        button.setContentDescription(label);
-        button.setOnClickListener(listener);
-        return button;
-    }
-
-    /** {@code below} is a view below the title, and {@code action} a button after it. Both can be null. */
-    final void setUp(String title, View below, View action, View content) {
+    /** {@code below} is a view below the title, or null. */
+    final void setUp(String title, View below, View content) {
+        ImageView back = new ImageView(activity);
+        back.setImageDrawable(Shapes.back(TEXT));
+        back.setPadding(dp(14), dp(14), dp(14), dp(14));
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(PLACEHOLDER), null, null));
+        back.setContentDescription(strings.back);
+        back.setOnClickListener(view -> dismiss());
 
         LinearLayout titles = new LinearLayout(activity);
         titles.setOrientation(LinearLayout.VERTICAL);
@@ -91,10 +85,8 @@ abstract class FullScreenDialog extends Dialog {
         LinearLayout bar = new LinearLayout(activity);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(4), dp(8), dp(16), dp(12));
-        bar.addView(button(Shapes.back(TEXT), strings.back, view -> dismiss()),
-                new LinearLayout.LayoutParams(dp(52), dp(52)));
+        bar.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
         bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        if (action != null) bar.addView(action, new LinearLayout.LayoutParams(dp(52), dp(52)));
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);

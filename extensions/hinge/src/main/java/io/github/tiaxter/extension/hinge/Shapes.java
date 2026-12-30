@@ -39,24 +39,14 @@ final class Shapes {
         return new Icon(path, color, true);
     }
 
-    /** An arrow that points down, into a tray. */
+    /** An arrow that points down. */
     static Drawable download(int color) {
         Path path = new Path();
-        path.moveTo(12, 4);
-        path.lineTo(12, 15);
-        path.moveTo(7, 10.5f);
-        path.lineTo(12, 15.5f);
-        path.lineTo(17, 10.5f);
-        path.moveTo(5, 20);
-        path.lineTo(19, 20);
-        return new Icon(path, color, true);
-    }
-
-    static Drawable check(int color) {
-        Path path = new Path();
-        path.moveTo(5, 12.5f);
-        path.lineTo(10, 17.5f);
-        path.lineTo(19, 7);
+        path.moveTo(12, 5);
+        path.lineTo(12, 19);
+        path.moveTo(6, 13);
+        path.lineTo(12, 19);
+        path.lineTo(18, 13);
         return new Icon(path, color, true);
     }
 

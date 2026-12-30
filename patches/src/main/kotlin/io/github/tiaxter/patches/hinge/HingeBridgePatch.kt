@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val EXTENSION = "Lio/github/tiaxter/extension/hinge"
 internal const val HISTORY_CLASS = "$EXTENSION/HistoryPatch;"
-private const val BRIDGE_CLASS = "$EXTENSION/HingeBridge;"
+internal const val BRIDGE_CLASS = "$EXTENSION/HingeBridge;"
 internal const val OBJECT = "Ljava/lang/Object;"
 
 /** What both patches need: the profile on the screen, and the code of Hinge that the extension calls. */
@@ -56,52 +56,46 @@ internal val hingeBridgePatch = patch {
 }
 
 /**
- * Adds a button above the others next to a profile, outside the condition that hides "save for later". [method],
- * [action], [label] and [icon] are the methods of the extension that draw it and say what it does.
+ * Writes [method], which draws a round button like "skip". [action] puts what it does in v0, and [size] puts its size
+ * in v3. [modifier] puts its modifier in v3, or is null for none. They can use v0 to v7. [label] and [icon] are methods
+ * of the extension.
  */
-internal fun addProfileButton(method: String, action: String, label: String, icon: String) {
-    val button = ProfileButtonsFingerprint.instructionMatches.last().methodReference!!
+internal fun bridgeButton(
+    method: String, action: String, size: String, modifier: String?, composer: String, label: String, icon: String
+) {
     val buttons = ProfileButtonsFingerprint.originalMethod
-    val buttonParameters = button.parameterTypes.map(CharSequence::toString)
+    val button = ProfileButtonsFingerprint.instructionMatches.last().methodReference!!
+    val parameters = button.parameterTypes.map(CharSequence::toString)
     val sizeType = buttons.parameterList[1]
-    val composer = buttons.parameterList[8]
-    val iconLambda = buttonParameters[8]
-    // The flags are those of the "skip" button, which has the same parameters
+    // The flags are those of the "skip" button, which has the same parameters. 8 is the default modifier
+    val defaults = if (modifier == null) "0x1f8" else "0x1f0"
     bridge(
         method,
         """
-            invoke-static { }, $HISTORY_CLASS->$action()Ljava/lang/Object;
-            move-result-object v0
+            $size
+            check-cast v3, $sizeType
+            new-instance v2, ${parameters[2]}
+            invoke-direct { v2, v3 }, ${parameters[2]}-><init>($sizeType)V
+            ${modifier ?: "const/4 v3, 0x0"}
+            $action
             check-cast v0, $FUNCTION0
             invoke-static { }, $HISTORY_CLASS->$label()Ljava/lang/String;
             move-result-object v1
-            new-instance v2, ${buttonParameters[2]}
-            move-object/from16 v3, p0
-            check-cast v3, $sizeType
-            invoke-direct { v2, v3 }, ${buttonParameters[2]}-><init>($sizeType)V
-            const/4 v3, 0x0
             const/4 v4, 0x0
             const/4 v5, 0x0
             const/4 v6, 0x0
             const/4 v7, 0x0
             invoke-static { }, $HISTORY_CLASS->$icon()Ljava/lang/Object;
             move-result-object v8
-            check-cast v8, $iconLambda
-            move-object/from16 v9, p7
-            check-cast v9, $composer
+            check-cast v8, ${parameters[8]}
+            move-object/from16 v9, $composer
+            check-cast v9, ${buttons.parameterList[8]}
             const/high16 v10, 0x30000000
-            const/16 v11, 0x1f8
+            const/16 v11, $defaults
             invoke-static/range { v0 .. v11 }, $button
             return-void
         """
     )
-    ProfileButtonsFingerprint.let {
-        it.method.addInstructions(
-            it.instructionMatches.first().index,
-            "invoke-static/range { p1 .. p8 }, $BRIDGE_CLASS->$method(" +
-                "${OBJECT.repeat(4)}Ljava/lang/String;Ljava/lang/String;${OBJECT.repeat(2)})V"
-        )
-    }
 }
 
 /** Draws the drawable of Hinge that has the versions [icon]_small, _medium and _large. */
@@ -163,8 +157,10 @@ private fun bridgeModels() {
     val profileField = subjectFields.firstOrNull { it.type == profile.type }
         ?: throw PatchException("$subject has no $profile")
     val media = SubjectMediaFingerprint.originalClassDef
-    // id, userId, position, cdnId, photoUrl
-    val photoUrl = constructorFields(media, 5).last()
+    // id, userId, position, cdnId, photoUrl, thumbnailUrl, width, height, videoUrl
+    val mediaFields = constructorFields(media, 9)
+    val photoUrl = mediaFields[4]
+    val videoUrl = mediaFields[8]
     val rating = PendingRatingFingerprint.originalClassDef
     // id, subjectId, sessionId, rating
     val ratingFields = constructorFields(rating, 4)
@@ -196,6 +192,7 @@ private fun bridgeModels() {
     bridge("getModels", "const-string v0, \"${models.joinToString(",")}\"\nreturn-object v0")
     bridge("getMediaClass", "const-class v0, ${media.type}\nreturn-object v0")
     bridge("getPhotoUrl", "check-cast p0, ${media.type}\niget-object p0, p0, $photoUrl\nreturn-object p0")
+    bridge("getVideoUrl", "check-cast p0, ${media.type}\niget-object p0, p0, $videoUrl\nreturn-object p0")
     bridge("getRatedId", "check-cast p0, ${rating.type}\niget-object p0, p0, ${ratingFields[1]}\nreturn-object p0")
     bridge("getRatingKind", "check-cast p0, ${rating.type}\niget-object p0, p0, $kind\nreturn-object p0")
 }
@@ -215,7 +212,7 @@ private fun bridgeCompose() {
 
     // What Hinge expects each lambda of the extension to be
     for ((name, type) in listOf(
-        "OpenHistory" to FUNCTION0, "OpenPhotos" to FUNCTION0, "NoAction" to FUNCTION1,
+        "OpenHistory" to FUNCTION0, "DownloadPhoto" to FUNCTION0, "NoAction" to FUNCTION1,
         "ProfileContent" to FUNCTION2, "HistoryIcon" to iconLambda, "DownloadIcon" to iconLambda
     )) {
         val lambda = mutableClassDefBy("$EXTENSION/Lambdas\$$name;")
@@ -302,7 +299,7 @@ private val String.javaName get() = removeSurrounding("L", ";").replace('/', '.'
 private val PUT_OPCODES = setOf(Opcode.IPUT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_OBJECT, Opcode.IPUT_WIDE)
 
 /** Writes the body of a method of HingeBridge. */
-private fun bridge(name: String, smali: String) {
+internal fun bridge(name: String, smali: String) {
     val bridge = mutableClassDefBy(BRIDGE_CLASS)
     val stub = bridge.methods.single { it.name == name }
     bridge.methods.remove(stub)
@@ -332,7 +329,7 @@ private fun constructorFields(type: ClassDef, count: Int): List<FieldReference> 
 }
 
 /** The field of a constant of an enum, by the name that the source code of Hinge gives it. */
-private fun enumConstant(type: String, name: String): FieldReference {
+internal fun enumConstant(type: String, name: String): FieldReference {
     val initializer = classDefByOrNull(type)?.methods?.firstOrNull { it.name == "<clinit>" }
         ?: throw PatchException("$type is not an enum")
     val instructions = initializer.instructions.toList()
