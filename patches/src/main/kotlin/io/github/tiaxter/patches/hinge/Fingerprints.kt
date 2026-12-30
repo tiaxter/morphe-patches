@@ -169,6 +169,14 @@ internal object IconFingerprint : Fingerprint(
     }
 )
 
+/** Draws a photo or a video of a profile, with its buttons. */
+internal object PhotoCardFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    strings = listOf("onLike", "onLike()V", "caption"),
+)
+
 /** Draws an icon in a button: scope, icon, modifier, color, composer, flags, default parameters. */
 internal object DrawIconFingerprint : Fingerprint(
     isStatic = true,

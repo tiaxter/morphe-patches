@@ -39,6 +39,17 @@ final class Shapes {
         return new Icon(path, color, true);
     }
 
+    /** An arrow that points down. */
+    static Drawable download(int color) {
+        Path path = new Path();
+        path.moveTo(12, 5);
+        path.lineTo(12, 19);
+        path.moveTo(6, 13);
+        path.lineTo(12, 19);
+        path.lineTo(18, 13);
+        return new Icon(path, color, true);
+    }
+
     static GradientDrawable rounded(int color, float radius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);

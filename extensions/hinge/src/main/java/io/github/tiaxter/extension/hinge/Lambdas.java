@@ -17,6 +17,24 @@ final class Lambdas {
         }
     }
 
+    /** Function0: downloads a photo. */
+    static final class DownloadPhoto {
+        private final String url;
+        private final String name;
+        private final int number;
+
+        DownloadPhoto(String url, String name, int number) {
+            this.url = url;
+            this.name = name;
+            this.number = number;
+        }
+
+        public Object invoke() {
+            HistoryPatch.download(url, name, number);
+            return null;
+        }
+    }
+
     /** Function1: does nothing. */
     static final class NoAction {
         public Object invoke(Object argument) {
@@ -43,6 +61,14 @@ final class Lambdas {
     static final class HistoryIcon {
         public Object invoke(Object scope, Object composer, Object flags) {
             HingeBridge.composeIcon(scope, composer, (Integer) flags);
+            return null;
+        }
+    }
+
+    /** Function3, a composable. */
+    static final class DownloadIcon {
+        public Object invoke(Object scope, Object composer, Object flags) {
+            HingeBridge.composeDownloadIcon(scope, composer, (Integer) flags);
             return null;
         }
     }

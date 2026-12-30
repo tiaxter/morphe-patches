@@ -4,8 +4,8 @@ import android.content.Context;
 import android.view.View;
 
 /**
- * The code of Hinge that the extension uses. Its names are obfuscated, so the "Profile history" patch finds them and
- * writes the body of these methods.
+ * The code of Hinge that the extension uses. Its names are obfuscated, so the patches find them and
+ * write the body of these methods.
  */
 @SuppressWarnings("unused")
 public final class HingeBridge {
@@ -15,6 +15,16 @@ public final class HingeBridge {
 
     private static UnsupportedOperationException notPatched() {
         return new UnsupportedOperationException("Not patched");
+    }
+
+    /** Whether the "Profile history" patch was applied. */
+    public static boolean isHistoryEnabled() {
+        return false;
+    }
+
+    /** Whether the "Download photos" patch was applied. */
+    public static boolean isDownloadEnabled() {
+        return false;
     }
 
     /** The id of the person of a SubjectProfile. */
@@ -49,6 +59,11 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** Null or empty if the media is a photo. */
+    public static String getVideoUrl(Object media) {
+        throw notPatched();
+    }
+
     /** The id of the person that a PendingRating is about. */
     public static String getRatedId(Object rating) {
         throw notPatched();
@@ -75,6 +90,18 @@ public final class HingeBridge {
     }
 
     public static void composeIcon(Object scope, Object composer, int flags) {
+        throw notPatched();
+    }
+
+    /**
+     * Adds a button to a photo of a profile. {@code modifier} puts it in the corner of the like button, and
+     * {@code end} is its distance from the side of the photo, in dp. {@code action} is a Function0.
+     */
+    public static void composeDownloadButton(Object action, float end, Object modifier, Object composer) {
+        throw notPatched();
+    }
+
+    public static void composeDownloadIcon(Object scope, Object composer, int flags) {
         throw notPatched();
     }
 

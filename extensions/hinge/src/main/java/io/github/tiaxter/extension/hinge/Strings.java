@@ -11,11 +11,13 @@ final class Strings {
     private static final Strings ENGLISH = new Strings(
             "Profile history", "Back", "1 profile", "%d profiles", "No profiles yet",
             "The people you are shown will appear here.", "Could not read the history", "Like sent", "No like",
-            "The full profile is not available. These are its photos.");
+            "The full profile is not available. These are its photos.",
+            "Download photo", "Photo saved in the gallery", "Photo not downloaded");
     private static final Strings ITALIAN = new Strings(
             "Cronologia", "Indietro", "1 profilo", "%d profili", "Ancora nessun profilo",
             "Le persone che ti vengono mostrate compariranno qui.", "Impossibile leggere la cronologia",
-            "Like inviato", "Nessun like", "Il profilo completo non è disponibile. Queste sono le sue foto.");
+            "Like inviato", "Nessun like", "Il profilo completo non è disponibile. Queste sono le sue foto.",
+            "Scarica foto", "Foto salvata nella galleria", "Foto non scaricata");
 
     final String history;
     final String back;
@@ -27,10 +29,14 @@ final class Strings {
     final String liked;
     final String notLiked;
     final String photosOnly;
+    final String download;
+    private final String saved;
+    private final String notSaved;
 
     private Strings(
             String history, String back, String one, String many, String empty, String emptyHint, String error,
-            String liked, String notLiked, String photosOnly) {
+            String liked, String notLiked, String photosOnly, String download, String saved,
+            String notSaved) {
         this.history = history;
         this.back = back;
         this.one = one;
@@ -41,6 +47,9 @@ final class Strings {
         this.liked = liked;
         this.notLiked = notLiked;
         this.photosOnly = photosOnly;
+        this.download = download;
+        this.saved = saved;
+        this.notSaved = notSaved;
     }
 
     static Strings get(Context context) {
@@ -55,5 +64,10 @@ final class Strings {
 
     String like(boolean isLiked) {
         return isLiked ? liked : notLiked;
+    }
+
+    /** The result of a download. */
+    String downloaded(boolean isSaved) {
+        return isSaved ? saved : notSaved;
     }
 }

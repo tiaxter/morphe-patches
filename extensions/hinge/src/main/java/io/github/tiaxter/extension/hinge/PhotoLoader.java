@@ -72,7 +72,8 @@ final class PhotoLoader {
         });
     }
 
-    private static byte[] download(String url) throws IOException {
+    /** Not for the main thread. */
+    static byte[] download(String url) throws IOException {
         if (!url.startsWith("https://")) throw new IOException("Not HTTPS");
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setConnectTimeout(TIMEOUT);
