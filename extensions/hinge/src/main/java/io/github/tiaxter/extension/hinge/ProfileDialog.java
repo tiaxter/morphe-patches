@@ -22,7 +22,9 @@ final class ProfileDialog extends FullScreenDialog {
         super(activity);
         composeView = profile == null ? null : HingeBridge.createComposeView(
                 activity, HingeBridge.createComposable(new Lambdas.ProfileContent(profile), 0x74696179));
-        setUp(entry.name, likeLabel(entry.liked), composeView == null ? photos(entry) : composeView);
+        // Hinge writes the name at the top of the profile
+        setUp(composeView == null ? entry.name : null, likeLabel(entry.liked),
+                composeView == null ? photos(entry) : composeView);
     }
 
     @Override
