@@ -1,3 +1,11 @@
+## [1.1.0](https://github.com/tiaxter/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add live transcription while recording to WhatsPosed ([fa32b78](https://github.com/tiaxter/morphe-patches/commit/fa32b780cd8e899067ca19fd40e1ff87621ef186))
+* Make the live transcript editable while recording ([99c137d](https://github.com/tiaxter/morphe-patches/commit/99c137d6e8ff322af38179b4ae0bb0af43a527c5))
+* Use the theme colour in the live transcription window ([983b022](https://github.com/tiaxter/morphe-patches/commit/983b022ce34d012c483b2df32d69a1ec884fd870))
+
 ## 1.0.0 (2026-12-30)
 
 ### ✨ New Features
