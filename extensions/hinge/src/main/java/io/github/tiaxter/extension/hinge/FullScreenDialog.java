@@ -2,12 +2,16 @@ package io.github.tiaxter.extension.hinge;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,8 +27,10 @@ abstract class FullScreenDialog extends Dialog {
     final Activity activity;
     final Strings strings;
     final int textColor;
+    final int secondaryColor;
     final int backgroundColor;
     final int placeholderColor;
+    final int accentColor;
 
     FullScreenDialog(Activity activity) {
         super(activity, isNight(activity)
@@ -33,9 +39,11 @@ abstract class FullScreenDialog extends Dialog {
         this.activity = activity;
         strings = Strings.get(activity);
         boolean night = isNight(activity);
-        textColor = night ? Color.WHITE : Color.BLACK;
-        backgroundColor = night ? Color.BLACK : Color.WHITE;
-        placeholderColor = night ? 0xFF333333 : 0xFFDDDDDD;
+        textColor = night ? 0xFFF5F5F5 : 0xFF1A1A1A;
+        secondaryColor = night ? 0xFFA6A6A6 : 0xFF6B6B6B;
+        backgroundColor = night ? 0xFF121212 : Color.WHITE;
+        placeholderColor = night ? 0xFF2A2A2A : 0xFFEDE9E6;
+        accentColor = night ? 0xFFC58BD9 : 0xFF7A2E8E;
     }
 
     private static boolean isNight(Activity activity) {
@@ -43,24 +51,35 @@ abstract class FullScreenDialog extends Dialog {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** {@code subtitle} can be null. */
-    final void setUp(String title, String subtitle, View content) {
-        TextView back = text("←", 24);
-        back.setGravity(Gravity.CENTER);
+    /** {@code below} is a view below the title, or null. */
+    final void setUp(String title, View below, View content) {
+        ImageView back = new ImageView(activity);
+        back.setImageDrawable(Shapes.back(textColor));
+        back.setPadding(dp(14), dp(14), dp(14), dp(14));
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(placeholderColor), null, null));
         back.setContentDescription(strings.back);
         back.setOnClickListener(view -> dismiss());
 
         LinearLayout titles = new LinearLayout(activity);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = text(title, 20);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView titleView = text(title, 26);
+        titleView.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        titleView.setMaxLines(1);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleView.setAccessibilityHeading(true);
         titles.addView(titleView);
-        if (subtitle != null) titles.addView(text(subtitle, 14));
+        if (below != null) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            size.topMargin = dp(4);
+            titles.addView(below, size);
+        }
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        bar.addView(titles);
+        bar.setPadding(dp(4), dp(8), dp(16), dp(12));
+        bar.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);

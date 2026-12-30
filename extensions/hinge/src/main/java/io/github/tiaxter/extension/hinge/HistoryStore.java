@@ -21,12 +21,15 @@ final class HistoryStore extends SQLiteOpenHelper {
         final String name;
         final List<String> photos;
         final boolean liked;
+        /** When it was last shown, in milliseconds. */
+        final long seen;
 
-        Entry(String id, String name, List<String> photos, boolean liked) {
+        Entry(String id, String name, List<String> photos, boolean liked, long seen) {
             this.id = id;
             this.name = name;
             this.photos = photos;
             this.liked = liked;
+            this.seen = seen;
         }
     }
 
@@ -75,14 +78,15 @@ final class HistoryStore extends SQLiteOpenHelper {
     List<Entry> list() {
         List<Entry> entries = new ArrayList<>();
         try (Cursor cursor = getReadableDatabase().rawQuery(
-                "SELECT id, name, photos, liked FROM history ORDER BY seen DESC", null)) {
+                "SELECT id, name, photos, liked, seen FROM history ORDER BY seen DESC", null)) {
             while (cursor.moveToNext()) {
                 String photos = cursor.getString(2);
                 entries.add(new Entry(
                         cursor.getString(0),
                         cursor.getString(1),
                         photos.isEmpty() ? new ArrayList<>() : Arrays.asList(photos.split("\n")),
-                        cursor.getInt(3) != 0));
+                        cursor.getInt(3) != 0,
+                        cursor.getLong(4)));
             }
         }
         return entries;

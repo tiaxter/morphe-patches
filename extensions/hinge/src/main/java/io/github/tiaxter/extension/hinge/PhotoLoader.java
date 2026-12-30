@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 final class PhotoLoader {
 
     private static final int TIMEOUT = 15_000;
+    private static final int FADE = 200;
     private static final int MAX_BYTES = 20_000_000;
 
     // ponytail: memory only, add a disk cache if scrolling a long history uses too much data
@@ -48,6 +49,8 @@ final class PhotoLoader {
         String key = width + " " + url;
         view.setTag(key);
         Bitmap cached = CACHE.get(key);
+        view.animate().cancel();
+        view.setAlpha(1f);
         view.setImageBitmap(cached);
         if (cached != null || url == null) return;
         EXECUTOR.execute(() -> {
@@ -57,7 +60,10 @@ final class PhotoLoader {
                 Bitmap bitmap = decode(download(url), width);
                 CACHE.put(key, bitmap);
                 MAIN.post(() -> {
-                    if (view.getTag() == key) view.setImageBitmap(bitmap);
+                    if (view.getTag() != key) return;
+                    view.setImageBitmap(bitmap);
+                    view.setAlpha(0f);
+                    view.animate().alpha(1).setDuration(FADE);
                 });
             } catch (IOException e) {
                 // Not the address, which identifies a person

@@ -104,7 +104,7 @@ How it works, in `extensions/hinge/`:
 | --- | --- |
 | `HistoryPatch` | What the patch calls from Hinge: a profile was drawn, a like was saved, the user logged out |
 | `HistoryStore`, `ObjectCodec` | Save the profiles. `ObjectCodecCheck` checks that they can be read back |
-| `HistoryDialog`, `ProfileDialog` | The two screens |
+| `HistoryDialog`, `ProfileDialog`, `Shapes` | The two screens, their icons and backgrounds |
 | `HingeBridge`, `Lambdas` | Hinge is obfuscated: the patch writes the calls to its code here |
 
 What the patch looks for in Hinge is in
