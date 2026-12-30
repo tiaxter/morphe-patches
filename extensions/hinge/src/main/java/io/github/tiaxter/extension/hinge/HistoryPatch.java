@@ -39,6 +39,9 @@ public final class HistoryPatch {
     /** The profile on the screen. It also has the values that are the same for every profile. */
     private static volatile Object lastProfile;
 
+    /** The profile that was last opened from a chat. */
+    private static volatile Object chatProfile;
+
     /** The profile of the history that is open. */
     private static volatile Object openedProfile;
 
@@ -87,6 +90,13 @@ public final class HistoryPatch {
         return onLike;
     }
 
+    /** Called each time that Hinge draws the profile of a chat. It is not for the history. */
+    public static void onChatProfileDrawn(Object profile) {
+        if (profile == chatProfile) return;
+        chatProfile = profile;
+        addDownloads(profile);
+    }
+
     /** Before Hinge draws the photos and videos of the profile, which it does after the profile. */
     private static void addDownloads(Object profile) {
         if (!HingeBridge.isDownloadEnabled() || profile == null) return;
@@ -120,7 +130,7 @@ public final class HistoryPatch {
 
     /**
      * Called each time that Hinge draws a photo or a video of a profile, on any screen, after its like button.
-     * Only those of Discover and of the history have a download. {@code likeState} is an enum.
+     * Only those of Discover, of the chats and of the history have a download. {@code likeState} is an enum.
      */
     public static void onMediaDrawn(
             Object likeState, Object media, Object unused, Object modifier, Object composer) {
@@ -172,6 +182,7 @@ public final class HistoryPatch {
     /** Called when Hinge deletes its database, which it does when the user logs out. */
     public static void onLogout() {
         lastProfile = null;
+        chatProfile = null;
         openedProfile = null;
         DOWNLOADS.clear();
         PhotoLoader.clear();
