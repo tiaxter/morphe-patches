@@ -126,6 +126,8 @@ private fun bridgeModels() {
     )
     bridge("getProfileClass", "const-class v0, ${subject.type}\nreturn-object v0")
     bridge("getProfileFields", "const-string v0, \"${subjectFields.joinToString(",") { it.name }}\"\nreturn-object v0")
+    val models = MODELS.map { (name, fingerprint) -> "$name=${fingerprint.originalClassDef.type.javaName}" }
+    bridge("getModels", "const-string v0, \"${models.joinToString(",")}\"\nreturn-object v0")
     bridge("getMediaClass", "const-class v0, ${media.type}\nreturn-object v0")
     bridge("getPhotoUrl", "check-cast p0, ${media.type}\niget-object p0, p0, $photoUrl\nreturn-object p0")
     bridge("getRatedId", "check-cast p0, ${rating.type}\niget-object p0, p0, ${ratingFields[1]}\nreturn-object p0")
@@ -282,6 +284,9 @@ private fun bridgeCompose() {
         """
     )
 }
+
+/** The name that Class.forName() takes. */
+private val String.javaName get() = removeSurrounding("L", ";").replace('/', '.')
 
 private val PUT_OPCODES = setOf(Opcode.IPUT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_OBJECT, Opcode.IPUT_WIDE)
 

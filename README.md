@@ -94,8 +94,8 @@ liked.
 - The history starts empty, and only has profiles shown by the patched app. It is in a database of its own on the
   device, never in a backup, and is deleted on logout.
 - Photos are loaded again from Hinge. If one is no longer there, the initial of the name is shown.
-- The full profile can only be read by the version of Hinge that saved it. After an update, older profiles only have
-  their name and photos.
+- Profiles are saved without obfuscated names, so they still open after an update of Hinge. If the update changed what
+  a profile has, the older ones only show their name and photos.
 - Hinge only shows the column of buttons next to a profile, so with no profile left the history cannot be opened.
 
 How it works, in `extensions/hinge/`:

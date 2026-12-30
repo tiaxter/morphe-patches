@@ -12,7 +12,9 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -71,7 +73,7 @@ public final class HistoryPatch {
         if (profile == lastProfile) return;
         lastProfile = profile;
         run("save a profile", () -> {
-            byte[] data = null;
+            ObjectCodec.Encoded data = null;
             try {
                 data = encode(profile);
             } catch (IOException | ReflectiveOperationException e) {
@@ -155,18 +157,29 @@ public final class HistoryPatch {
         return photos;
     }
 
-    private static byte[] encode(Object profile) throws IOException, ReflectiveOperationException {
+    private static ObjectCodec.Encoded encode(Object profile) throws IOException, ReflectiveOperationException {
         Class<?>[] types = profileConstructor().getParameterTypes();
         boolean[] shared = new boolean[types.length];
         // The only parameter with an interface of Hinge tells which details the account can see
         for (int i = 0; i < types.length; i++) shared[i] = types[i].isInterface() && types[i] != List.class;
-        return ObjectCodec.encode(profileValues(profile), shared);
+        return codec().encode(profileValues(profile), types, shared);
     }
 
     /** Uses the constructor because a profile also keeps values that it calculates. */
     private static Object decode(byte[] data, Object shared) throws IOException, ReflectiveOperationException {
+        Constructor<?> constructor = profileConstructor();
+        return constructor.newInstance(
+                codec().decode(data, constructor.getParameterTypes(), profileValues(shared)));
+    }
+
+    private static ObjectCodec codec() throws ClassNotFoundException {
         ClassLoader loader = HingeBridge.getProfileClass().getClassLoader();
-        return profileConstructor().newInstance(ObjectCodec.decode(data, loader, profileValues(shared)));
+        Map<String, Class<?>> models = new HashMap<>();
+        for (String model : HingeBridge.getModels().split(",")) {
+            String[] names = model.split("=");
+            models.put(names[0], Class.forName(names[1], false, loader));
+        }
+        return new ObjectCodec(models, loader);
     }
 
     private static Object[] profileValues(Object profile) throws ReflectiveOperationException {

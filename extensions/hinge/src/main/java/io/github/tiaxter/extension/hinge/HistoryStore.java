@@ -14,6 +14,8 @@ import java.util.List;
 /** The profiles that were shown, on the device only and never in a backup. Not for the main thread. */
 final class HistoryStore extends SQLiteOpenHelper {
 
+    private static final long ANY_VERSION = 0;
+
     static final class Entry {
         final String id;
         final String name;
@@ -49,14 +51,14 @@ final class HistoryStore extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
     }
 
-    /** Adds a profile, or updates it and moves it to the top. Whether it was liked is kept. */
-    void save(String id, String name, List<String> photos, long appVersion, byte[] data) {
+    /** Adds a profile, or updates it and moves it to the top. Whether it was liked is kept. {@code data} can be null. */
+    void save(String id, String name, List<String> photos, long appVersion, ObjectCodec.Encoded data) {
         ContentValues values = new ContentValues();
         values.put("name", name);
         values.put("photos", String.join("\n", photos));
         values.put("seen", System.currentTimeMillis());
-        values.put("app_version", appVersion);
-        values.put("data", data);
+        values.put("app_version", data != null && data.portable ? ANY_VERSION : appVersion);
+        values.put("data", data == null ? null : data.bytes);
         SQLiteDatabase db = getWritableDatabase();
         if (db.update("history", values, "id = ?", new String[]{id}) == 0) {
             values.put("id", id);
@@ -86,11 +88,11 @@ final class HistoryStore extends SQLiteOpenHelper {
         return entries;
     }
 
-    /** The full profile, or null if another version of the app wrote it. */
+    /** The full profile, or null if only another version of the app can read it. */
     byte[] getData(String id, long appVersion) {
         try (Cursor cursor = getReadableDatabase().rawQuery(
-                "SELECT data FROM history WHERE id = ? AND app_version = ?",
-                new String[]{id, String.valueOf(appVersion)})) {
+                "SELECT data FROM history WHERE id = ? AND app_version IN (?, ?)",
+                new String[]{id, String.valueOf(ANY_VERSION), String.valueOf(appVersion)})) {
             return cursor.moveToFirst() ? cursor.getBlob(0) : null;
         }
     }

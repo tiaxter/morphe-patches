@@ -35,6 +35,11 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** The obfuscated classes in a SubjectProfile, by their name in the source code: {@code Profile=abc,Prompt=xyz}. */
+    public static String getModels() {
+        throw notPatched();
+    }
+
     /** SubjectMedia: a photo or a video. */
     public static Class<?> getMediaClass() {
         throw notPatched();

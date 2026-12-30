@@ -51,6 +51,38 @@ internal object PendingRatingFingerprint : Fingerprint(
     strings = listOf("PendingRating(id="),
 )
 
+/** The kinds of answer that a prompt takes. An enum has no toString(). */
+private object ContentTypeFingerprint : Fingerprint(
+    name = "<clinit>",
+    strings = listOf("DateIdeas", "endorsement"),
+)
+
+private class ModelFingerprint(string: String) : Fingerprint(name = "toString", strings = listOf(string))
+
+/**
+ * The obfuscated classes that a profile can have. The history saves them by these names, which must not change:
+ * it could no longer read what it saved.
+ */
+internal val MODELS: Map<String, Fingerprint> = mapOf(
+    "Profile" to ProfileFingerprint,
+    "SubjectMedia" to SubjectMediaFingerprint,
+    "Bounds" to ModelFingerprint("Bounds(x1="),
+    "PromptAndAnswer" to ModelFingerprint("PromptAndAnswer(prompt="),
+    "Prompt" to ModelFingerprint("Prompt(id="),
+    "SubjectAnswer" to ModelFingerprint("SubjectAnswer(id="),
+    "LikedContent" to ModelFingerprint("LikedContent(id="),
+    "SecondChanceData" to ModelFingerprint("SecondChanceData(userId="),
+    "PassingThought" to ModelFingerprint("DbSubjectPassingThought(id="),
+    "ActivePrompt" to ModelFingerprint("Active(promptId="),
+    "PendingPrompt" to ModelFingerprint("Pending(promptId="),
+    "PhotoAnswer" to ModelFingerprint("Photo(contentId="),
+    "TextAnswer" to ModelFingerprint("Text(contentId="),
+    "VideoAnswer" to ModelFingerprint("Video(contentId="),
+    "VoiceAnswer" to ModelFingerprint("Voice(contentId="),
+    "ConversationTip" to ModelFingerprint("ConversationTip(subjectId="),
+    "ContentType" to ContentTypeFingerprint,
+)
+
 /** The name of the person, or an empty text if Hinge has the text "null". */
 internal object ProfileNameFingerprint : Fingerprint(
     classFingerprint = SubjectProfileFingerprint,

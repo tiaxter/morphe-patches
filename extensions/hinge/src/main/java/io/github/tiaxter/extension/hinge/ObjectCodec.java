@@ -9,12 +9,18 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Writes the model classes of the app to bytes and back. They are plain immutable classes, but obfuscated and with no
- * serializer, so they are read field by field. Names change with every version of the app: bytes must only be read by
- * the version that wrote them.
+ * serializer, so they are read field by field.
+ *
+ * Obfuscated names change with every version of the app, so what is written does not depend on them: classes have the
+ * name of the source code, and fields their position. The types of the fields are written too, and bytes of a class
+ * that changed since are refused. Two fields of the same type that swapped their position would not be noticed.
  */
 final class ObjectCodec {
 
@@ -35,53 +41,63 @@ final class ObjectCodec {
     // Profiles are shallow. Something deeper is not data, such as a service of the app.
     private static final int MAX_DEPTH = 12;
 
-    private ObjectCodec() {
+    // R8 names the fields of a class in the order of the source code: a to z, A to Z, then two characters
+    private static final Comparator<Field> SOURCE_ORDER = Comparator
+            .comparingInt((Field field) -> field.getName().length())
+            .thenComparing(field -> swapCase(field.getName()));
+
+    /** {@code portable} is false if only this version of the app can read the bytes. */
+    static final class Encoded {
+        final byte[] bytes;
+        final boolean portable;
+
+        Encoded(byte[] bytes, boolean portable) {
+            this.bytes = bytes;
+            this.portable = portable;
+        }
     }
 
-    private static final class UnsupportedValueException extends IOException {
-        UnsupportedValueException(String message) {
-            super(message);
-        }
+    private final Map<String, Class<?>> models;
+    private final ClassLoader loader;
+    private boolean portable;
+
+    /** {@code models} has the obfuscated classes by their name in the source code. Not for more than one thread. */
+    ObjectCodec(Map<String, Class<?>> models, ClassLoader loader) {
+        this.models = models;
+        this.loader = loader;
     }
 
     /**
-     * The values marked as shared are the same for every profile. If one is not plain data it is not written:
-     * {@link #decode} takes it from its fallback instead. Any other value that cannot be written is an error, since
-     * the fallback would show data of someone else.
+     * The values marked as shared are the same for every profile and are not written: {@link #decode} takes them from
+     * its fallback. Any other value that cannot be written is an error, since the fallback has data of someone else.
      */
-    static byte[] encode(Object[] values, boolean[] shared) throws IOException {
+    Encoded encode(Object[] values, Class<?>[] types, boolean[] shared) throws IOException {
+        portable = true;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
-        out.writeInt(values.length);
+        writeString(out, describe(types));
         for (int i = 0; i < values.length; i++) {
-            ByteArrayOutputStream valueBytes = new ByteArrayOutputStream();
-            try {
-                write(new DataOutputStream(valueBytes), values[i], 0);
-            } catch (UnsupportedValueException e) {
-                if (!shared[i]) throw e;
-                out.writeByte(FALLBACK);
-                continue;
-            }
-            valueBytes.writeTo(out);
+            if (shared[i]) out.writeByte(FALLBACK);
+            else write(out, values[i], types[i], 0);
         }
-        return bytes.toByteArray();
+        return new Encoded(bytes.toByteArray(), portable);
     }
 
-    static Object[] decode(byte[] bytes, ClassLoader loader, Object[] fallback)
+    Object[] decode(byte[] bytes, Class<?>[] types, Object[] fallback)
             throws IOException, ReflectiveOperationException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
-        int count = in.readInt();
-        if (count != fallback.length) throw new IOException("Expected " + fallback.length + " values, not " + count);
-        Object[] values = new Object[count];
-        for (int i = 0; i < count; i++) {
+        if (!readString(in).equals(describe(types))) throw new IOException("The values have other types");
+        Object[] values = new Object[types.length];
+        for (int i = 0; i < types.length; i++) {
             int tag = in.readByte();
-            values[i] = tag == FALLBACK ? fallback[i] : read(in, tag, loader);
+            values[i] = tag == FALLBACK ? fallback[i] : read(in, tag, types[i]);
         }
         return values;
     }
 
-    private static void write(DataOutputStream out, Object value, int depth) throws IOException {
-        if (depth > MAX_DEPTH) throw new UnsupportedValueException("Too deep");
+    /** {@code type} is the declared type of the value. */
+    private void write(DataOutputStream out, Object value, Class<?> type, int depth) throws IOException {
+        if (depth > MAX_DEPTH) throw new IOException("Too deep");
         if (value == null) {
             out.writeByte(NULL);
         } else if (value instanceof Boolean) {
@@ -110,41 +126,42 @@ final class ObjectCodec {
             Object[] items = ((List<?>) value).toArray();
             out.writeByte(LIST);
             out.writeInt(items.length);
-            for (Object item : items) write(out, item, depth + 1);
+            for (Object item : items) write(out, item, Object.class, depth + 1);
         } else if (value instanceof Enum) {
             out.writeByte(ENUM);
-            writeString(out, ((Enum<?>) value).getDeclaringClass().getName());
+            Class<?> declaring = ((Enum<?>) value).getDeclaringClass();
+            writeString(out, declaring == type ? "" : name(declaring));
             writeString(out, ((Enum<?>) value).name());
         } else {
             writeObject(out, value, depth);
         }
     }
 
-    private static void writeObject(DataOutputStream out, Object value, int depth) throws IOException {
+    private void writeObject(DataOutputStream out, Object value, int depth) throws IOException {
         Class<?> type = value.getClass();
         // Also leaves out lambdas, whose interfaces are those of Kotlin
-        if (isPlatform(type)) throw new UnsupportedValueException(type.getName());
+        if (isPlatform(type)) throw new IOException(type.getName());
         for (Class<?> implemented : type.getInterfaces()) {
-            if (implemented.getName().startsWith("kotlin.")) throw new UnsupportedValueException(type.getName());
+            if (implemented.getName().startsWith("kotlin.")) throw new IOException(type.getName());
         }
         try {
             List<Field> fields = instanceFields(type);
             if (fields.isEmpty()) {
-                if (singleton(type) != value) throw new UnsupportedValueException(type.getName());
+                if (singleton(type) != value) throw new IOException(type.getName());
                 out.writeByte(SINGLETON);
-                writeString(out, type.getName());
+                writeString(out, name(type));
                 return;
             }
             out.writeByte(OBJECT);
-            writeString(out, type.getName());
-            out.writeInt(fields.size());
-            for (Field field : fields) write(out, field.get(value), depth + 1);
+            writeString(out, name(type));
+            writeString(out, describe(types(fields)));
+            for (Field field : fields) write(out, field.get(value), field.getType(), depth + 1);
         } catch (ReflectiveOperationException e) {
             throw new IOException(e);
         }
     }
 
-    private static Object read(DataInputStream in, int tag, ClassLoader loader)
+    private Object read(DataInputStream in, int tag, Class<?> declaredType)
             throws IOException, ReflectiveOperationException {
         switch (tag) {
             case NULL:
@@ -166,11 +183,12 @@ final class ObjectCodec {
             case LIST: {
                 int size = in.readInt();
                 List<Object> items = new ArrayList<>();
-                for (int i = 0; i < size; i++) items.add(read(in, in.readByte(), loader));
+                for (int i = 0; i < size; i++) items.add(read(in, in.readByte(), Object.class));
                 return items;
             }
             case ENUM: {
-                Class<?> type = modelClass(readString(in), loader);
+                String typeName = readString(in);
+                Class<?> type = typeName.isEmpty() ? declaredType : modelClass(typeName);
                 String name = readString(in);
                 for (Object constant : type.getEnumConstants()) {
                     if (((Enum<?>) constant).name().equals(name)) return constant;
@@ -178,14 +196,15 @@ final class ObjectCodec {
                 throw new IOException(type.getName() + " has no " + name);
             }
             case SINGLETON:
-                return singleton(modelClass(readString(in), loader));
+                return singleton(modelClass(readString(in)));
             case OBJECT: {
-                Class<?> type = modelClass(readString(in), loader);
+                Class<?> type = modelClass(readString(in));
                 List<Field> fields = instanceFields(type);
-                int count = in.readInt();
-                if (count != fields.size()) throw new IOException(type.getName() + " has other fields");
+                if (!readString(in).equals(describe(types(fields)))) {
+                    throw new IOException(type.getName() + " has other fields");
+                }
                 Object value = allocate(type);
-                for (Field field : fields) field.set(value, read(in, in.readByte(), loader));
+                for (Field field : fields) field.set(value, read(in, in.readByte(), field.getType()));
                 return value;
             }
             default:
@@ -193,8 +212,64 @@ final class ObjectCodec {
         }
     }
 
-    private static Class<?> modelClass(String name, ClassLoader loader) throws ClassNotFoundException {
-        return Class.forName(name, true, loader);
+    /** A name for the class that the next versions of the app have too, if there is one. */
+    private String name(Class<?> type) {
+        String name = stableName(type);
+        if (name != null) return name;
+        portable = false;
+        return type.getName();
+    }
+
+    private String stableName(Class<?> type) {
+        for (Map.Entry<String, Class<?>> model : models.entrySet()) {
+            if (model.getValue() == type) return model.getKey();
+        }
+        // Hinge keeps the names of the classes that it reads from JSON
+        return type.getName().startsWith("co.hinge.") ? type.getName() : null;
+    }
+
+    private Class<?> modelClass(String name) throws ClassNotFoundException {
+        Class<?> model = models.get(name);
+        return model != null ? model : Class.forName(name, true, loader);
+    }
+
+    private String describe(Class<?>[] types) {
+        StringBuilder description = new StringBuilder();
+        for (Class<?> type : types) {
+            if (type.isPrimitive() || type.getName().startsWith("java.")) {
+                description.append(type.getName());
+            } else if (type.isEnum()) {
+                for (Object constant : type.getEnumConstants()) {
+                    description.append(((Enum<?>) constant).name()).append('|');
+                }
+            } else {
+                String name = stableName(type);
+                description.append(name == null ? "?" : name);
+            }
+            description.append(',');
+        }
+        return description.toString();
+    }
+
+    /** For the check. */
+    static List<String> fieldNames(Class<?> type) {
+        List<String> names = new ArrayList<>();
+        for (Field field : instanceFields(type)) names.add(field.getName());
+        return names;
+    }
+
+    private static Class<?>[] types(List<Field> fields) {
+        Class<?>[] types = new Class<?>[fields.size()];
+        for (int i = 0; i < types.length; i++) types[i] = fields.get(i).getType();
+        return types;
+    }
+
+    private static String swapCase(String name) {
+        StringBuilder swapped = new StringBuilder();
+        for (char c : name.toCharArray()) {
+            swapped.append(Character.isUpperCase(c) ? Character.toLowerCase(c) : Character.toUpperCase(c));
+        }
+        return swapped.toString();
     }
 
     private static boolean isPlatform(Class<?> type) {
@@ -209,7 +284,7 @@ final class ObjectCodec {
         List<Field> fields = new ArrayList<>();
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             Field[] declared = current.getDeclaredFields();
-            java.util.Arrays.sort(declared, (a, b) -> a.getName().compareTo(b.getName()));
+            Arrays.sort(declared, SOURCE_ORDER);
             for (Field field : declared) {
                 if (Modifier.isStatic(field.getModifiers())) continue;
                 field.setAccessible(true);
