@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/tiaxter/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-30)
+
+### ✨ New Features
+
+* Show the messages sent with likes in the Hinge history ([#7](https://github.com/tiaxter/morphe-patches/issues/7)) ([2445182](https://github.com/tiaxter/morphe-patches/commit/2445182227e7436f45690537547db49f8df874a7))
+
 ## [1.8.0](https://github.com/tiaxter/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-30)
 
 ### ✨ New Features
