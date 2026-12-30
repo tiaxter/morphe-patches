@@ -175,7 +175,14 @@ public final class HistoryPatch {
         run("save a like", () -> {
             String kind = HingeBridge.getRatingKind(rating).name();
             // A note is a like with a comment
-            if (kind.equals("Like") || kind.equals("Note")) store.setLiked(HingeBridge.getRatedId(rating));
+            if (!kind.equals("Like") && !kind.equals("Note")) return;
+            String id = HingeBridge.getRatedId(rating);
+            store.setLiked(id);
+            String comment = HingeBridge.getComment(rating);
+            if (comment == null || comment.trim().isEmpty()) return;
+            store.saveMessage(HingeBridge.getRatingId(rating), id, new HistoryStore.Message(
+                    comment.trim(), HingeBridge.getLikedPhoto(rating), HingeBridge.getLikedQuestion(rating),
+                    HingeBridge.getLikedAnswer(rating)));
         });
     }
 

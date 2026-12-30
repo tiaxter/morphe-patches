@@ -13,13 +13,13 @@ final class Strings {
             "The people you are shown will appear here.", "Could not read the history", "Like sent", "No like",
             "The full profile is not available. These are its photos.",
             "Download", "Downloading the video…", "Photo saved in the gallery", "Photo not downloaded",
-            "Video saved in the gallery", "Video not downloaded");
+            "Video saved in the gallery", "Video not downloaded", "Your message");
     private static final Strings ITALIAN = new Strings(
             "Cronologia", "Indietro", "1 profilo", "%d profili", "Ancora nessun profilo",
             "Le persone che ti vengono mostrate compariranno qui.", "Impossibile leggere la cronologia",
             "Like inviato", "Nessun like", "Il profilo completo non è disponibile. Queste sono le sue foto.",
             "Scarica", "Download del video in corso…", "Foto salvata nella galleria", "Foto non scaricata",
-            "Video salvato nella galleria", "Video non scaricato");
+            "Video salvato nella galleria", "Video non scaricato", "Il tuo messaggio");
 
     final String history;
     final String back;
@@ -37,11 +37,13 @@ final class Strings {
     private final String photoNotSaved;
     private final String videoSaved;
     private final String videoNotSaved;
+    final String message;
 
     private Strings(
             String history, String back, String one, String many, String empty, String emptyHint, String error,
             String liked, String notLiked, String photosOnly, String download, String downloading,
-            String photoSaved, String photoNotSaved, String videoSaved, String videoNotSaved) {
+            String photoSaved, String photoNotSaved, String videoSaved, String videoNotSaved,
+            String message) {
         this.history = history;
         this.back = back;
         this.one = one;
@@ -58,6 +60,7 @@ final class Strings {
         this.photoNotSaved = photoNotSaved;
         this.videoSaved = videoSaved;
         this.videoNotSaved = videoNotSaved;
+        this.message = message;
     }
 
     static Strings get(Context context) {

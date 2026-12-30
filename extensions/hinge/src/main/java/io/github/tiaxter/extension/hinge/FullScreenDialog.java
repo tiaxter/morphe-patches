@@ -61,8 +61,11 @@ abstract class FullScreenDialog extends Dialog {
         }
     }
 
-    /** {@code title} is null if the content already has one. {@code below} is a view below the title, or null. */
-    final void setUp(String title, View below, View content) {
+    /**
+     * {@code title} is null if the content already has one. {@code below} is a view below the title, and {@code notes}
+     * one below both and as wide as the screen. They can be null.
+     */
+    final void setUp(String title, View below, View notes, View content) {
         ImageView back = new ImageView(activity);
         back.setImageDrawable(Shapes.back(TEXT));
         back.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -93,19 +96,24 @@ abstract class FullScreenDialog extends Dialog {
         bar.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
         bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.addView(bar);
+        if (notes != null) header.addView(notes);
+
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
         root.setFitsSystemWindows(true);
         root.setForceDarkAllowed(false);
-        root.addView(bar);
+        root.addView(header);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         if (title == null) {
-            // A profile starts with an empty space, which goes behind the bar
+            // A profile starts with an empty space, which goes behind the header
             size.topMargin = -dp(PROFILE_SPACE);
-            bar.setBackgroundColor(BACKGROUND);
-            bar.setOutlineProvider(null);
-            bar.setZ(1);
+            header.setBackgroundColor(BACKGROUND);
+            header.setOutlineProvider(null);
+            header.setZ(1);
         }
         root.addView(content, size);
 

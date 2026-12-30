@@ -23,6 +23,7 @@ internal const val EXTENSION = "Lio/github/tiaxter/extension/hinge"
 internal const val HISTORY_CLASS = "$EXTENSION/HistoryPatch;"
 internal const val BRIDGE_CLASS = "$EXTENSION/HingeBridge;"
 internal const val OBJECT = "Ljava/lang/Object;"
+private const val LIKED_CONTENT = "Lco/hinge/domain/ApiLikedContent;"
 
 /** What both patches need: the profile on the screen, and the code of Hinge that the extension calls. */
 internal val hingeBridgePatch = patch {
@@ -162,9 +163,10 @@ private fun bridgeModels() {
     val photoUrl = mediaFields[4]
     val videoUrl = mediaFields[8]
     val rating = PendingRatingFingerprint.originalClassDef
-    // id, subjectId, sessionId, rating
-    val ratingFields = constructorFields(rating, 4)
-    val kind = ratingFields.last()
+    // id, subjectId, sessionId, rating, origin, source, token, hasPairing, created, content, initiatedWith,
+    // topPhotoContentId, data, sentTime, ratingId
+    val ratingFields = constructorFields(rating, 15)
+    val kind = ratingFields[3]
     if (kind.type != "Lco/hinge/domain/entities/PendingRating\$Rating;") throw PatchException("$rating has no kind")
     for (name in listOf("Like", "Note")) enumConstant(kind.type, name)
 
@@ -195,6 +197,75 @@ private fun bridgeModels() {
     bridge("getVideoUrl", "check-cast p0, ${media.type}\niget-object p0, p0, $videoUrl\nreturn-object p0")
     bridge("getRatedId", "check-cast p0, ${rating.type}\niget-object p0, p0, ${ratingFields[1]}\nreturn-object p0")
     bridge("getRatingKind", "check-cast p0, ${rating.type}\niget-object p0, p0, $kind\nreturn-object p0")
+    bridge("getRatingId", "check-cast p0, ${rating.type}\niget-object p0, p0, ${ratingFields[14]}\nreturn-object p0")
+    bridgeLikedContent(rating.type, ratingFields[9])
+}
+
+/** What a like is about, and the message with it: [content] of a rating, which is null if there is none. */
+private fun bridgeLikedContent(rating: String, content: FieldReference) {
+    if (content.type != LIKED_CONTENT) throw PatchException("$rating has no $LIKED_CONTENT")
+    val comment = jsonField(LIKED_CONTENT, "comment")
+    if (comment.type != STRING) throw PatchException("$comment is not a text")
+    bridge(
+        "getComment",
+        """
+            check-cast p0, $rating
+            iget-object v0, p0, $content
+            if-eqz v0, :none
+            iget-object v0, v0, $comment
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """
+    )
+
+    // A like is about one of these. The others have no such text or photo
+    fun bridgeFirst(name: String, vararg paths: Pair<String, String>) {
+        val reads = paths.mapIndexed { i, (kind, value) ->
+            val liked = jsonField(LIKED_CONTENT, kind)
+            val field = jsonField(liked.type, value)
+            if (field.type != STRING) throw PatchException("$field is not a text")
+            """
+                iget-object v1, v0, $liked
+                if-eqz v1, :next_$i
+                iget-object v1, v1, $field
+                return-object v1
+                :next_$i
+            """.trimIndent()
+        }
+        bridge(
+            name,
+            "check-cast p0, $rating\niget-object v0, p0, $content\nif-eqz v0, :none\n" +
+                reads.joinToString("\n") + "\n:none\nconst/4 v0, 0x0\nreturn-object v0"
+        )
+    }
+    bridgeFirst(
+        "getLikedPhoto",
+        "photo" to "url", "video" to "thumbnail", "videoPrompt" to "thumbnailUrl", "ephemeralAnswer" to "photoUrl",
+    )
+    bridgeFirst(
+        "getLikedQuestion",
+        "prompt" to "question", "voicePrompt" to "question", "endorsement" to "promptText",
+        "ephemeralAnswer" to "promptText",
+    )
+    bridgeFirst(
+        "getLikedAnswer",
+        "prompt" to "answer", "promptPoll" to "selectedOption", "dateIdea" to "selectedIdea",
+        "endorsement" to "textContent", "ephemeralAnswer" to "answerText",
+    )
+}
+
+/** The field of a class that Hinge writes to JSON, by its name there: the class that writes it is not obfuscated. */
+private fun jsonField(type: String, name: String): FieldReference {
+    val adapter = "${type.removeSuffix(";")}JsonAdapter;"
+    val instructions = classDefByOrNull(adapter)?.methods?.singleOrNull { it.name == "toJson" }?.instructions?.toList()
+        ?: throw PatchException("$adapter does not write JSON")
+    val index = instructions.indexOfFirst { it.getReference<StringReference>()?.string == name }
+    if (index < 0) throw PatchException("$type has no $name")
+    return instructions.drop(index).firstNotNullOfOrNull { instruction ->
+        instruction.getReference<FieldReference>()?.takeIf { it.definingClass == type }
+    } ?: throw PatchException("$type has no field for $name")
 }
 
 private fun bridgeCompose() {

@@ -9,7 +9,9 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** The profiles that were shown, on the device only and never in a backup. Not for the main thread. */
 final class HistoryStore extends SQLiteOpenHelper {
@@ -23,13 +25,31 @@ final class HistoryStore extends SQLiteOpenHelper {
         final boolean liked;
         /** When it was last shown, in milliseconds. */
         final long seen;
+        /** What was written with the likes, the last one first. */
+        final List<Message> messages;
 
-        Entry(String id, String name, List<String> photos, boolean liked, long seen) {
+        Entry(String id, String name, List<String> photos, boolean liked, long seen, List<Message> messages) {
             this.id = id;
             this.name = name;
             this.photos = photos;
             this.liked = liked;
             this.seen = seen;
+            this.messages = messages;
+        }
+    }
+
+    /** What was written with a like, and what the like was about. All but the text can be null. */
+    static final class Message {
+        final String text;
+        final String photo;
+        final String question;
+        final String answer;
+
+        Message(String text, String photo, String question, String answer) {
+            this.text = text;
+            this.photo = photo;
+            this.question = question;
+            this.answer = answer;
         }
     }
 
@@ -48,6 +68,16 @@ final class HistoryStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE history (id TEXT PRIMARY KEY, name TEXT NOT NULL, photos TEXT NOT NULL, "
                 + "seen INTEGER NOT NULL, liked INTEGER NOT NULL DEFAULT 0, app_version INTEGER NOT NULL, data BLOB)");
         db.execSQL("CREATE INDEX history_seen ON history (seen)");
+    }
+
+    /**
+     * Added after the first release. It is not a new version of the database, because the older versions of the patch
+     * could then no longer open it.
+     */
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, person TEXT NOT NULL, "
+                + "sent INTEGER NOT NULL, text TEXT NOT NULL, photo TEXT, question TEXT, answer TEXT)");
     }
 
     @Override
@@ -75,7 +105,33 @@ final class HistoryStore extends SQLiteOpenHelper {
         getWritableDatabase().update("history", values, "id = ?", new String[]{id});
     }
 
+    /** {@code id} is the one of the like: saving it again replaces it. */
+    void saveMessage(String id, String person, Message message) {
+        ContentValues values = new ContentValues();
+        values.put("id", id);
+        values.put("person", person);
+        values.put("sent", System.currentTimeMillis());
+        values.put("text", message.text);
+        values.put("photo", message.photo);
+        values.put("question", message.question);
+        values.put("answer", message.answer);
+        getWritableDatabase().insertWithOnConflict("messages", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    private Map<String, List<Message>> messages() {
+        Map<String, List<Message>> messages = new HashMap<>();
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT person, text, photo, question, answer FROM messages ORDER BY sent DESC", null)) {
+            while (cursor.moveToNext()) {
+                messages.computeIfAbsent(cursor.getString(0), person -> new ArrayList<>()).add(new Message(
+                        cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(4)));
+            }
+        }
+        return messages;
+    }
+
     List<Entry> list() {
+        Map<String, List<Message>> messages = messages();
         List<Entry> entries = new ArrayList<>();
         try (Cursor cursor = getReadableDatabase().rawQuery(
                 "SELECT id, name, photos, liked, seen FROM history ORDER BY seen DESC", null)) {
@@ -86,7 +142,8 @@ final class HistoryStore extends SQLiteOpenHelper {
                         cursor.getString(1),
                         photos.isEmpty() ? new ArrayList<>() : Arrays.asList(photos.split("\n")),
                         cursor.getInt(3) != 0,
-                        cursor.getLong(4)));
+                        cursor.getLong(4),
+                        messages.getOrDefault(cursor.getString(0), new ArrayList<>())));
             }
         }
         return entries;
@@ -103,5 +160,6 @@ final class HistoryStore extends SQLiteOpenHelper {
 
     void clear() {
         getWritableDatabase().delete("history", null, null);
+        getWritableDatabase().delete("messages", null, null);
     }
 }

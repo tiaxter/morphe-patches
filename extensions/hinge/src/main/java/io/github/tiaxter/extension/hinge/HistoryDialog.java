@@ -35,7 +35,7 @@ final class HistoryDialog extends FullScreenDialog {
         super(activity);
         this.entries = entries;
         boolean none = entries == null || entries.isEmpty();
-        setUp(strings.history, none ? null : count(), none ? message() : grid());
+        setUp(strings.history, none ? null : count(), null, none ? message() : grid());
     }
 
     private View count() {
@@ -92,6 +92,7 @@ final class HistoryDialog extends FullScreenDialog {
         ImageView photo;
         TextView name;
         TextView seen;
+        TextView message;
         View liked;
     }
 
@@ -127,8 +128,12 @@ final class HistoryDialog extends FullScreenDialog {
                     entry.seen, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
             card.name.setText(entry.name);
             card.seen.setText(seen);
+            String message = entry.messages.isEmpty() ? null : entry.messages.get(0).text;
+            card.message.setText(message);
+            card.message.setVisibility(message == null ? View.GONE : View.VISIBLE);
             card.liked.setVisibility(entry.liked ? View.VISIBLE : View.GONE);
-            view.setContentDescription(entry.name + ", " + strings.like(entry.liked) + ", " + seen);
+            view.setContentDescription(entry.name + ", " + strings.like(entry.liked) + ", " + seen
+                    + (message == null ? "" : ", " + strings.message + ": " + message));
             PhotoLoader.load(card.photo, entry.photos.isEmpty() ? null : entry.photos.get(0), width);
             return view;
         }
@@ -157,6 +162,12 @@ final class HistoryDialog extends FullScreenDialog {
             caption.setPadding(dp(12), dp(36), dp(12), dp(10));
             caption.addView(card.name);
             caption.addView(card.seen);
+            card.message = text("", 13);
+            card.message.setTextColor(Color.WHITE);
+            card.message.setMaxLines(2);
+            card.message.setEllipsize(TextUtils.TruncateAt.END);
+            card.message.setPadding(0, dp(4), 0, 0);
+            caption.addView(card.message);
 
             ImageView heart = new ImageView(activity);
             heart.setImageDrawable(Shapes.heart(ACCENT));
