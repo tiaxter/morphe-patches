@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.patch
 val profileHistoryPatch = patch(
     name = "Profile history",
     description = "Adds a button above \"save for later\" that shows the profiles seen before in Discover, and " +
-        "whether they were liked. The history stays on the device and is deleted on logout. " +
+        "whether they were liked and with what message. The history stays on the device and is deleted on logout. " +
         "Hinge may detect a modified app and limit the account.",
     default = true
 ) {

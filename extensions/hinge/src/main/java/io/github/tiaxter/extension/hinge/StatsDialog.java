@@ -38,7 +38,7 @@ final class StatsDialog extends FullScreenDialog {
         // The dates in the language of the texts
         locale = texts.italian ? Locale.ITALIAN : Locale.ENGLISH;
         boolean none = stats == null || stats.isEmpty();
-        setUp(texts.title, none ? null : secondary(texts.since(started(stats)), 14),
+        setUp(texts.title, none ? null : secondary(texts.since(started(stats)), 14), null,
                 none ? message(stats == null) : content(stats));
     }
 

@@ -88,12 +88,14 @@ The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log w
 
 Adds a button above "save for later" in Discover. It opens the profiles that were shown before, the last one first,
 with their name and first photo. A profile opens as in Discover but without the like buttons, and says whether it was
-liked.
+liked. If a message was written with the like, it is shown too, with the photo or the answer that it is about.
 
 - Hinge verifies on its servers that the app is the original one, and may limit the account that uses a modified app.
 - Patch the app with its splits (`.apkm`, `.apks`): Hinge does not start with the base APK alone.
 - The history starts empty, and only has profiles shown by the patched app. It is in a database of its own on the
   device, never in a backup, and is deleted on logout.
+- Messages are saved from the version of the patch that added them: older likes have none. Those written with a like
+  outside Discover are shown if the person is in the history.
 - Photos are loaded again from Hinge. If one is no longer there, the initial of the name is shown.
 - Profiles are saved without obfuscated names, so they still open after an update of Hinge. If the update changed what
   a profile has, the older ones only show their name and photos.

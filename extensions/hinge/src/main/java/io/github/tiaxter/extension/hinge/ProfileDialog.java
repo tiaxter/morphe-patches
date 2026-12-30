@@ -3,6 +3,7 @@ package io.github.tiaxter.extension.hinge;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,6 +12,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.List;
 
 /** A profile of the history: it can only be read. */
 final class ProfileDialog extends FullScreenDialog {
@@ -24,6 +27,7 @@ final class ProfileDialog extends FullScreenDialog {
                 activity, HingeBridge.createComposable(new Lambdas.ProfileContent(profile), 0x74696179));
         // Hinge writes the name at the top of the profile
         setUp(composeView == null ? entry.name : null, likeLabel(entry.liked),
+                entry.messages.isEmpty() ? null : messages(entry.messages),
                 composeView == null ? photos(entry) : composeView);
     }
 
@@ -48,6 +52,65 @@ final class ProfileDialog extends FullScreenDialog {
             label.setCompoundDrawablePadding(dp(5));
         }
         return label;
+    }
+
+    /** What was written with the likes. It scrolls if it would leave too little space to the profile. */
+    private View messages(List<HistoryStore.Message> messages) {
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(16), dp(4), dp(16), dp(4));
+        for (HistoryStore.Message message : messages) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            size.bottomMargin = dp(8);
+            list.addView(message(message), size);
+        }
+        int maximum = activity.getResources().getDisplayMetrics().heightPixels / 3;
+        ScrollView scroll = new ScrollView(activity) {
+            @Override
+            protected void onMeasure(int width, int height) {
+                super.onMeasure(width, MeasureSpec.makeMeasureSpec(maximum, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(list);
+        return scroll;
+    }
+
+    private View message(HistoryStore.Message message) {
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(strings.message, 12);
+        title.setTextColor(SECONDARY);
+        title.setTypeface(labelFont);
+        texts.addView(title);
+        texts.addView(text(message.text, 16));
+        // What it answers
+        for (String about : new String[]{message.question, message.answer}) {
+            if (about == null || about.trim().isEmpty()) continue;
+            TextView view = text(about, 13);
+            view.setTextColor(SECONDARY);
+            view.setMaxLines(2);
+            view.setEllipsize(TextUtils.TruncateAt.END);
+            view.setPadding(0, dp(4), 0, 0);
+            texts.addView(view);
+        }
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        box.setBackground(Shapes.rounded(PLACEHOLDER, dp(RADIUS)));
+        box.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (message.photo != null && !message.photo.isEmpty()) {
+            ImageView photo = new ImageView(activity);
+            photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            photo.setBackground(Shapes.rounded(BACKGROUND, dp(RADIUS)));
+            photo.setClipToOutline(true);
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(56), dp(56));
+            size.setMarginStart(dp(12));
+            box.addView(photo, size);
+            PhotoLoader.load(photo, message.photo, dp(56));
+        }
+        return box;
     }
 
     private View photos(HistoryStore.Entry entry) {

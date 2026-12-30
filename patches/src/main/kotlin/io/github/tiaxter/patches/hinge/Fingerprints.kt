@@ -22,7 +22,7 @@ internal const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 internal const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 internal const val FUNCTION2 = "Lkotlin/jvm/functions/Function2;"
 internal const val COMPOSE_VIEW = "Landroidx/compose/ui/platform/ComposeView;"
-private const val STRING = "Ljava/lang/String;"
+internal const val STRING = "Ljava/lang/String;"
 
 internal const val DISCOVER = "Discover"
 

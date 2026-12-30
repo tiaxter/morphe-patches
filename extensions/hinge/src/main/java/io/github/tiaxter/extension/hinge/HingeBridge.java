@@ -74,6 +74,31 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** The id of a PendingRating, which is unique. */
+    public static String getRatingId(Object rating) {
+        throw notPatched();
+    }
+
+    /** The message that was written with a like, or null. */
+    public static String getComment(Object rating) {
+        throw notPatched();
+    }
+
+    /** The address of the photo that was liked, or null if it was something else. */
+    public static String getLikedPhoto(Object rating) {
+        throw notPatched();
+    }
+
+    /** The question of the answer that was liked, or null. */
+    public static String getLikedQuestion(Object rating) {
+        throw notPatched();
+    }
+
+    /** The answer that was liked, or null if it is not a text. */
+    public static String getLikedAnswer(Object rating) {
+        throw notPatched();
+    }
+
     /** An entry of the menu of a chat. Two entries with the same title are equal. */
     public static Object createMenuItem(String title) {
         throw notPatched();
