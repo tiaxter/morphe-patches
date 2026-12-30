@@ -165,17 +165,4 @@ object TinyAsrPatch {
     }
 
     // endregion
-
-    /**
-     * A string that the patch added. Its id is only known once the APK is written, so it is looked up by name
-     * in the package of [knownStringId]: in WhatsApp, the resources of the module are not those of the app.
-     */
-    private fun Context.string(knownStringId: Int, name: String, vararg arguments: Any): String? =
-        try {
-            val id = resources.getIdentifier(name, "string", resources.getResourcePackageName(knownStringId))
-            if (id == 0) null else resources.getString(id, *arguments)
-        } catch (e: Resources.NotFoundException) {
-            Log.w(TAG, "String $name not found", e)
-            null
-        }
 }

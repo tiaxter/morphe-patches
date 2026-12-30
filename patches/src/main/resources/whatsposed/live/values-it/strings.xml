@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_transcription">Trascrizione dal vivo durante la registrazione</string>
+    <string name="live_transcription_sum">Mostra il testo del messaggio vocale sopra la barra di registrazione mentre parli, e permette di inviarlo come testo. Usa il provider qui sopra: con Groq o AssemblyAI l\'audio viene inviato a loro mentre registri, anche se poi lo elimini, e consuma la tua quota API</string>
+    <string name="live_transcription_auto">Automatica</string>
+    <string name="live_transcription_listening">In ascolto…</string>
+    <string name="live_transcription_send">Invia</string>
+    <string name="live_transcription_sending">Invio…</string>
+    <string name="live_transcription_language">Lingua della trascrizione</string>
+    <string name="live_transcription_lock_first">Prima scorri verso l\'alto per bloccare la registrazione, poi tocca Invia</string>
+    <string name="live_transcription_empty">Non c\'è ancora testo da inviare</string>
+    <string name="live_transcription_send_failed">Impossibile inviare il testo</string>
+    <string name="live_transcription_copied">Impossibile inviare il testo: è stato copiato negli appunti</string>
+    <string name="live_transcription_no_key">Aggiungi la chiave API del provider di trascrizione nelle impostazioni di WhatsPosed</string>
+    <string name="live_transcription_bad_key">Il provider di trascrizione ha rifiutato la chiave API</string>
+    <string name="live_transcription_quota">Limite dell\'API raggiunto: riprovo tra poco</string>
+    <string name="live_transcription_error">Errore di trascrizione: %1$s</string>
+</resources>

@@ -54,6 +54,30 @@ and next to it. If WhatsPosed merges tinyasr, the patch says that it is no longe
 | `tinyasr_*` strings | `patches/src/main/resources/whatsposed/tinyasr/values*/` |
 | Changes to `AudioTranscript.kt` and `MediaFragment.kt` | `TinyAsrPatch.kt` of the extension |
 
+## WhatsPosed: live transcription while recording
+
+While a voice message is being recorded in a WhatsApp chat, a small window above the recording bar shows its text. It
+uses the transcription provider selected in WhatsPosed, and needs the "tinyasr transcription" patch.
+
+- **Send** discards the recording and sends the text instead. The recording must be locked (slide up) first.
+- **Language** transcribes the recording again in another language, and is remembered. With tinyasr it lists the
+  languages chosen in the settings and the others of the same models.
+- tinyasr writes word by word. Groq and AssemblyAI only take whole files, so their text comes a sentence at a time, and
+  the audio is sent to them while recording, even if it is then discarded.
+- It can be turned off below the transcription provider, in the WhatsPosed settings.
+
+How it works, in `extensions/whatsposed/.../live/`:
+
+| Part | Depends on |
+| --- | --- |
+| `RecorderHook` | `OpusRecorder` of WhatsApp: `start`, `pause`, `stop`, `freeNative` |
+| `MicrophoneCapture` | Nothing: a second `AudioRecord`, because WhatsApp records with native code |
+| `TranscriptWindow` | The ids of the recording bar of WhatsApp, such as `voice_note_cancel_btn_v2` |
+| `WhatsPosedBridge` | Classes of WhatsPosed, by reflection; the patch checks that they exist |
+| `TinyAsrLive` | `native/live_jni.cpp`, built into `libtinyasr_jni.so` by `native/build.sh` |
+
+The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.
+
 ## 🛠️ Building locally
 
 - Run `./gradlew buildAndroid` with the Android SDK installed.
