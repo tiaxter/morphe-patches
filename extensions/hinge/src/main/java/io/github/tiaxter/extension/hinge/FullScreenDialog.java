@@ -3,8 +3,7 @@ package io.github.tiaxter.extension.hinge;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
-import android.graphics.Color;
+import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
@@ -24,46 +23,54 @@ abstract class FullScreenDialog extends Dialog {
             "view_tree_on_back_pressed_dispatcher_owner", "view_tree_navigation_event_dispatcher_owner"
     };
 
+    // The colours of Hinge, which has no dark theme
+    static final int TEXT = 0xFF1A1A1A;
+    static final int SECONDARY = 0xFF757575;
+    static final int BACKGROUND = 0xFFFFFEFD;
+    static final int PLACEHOLDER = 0xFFEBE5EC;
+    static final int ACCENT = 0xFF67295F;
+    /** The corners of the photos of a profile, in dp. */
+    static final int RADIUS = 10;
+
     final Activity activity;
     final Strings strings;
-    final int textColor;
-    final int secondaryColor;
-    final int backgroundColor;
-    final int placeholderColor;
-    final int accentColor;
+    final Typeface titleFont;
+    final Typeface bodyFont;
+    final Typeface labelFont;
 
     FullScreenDialog(Activity activity) {
-        super(activity, isNight(activity)
-                ? android.R.style.Theme_DeviceDefault_NoActionBar
-                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+        super(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         this.activity = activity;
         strings = Strings.get(activity);
-        boolean night = isNight(activity);
-        textColor = night ? 0xFFF5F5F5 : 0xFF1A1A1A;
-        secondaryColor = night ? 0xFFA6A6A6 : 0xFF6B6B6B;
-        backgroundColor = night ? 0xFF121212 : Color.WHITE;
-        placeholderColor = night ? 0xFF2A2A2A : 0xFFEDE9E6;
-        accentColor = night ? 0xFFC58BD9 : 0xFF7A2E8E;
+        titleFont = font("tiempos_headline_regular", Typeface.SERIF);
+        bodyFont = font("modern_era_regular", Typeface.DEFAULT);
+        labelFont = font("modern_era_medium", Typeface.DEFAULT);
     }
 
-    private static boolean isNight(Activity activity) {
-        int mode = activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return mode == Configuration.UI_MODE_NIGHT_YES;
+    /** A font of Hinge, or another one if an update removed it. */
+    private Typeface font(String name, Typeface fallback) {
+        int id = activity.getResources().getIdentifier(name, "font", activity.getPackageName());
+        if (id == 0) return fallback;
+        try {
+            return activity.getResources().getFont(id);
+        } catch (Resources.NotFoundException e) {
+            return fallback;
+        }
     }
 
     /** {@code below} is a view below the title, or null. */
     final void setUp(String title, View below, View content) {
         ImageView back = new ImageView(activity);
-        back.setImageDrawable(Shapes.back(textColor));
+        back.setImageDrawable(Shapes.back(TEXT));
         back.setPadding(dp(14), dp(14), dp(14), dp(14));
-        back.setBackground(new RippleDrawable(ColorStateList.valueOf(placeholderColor), null, null));
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(PLACEHOLDER), null, null));
         back.setContentDescription(strings.back);
         back.setOnClickListener(view -> dismiss());
 
         LinearLayout titles = new LinearLayout(activity);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = text(title, 26);
-        titleView.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        TextView titleView = text(title, 28);
+        titleView.setTypeface(titleFont);
         titleView.setMaxLines(1);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titleView.setAccessibilityHeading(true);
@@ -83,8 +90,9 @@ abstract class FullScreenDialog extends Dialog {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(backgroundColor);
+        root.setBackgroundColor(BACKGROUND);
         root.setFitsSystemWindows(true);
+        root.setForceDarkAllowed(false);
         root.addView(bar);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
@@ -102,7 +110,8 @@ abstract class FullScreenDialog extends Dialog {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTextSize(size);
-        view.setTextColor(textColor);
+        view.setTextColor(TEXT);
+        view.setTypeface(bodyFont);
         return view;
     }
 

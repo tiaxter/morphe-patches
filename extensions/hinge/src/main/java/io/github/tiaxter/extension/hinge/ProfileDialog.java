@@ -1,7 +1,6 @@
 package io.github.tiaxter.extension.hinge;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
@@ -33,13 +32,13 @@ final class ProfileDialog extends FullScreenDialog {
     /** A pill that says whether the person was liked. */
     private View likeLabel(boolean liked) {
         TextView label = text(strings.like(liked), 13);
-        label.setTextColor(liked ? backgroundColor : secondaryColor);
-        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setTextColor(liked ? BACKGROUND : SECONDARY);
+        label.setTypeface(labelFont);
         label.setGravity(Gravity.CENTER_VERTICAL);
         label.setPadding(dp(10), dp(4), dp(10), dp(4));
-        label.setBackground(Shapes.rounded(liked ? accentColor : placeholderColor, dp(12)));
+        label.setBackground(Shapes.rounded(liked ? ACCENT : PLACEHOLDER, dp(RADIUS)));
         if (liked) {
-            Drawable heart = Shapes.heart(backgroundColor);
+            Drawable heart = Shapes.heart(BACKGROUND);
             heart.setBounds(0, 0, dp(14), dp(14));
             label.setCompoundDrawablesRelative(heart, null, null, null);
             label.setCompoundDrawablePadding(dp(5));
@@ -51,7 +50,7 @@ final class ProfileDialog extends FullScreenDialog {
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         TextView notice = text(strings.photosOnly, 14);
-        notice.setTextColor(secondaryColor);
+        notice.setTextColor(SECONDARY);
         notice.setPadding(0, 0, 0, dp(16));
         list.setPadding(dp(16), dp(4), dp(16), dp(16));
         list.addView(notice);
@@ -60,7 +59,7 @@ final class ProfileDialog extends FullScreenDialog {
         for (String url : entry.photos) {
             ImageView photo = new ImageView(activity);
             photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            photo.setBackground(Shapes.rounded(placeholderColor, dp(12)));
+            photo.setBackground(Shapes.rounded(PLACEHOLDER, dp(RADIUS)));
             photo.setClipToOutline(true);
             LinearLayout.LayoutParams size =
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, width);

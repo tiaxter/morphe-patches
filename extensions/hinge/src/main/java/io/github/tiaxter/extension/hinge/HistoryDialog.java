@@ -3,7 +3,6 @@ package io.github.tiaxter.extension.hinge;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
@@ -27,7 +26,6 @@ final class HistoryDialog extends FullScreenDialog {
     private static final int COLUMNS = 2;
     private static final int MARGIN = 16;
     private static final int GAP = 12;
-    private static final int LIKED_COLOR = 0xFF7A2E8E;
 
     private final List<HistoryStore.Entry> entries;
     private boolean opening;
@@ -42,7 +40,7 @@ final class HistoryDialog extends FullScreenDialog {
 
     private View count() {
         TextView view = text(strings.count(entries.size()), 14);
-        view.setTextColor(secondaryColor);
+        view.setTextColor(SECONDARY);
         return view;
     }
 
@@ -52,12 +50,12 @@ final class HistoryDialog extends FullScreenDialog {
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(40), 0, dp(40), dp(80));
         TextView title = text(entries == null ? strings.error : strings.empty, 20);
-        title.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        title.setTypeface(titleFont);
         title.setGravity(Gravity.CENTER);
         view.addView(title);
         if (entries != null) {
             TextView hint = text(strings.emptyHint, 15);
-            hint.setTextColor(secondaryColor);
+            hint.setTextColor(SECONDARY);
             hint.setGravity(Gravity.CENTER);
             hint.setPadding(0, dp(8), 0, 0);
             view.addView(hint);
@@ -138,15 +136,15 @@ final class HistoryDialog extends FullScreenDialog {
         private View createCard() {
             Card card = new Card();
             card.initial = text("", 48);
-            card.initial.setTypeface(Typeface.SERIF);
-            card.initial.setTextColor(secondaryColor);
+            card.initial.setTypeface(titleFont);
+            card.initial.setTextColor(SECONDARY);
             card.initial.setGravity(Gravity.CENTER);
             card.photo = new ImageView(activity);
             card.photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
 
-            card.name = text("", 18);
+            card.name = text("", 20);
             card.name.setTextColor(Color.WHITE);
-            card.name.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+            card.name.setTypeface(titleFont);
             card.name.setMaxLines(1);
             card.name.setEllipsize(TextUtils.TruncateAt.END);
             card.seen = text("", 12);
@@ -161,7 +159,7 @@ final class HistoryDialog extends FullScreenDialog {
             caption.addView(card.seen);
 
             ImageView heart = new ImageView(activity);
-            heart.setImageDrawable(Shapes.heart(LIKED_COLOR));
+            heart.setImageDrawable(Shapes.heart(ACCENT));
             heart.setBackground(Shapes.rounded(Color.WHITE, dp(16)));
             heart.setPadding(dp(8), dp(8), dp(8), dp(8));
             card.liked = heart;
@@ -170,7 +168,7 @@ final class HistoryDialog extends FullScreenDialog {
             badge.setMarginEnd(dp(10));
 
             FrameLayout view = new FrameLayout(activity);
-            view.setBackground(Shapes.rounded(placeholderColor, dp(12)));
+            view.setBackground(Shapes.rounded(PLACEHOLDER, dp(RADIUS)));
             view.setClipToOutline(true);
             view.setForeground(new RippleDrawable(
                     ColorStateList.valueOf(0x33FFFFFF), null, new ColorDrawable(Color.WHITE)));
