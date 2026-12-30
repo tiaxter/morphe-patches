@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/tiaxter/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add downloads to the profiles in the chats of Hinge ([#4](https://github.com/tiaxter/morphe-patches/issues/4)) ([93e3404](https://github.com/tiaxter/morphe-patches/commit/93e340433be259d472e3077898d65c1be718334c))
+
 ## [1.5.0](https://github.com/tiaxter/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-30)
 
 ### ✨ New Features
