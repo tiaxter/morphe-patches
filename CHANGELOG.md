@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/tiaxter/morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add chat export to Hinge ([#6](https://github.com/tiaxter/morphe-patches/issues/6)) ([a26edaa](https://github.com/tiaxter/morphe-patches/commit/a26edaab2d7a9a35dd744d3aed62ee6d3f969103))
+
 ## [1.6.1](https://github.com/tiaxter/morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 ### 🐛 Bug Fixes

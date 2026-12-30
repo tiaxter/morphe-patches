@@ -64,9 +64,13 @@ final class Strings {
     }
 
     static Strings get(Context context) {
+        return isItalian(context) ? ITALIAN : ENGLISH;
+    }
+
+    static boolean isItalian(Context context) {
         Resources resources = context == null ? Resources.getSystem() : context.getResources();
         String language = resources.getConfiguration().getLocales().get(0).getLanguage();
-        return language.equals("it") ? ITALIAN : ENGLISH;
+        return language.equals("it");
     }
 
     String count(int count) {

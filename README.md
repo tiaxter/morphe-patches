@@ -13,11 +13,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.1](https://github.com/tiaxter/morphe-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.0](https://github.com/tiaxter/morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Hinge**](PATCHES.md#hinge-cohingeapp) | 2 | `10.16.0` | [`co.hinge.app`](https://play.google.com/store/apps/details?id=co.hinge.app) |
+| 1 | [**Hinge**](PATCHES.md#hinge-cohingeapp) | 3 | `10.16.0` | [`co.hinge.app`](https://play.google.com/store/apps/details?id=co.hinge.app) |
 | 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 2 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
 | 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 2 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
 <!-- PATCHES_END -->
@@ -124,6 +124,21 @@ from a chat have it too, and those of the profile history if that patch is appli
 - They are downloaded again from the address that Hinge has for them, without the crop and the smaller size that it
   asks for to show them. If one is no longer there, it fails.
 - As above, Hinge may limit the account that uses a modified app.
+
+## Hinge: export chats
+
+Adds "Export chat" to the ⋮ menu of a chat. It saves that chat as a text file, or all of them as a ZIP with a text file
+for each, in `Download/Hinge`. The file can then be shared.
+
+- It has the messages with their date, the comment on the like, replies, reactions, and the length and the transcript of
+  voice messages. The audio and the photos are not included.
+- Only the messages that Hinge has on the device are exported. If a chat is not complete, open it and export it again.
+  Chats that ended are no longer there.
+- Nothing is sent anywhere, but other apps with access to the files of the device can read what was exported.
+- As above, Hinge may limit the account that uses a modified app.
+
+`ChatReader` reads the database of Hinge, whose names are not obfuscated, `ChatText` writes the text and `ChatExport`
+does the rest. `ChatTextCheck` checks the text. Errors are in the log with the tag `HingeExport`.
 
 ## 🛠️ Building locally
 

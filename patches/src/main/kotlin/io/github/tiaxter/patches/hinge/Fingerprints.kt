@@ -179,6 +179,50 @@ internal object ChatProfileFingerprint : Fingerprint(
     },
 )
 
+/** What the top of a chat shows, with the entries of its menu. */
+private object ChatHeaderStateFingerprint : Fingerprint(
+    name = "toString",
+    strings = listOf("ChatHeaderState(subjectFirstName="),
+)
+
+internal object ChatHeaderStateConstructorFingerprint : Fingerprint(
+    definingClass = { ChatHeaderStateFingerprint.originalClassDef.type },
+    name = "<init>",
+    custom = { method, _ -> "Ljava/util/ArrayList;" in method.parameterList }
+)
+
+/** Draws the top of a chat: state, id of the person, entries of the menu, ..., composer, flags. */
+internal object ChatHeaderFingerprint : Fingerprint(
+    isStatic = true,
+    returnType = "V",
+    parameters = {
+        listOf(ChatHeaderStateFingerprint.originalClassDef.type, STRING, "Ljava/util/List;", "L", "L", "L", "L", "I")
+    },
+)
+
+/** An entry of the menu of a chat: title, whether it is red. */
+internal object ChatMenuItemFingerprint : Fingerprint(
+    name = "toString",
+    strings = listOf("OverflowMenuItem(title="),
+)
+
+/** A text that is not in the resources. */
+internal object RawTextFingerprint : Fingerprint(
+    name = "toString",
+    strings = listOf("Raw(rawString="),
+)
+
+/** What an entry of the menu of a chat does. The same method has other actions of Hinge, before and after it. */
+internal object ChatMenuClickFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        checkCast({ ChatMenuItemFingerprint.originalClassDef.type }),
+        string("No ChatMenuItem found for title: "),
+    )
+)
+
 /** Draws a photo or a video of a profile, with its buttons. */
 internal object PhotoCardFingerprint : Fingerprint(
     name = "invoke",

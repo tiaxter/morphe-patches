@@ -411,7 +411,7 @@ internal fun enumConstant(type: String, name: String): FieldReference {
     } ?: throw PatchException("$type has no field for $name")
 }
 
-private fun requireConstructor(type: String, vararg parameters: String) {
+internal fun requireConstructor(type: String, vararg parameters: String) {
     val exists = classDefByOrNull(type)?.methods?.any {
         it.name == "<init>" && it.parameterList == parameters.toList() && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }
