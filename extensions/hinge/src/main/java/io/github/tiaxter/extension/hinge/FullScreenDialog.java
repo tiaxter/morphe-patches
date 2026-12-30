@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsetsController;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,6 +32,8 @@ abstract class FullScreenDialog extends Dialog {
     static final int ACCENT = 0xFF67295F;
     /** The corners of the photos of a profile, in dp. */
     static final int RADIUS = 10;
+    /** How much of the empty space above a profile to hide, in dp. */
+    private static final int PROFILE_SPACE = 28;
 
     final Activity activity;
     final Strings strings;
@@ -58,7 +61,7 @@ abstract class FullScreenDialog extends Dialog {
         }
     }
 
-    /** {@code below} is a view below the title, or null. */
+    /** {@code title} is null if the content already has one. {@code below} is a view below the title, or null. */
     final void setUp(String title, View below, View content) {
         ImageView back = new ImageView(activity);
         back.setImageDrawable(Shapes.back(TEXT));
@@ -69,22 +72,24 @@ abstract class FullScreenDialog extends Dialog {
 
         LinearLayout titles = new LinearLayout(activity);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = text(title, 28);
-        titleView.setTypeface(titleFont);
-        titleView.setMaxLines(1);
-        titleView.setEllipsize(TextUtils.TruncateAt.END);
-        titleView.setAccessibilityHeading(true);
-        titles.addView(titleView);
+        if (title != null) {
+            TextView titleView = text(title, 28);
+            titleView.setTypeface(titleFont);
+            titleView.setMaxLines(1);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setAccessibilityHeading(true);
+            titles.addView(titleView);
+        }
         if (below != null) {
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams belowSize = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            size.topMargin = dp(4);
-            titles.addView(below, size);
+            if (title != null) belowSize.topMargin = dp(4);
+            titles.addView(below, belowSize);
         }
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(4), dp(8), dp(16), dp(12));
+        bar.setPadding(dp(4), title == null ? 0 : dp(8), dp(16), title == null ? 0 : dp(12));
         bar.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
         bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
@@ -94,7 +99,15 @@ abstract class FullScreenDialog extends Dialog {
         root.setFitsSystemWindows(true);
         root.setForceDarkAllowed(false);
         root.addView(bar);
-        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        if (title == null) {
+            // A profile starts with an empty space, which goes behind the bar
+            size.topMargin = -dp(PROFILE_SPACE);
+            bar.setBackgroundColor(BACKGROUND);
+            bar.setOutlineProvider(null);
+            bar.setZ(1);
+        }
+        root.addView(content, size);
 
         View owner = activity.getWindow().getDecorView();
         View decor = getWindow().getDecorView();
@@ -103,6 +116,10 @@ abstract class FullScreenDialog extends Dialog {
             if (id != 0) decor.setTag(id, owner.getTag(id));
         }
         setContentView(root);
+        // Dark icons: the theme leaves them white, and they cannot be seen on the background
+        int lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        getWindow().getInsetsController().setSystemBarsAppearance(lightBars, lightBars);
         getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
