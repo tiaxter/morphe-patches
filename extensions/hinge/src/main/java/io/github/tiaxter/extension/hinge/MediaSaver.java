@@ -37,7 +37,7 @@ final class MediaSaver {
     private MediaSaver() {
     }
 
-    private interface Content {
+    interface Content {
         void write(OutputStream out) throws IOException;
     }
 
@@ -113,12 +113,23 @@ final class MediaSaver {
             Content content) throws IOException {
         // With the time, because two people can have the same name
         String time = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date());
+        publish(resolver, collection, FOLDER, fileName(name) + "_" + time + "_" + number + "." + extension, type, content);
+    }
+
+    /** The name of a person as part of the name of a file. */
+    static String fileName(String name) {
+        return name.replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "_");
+    }
+
+    /** Creates a file that other apps can see. If it fails, it leaves nothing behind. */
+    static Uri publish(
+            ContentResolver resolver, Uri collection, String folder, String fileName, String type, Content content)
+            throws IOException {
         ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME,
-                name.replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "_") + "_" + time + "_" + number + "." + extension);
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
         values.put(MediaStore.MediaColumns.MIME_TYPE, type);
-        values.put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER);
-        // Hidden from the gallery until it is complete
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        // Hidden from other apps until it is complete
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = resolver.insert(collection, values);
         if (uri == null) throw new IOException("Not created");
@@ -130,6 +141,7 @@ final class MediaSaver {
             values.clear();
             values.put(MediaStore.MediaColumns.IS_PENDING, 0);
             if (resolver.update(uri, values, null, null) == 0) throw new IOException("Not published");
+            return uri;
         } catch (IOException | RuntimeException e) {
             resolver.delete(uri, null, null);
             throw e;

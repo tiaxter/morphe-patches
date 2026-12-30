@@ -219,6 +219,11 @@ public final class HistoryPatch {
 
     // endregion
 
+    /** The activity of Hinge, or null. */
+    static Activity getActivity() {
+        return activity.get();
+    }
+
     /** Main thread only. */
     static void open() {
         Activity current = activity.get();

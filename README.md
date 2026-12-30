@@ -123,6 +123,21 @@ from a chat have it too, and those of the profile history if that patch is appli
   asks for to show them. If one is no longer there, it fails.
 - As above, Hinge may limit the account that uses a modified app.
 
+## Hinge: export chats
+
+Adds "Export chat" to the ⋮ menu of a chat. It saves that chat as a text file, or all of them as a ZIP with a text file
+for each, in `Download/Hinge`. The file can then be shared.
+
+- It has the messages with their date, the comment on the like, replies, reactions, and the length and the transcript of
+  voice messages. The audio and the photos are not included.
+- Only the messages that Hinge has on the device are exported. If a chat is not complete, open it and export it again.
+  Chats that ended are no longer there.
+- Nothing is sent anywhere, but other apps with access to the files of the device can read what was exported.
+- As above, Hinge may limit the account that uses a modified app.
+
+`ChatReader` reads the database of Hinge, whose names are not obfuscated, `ChatText` writes the text and `ChatExport`
+does the rest. `ChatTextCheck` checks the text. Errors are in the log with the tag `HingeExport`.
+
 ## 🛠️ Building locally
 
 - Run `./gradlew buildAndroid` with the Android SDK installed.

@@ -74,6 +74,11 @@ public final class HingeBridge {
         throw notPatched();
     }
 
+    /** An entry of the menu of a chat. Two entries with the same title are equal. */
+    public static Object createMenuItem(String title) {
+        throw notPatched();
+    }
+
     /** The composable lambda of Compose around one of {@link Lambdas}. The key only has to be unique. */
     public static Object createComposable(Object lambda, int key) {
         throw notPatched();
