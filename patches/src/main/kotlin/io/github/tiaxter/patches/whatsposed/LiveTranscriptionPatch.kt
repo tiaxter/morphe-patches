@@ -16,6 +16,7 @@ private const val FUNCTION = "Lkotlin/jvm/functions/Function1;"
 private const val HOOKER = "$YUKIHOOK/hook/core/YukiHookCreator\$ClassicMemberHooker;"
 private const val PACKAGE_PARAM = "$YUKIHOOK/hook/param/PackageParam;"
 private const val CORE = "Lcom/wmods/wppenhacer/xposed/core/WppCore;"
+private const val COLORS = "Lcom/wmods/wppenhacer/utils/IColors;"
 private const val USER_JID = "Lcom/wmods/wppenhacer/xposed/core/components/FMessageWpp\$UserJid;"
 
 private val liveTranscriptionResourcePatch = resourcePatch {
@@ -84,6 +85,9 @@ private fun checkReflection() {
     )
     checkField(USER_JID, "phoneJid", "Ljava/lang/Object;")
     checkField(USER_JID, "userJid", "Ljava/lang/Object;")
+
+    checkField(COLORS, "colors", "Ljava/util/HashMap;")
+    checkMethod(COLORS, "getFromIntColor", listOf("I", "Ljava/util/HashMap;"), "I")
 }
 
 private fun checkMethod(type: String, name: String, parameters: List<String>, returnType: String? = null) {

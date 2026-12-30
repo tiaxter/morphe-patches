@@ -32,6 +32,7 @@ import android.widget.TextView
 @SuppressLint("ViewConstructor", "SetTextI18n")
 internal class TranscriptWindow(
     private val activity: Activity,
+    private val accent: Int,
     private val texts: Texts,
     private val languages: List<Language>,
     private val onLanguage: (Language) -> Unit,
@@ -49,6 +50,8 @@ internal class TranscriptWindow(
     private val primary = if (isDark) 0xFFE9EDEF.toInt() else 0xFF111B21.toInt()
     private val secondary = if (isDark) 0xFF8696A0.toInt() else 0xFF667781.toInt()
 
+    private val translucentAccent = accent and 0xFFFFFF or 0x33000000
+
     private val languageName = label(15f).apply { maxLines = 1 }
     private val languageButton = pill(Icon.globe(), languageName, Icon.chevronUp()).apply {
         contentDescription = texts.language
@@ -64,6 +67,7 @@ internal class TranscriptWindow(
         gravity = Gravity.TOP or Gravity.START
         hint = texts.listening
         setHintTextColor(secondary)
+        highlightColor = translucentAccent
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
             InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
         // In landscape the keyboard would otherwise cover the recording
@@ -71,7 +75,10 @@ internal class TranscriptWindow(
         maxHeight = dp(150)
         isSaveEnabled = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            textCursorDrawable = rounded(ACCENT, 1).apply { setSize(dp(2), 0) }
+            textCursorDrawable = rounded(accent, 1).apply { setSize(dp(2), 0) }
+            textSelectHandle?.let { setTextSelectHandle(it.mutate().apply { setTint(accent) }) }
+            textSelectHandleLeft?.let { setTextSelectHandleLeft(it.mutate().apply { setTint(accent) }) }
+            textSelectHandleRight?.let { setTextSelectHandleRight(it.mutate().apply { setTint(accent) }) }
         }
     }
     private var isUpdating = false
@@ -106,12 +113,12 @@ internal class TranscriptWindow(
         }, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(surface, 24).apply { setStroke(dp(2), ACCENT) }
+            background = rounded(surface, 24).apply { setStroke(dp(2), accent) }
             clipToOutline = true
             elevation = dp(6).toFloat()
-            // The green glow
-            outlineAmbientShadowColor = ACCENT
-            outlineSpotShadowColor = ACCENT
+            // The glow
+            outlineAmbientShadowColor = accent
+            outlineSpotShadowColor = accent
             addView(transcript, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(status, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(languageScroll, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -129,7 +136,7 @@ internal class TranscriptWindow(
             languageList.addView(label(16f).apply {
                 text = item.name
                 setPadding(dp(18), dp(11), dp(18), dp(11))
-                background = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, rounded(Color.WHITE, 0))
+                background = RippleDrawable(ColorStateList.valueOf(translucentAccent), null, rounded(Color.WHITE, 0))
                 setOnClickListener {
                     toggleLanguages()
                     languageName.text = item.name
@@ -248,7 +255,7 @@ internal class TranscriptWindow(
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(40)
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = RippleDrawable(ColorStateList.valueOf(RIPPLE), rounded(surface, 20), rounded(Color.WHITE, 20))
+            background = RippleDrawable(ColorStateList.valueOf(translucentAccent), rounded(surface, 20), rounded(Color.WHITE, 20))
             elevation = dp(3).toFloat()
             fun add(path: Path, start: Int, end: Int) = addView(
                 View(activity).apply { background = Icon(dp(20), primary, path) },
@@ -286,8 +293,6 @@ internal class TranscriptWindow(
     private companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
-        private const val ACCENT = 0xFF25D366.toInt()
-        private const val RIPPLE = 0x3325D366
         private const val ANIMATION_MS = 180L
 
         // Views of WhatsApp. The first ones are only there while recording

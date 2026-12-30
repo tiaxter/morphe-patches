@@ -34,6 +34,13 @@ internal class WhatsPosedBridge(private val feature: Any) {
     private val sendMessage =
         core.getMethod("sendRawMessageSilent", String::class.java, String::class.java, Any::class.java)
 
+    private val colors = load("com.wmods.wppenhacer.utils.IColors")
+    private val replacements = colors.getField("colors")
+    private val replaceColor = colors.getMethod("getFromIntColor", Int::class.java, HashMap::class.java)
+
+    /** What the theme of WhatsPosed shows instead of a [color] of WhatsApp. */
+    fun themedColor(color: Int): Int = replaceColor.invoke(null, color, replacements.get(null)) as Int
+
     /** The chat that is open, if any. */
     fun currentConversation(): Activity? = currentConversation.invoke(null) as Activity?
 

@@ -61,6 +61,7 @@ uses the transcription provider selected in WhatsPosed, and needs the "tinyasr t
 
 - The text is a field that can be edited at any time. What the user writes is never changed: new words go at the end,
   and corrections of the transcriber only reach the words that were not touched.
+- The window has the main colour of WhatsApp, or of the theme chosen in WhatsPosed.
 - **Send** discards the recording and sends the text, as edited, instead. The recording must be locked (slide up) first.
 - **Language** transcribes the recording again in another language, and is remembered. If the text was edited, it is
   kept and the new language is for what comes next. With tinyasr it lists the
