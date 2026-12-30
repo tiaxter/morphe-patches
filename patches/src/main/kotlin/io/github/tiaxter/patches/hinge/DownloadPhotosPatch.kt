@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 @Suppress("unused")
 val downloadPhotosPatch = patch(
     name = "Download photos",
-    description = "Adds a button next to the like button of each photo in Discover, and to the photos of " +
+    description = "Adds a button next to the like button of each photo and video in Discover, and to those of " +
         "\"Profile history\", to download it to the gallery. " +
         "Hinge may detect a modified app and limit the account.",
     default = true

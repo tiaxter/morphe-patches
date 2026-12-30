@@ -212,7 +212,7 @@ private fun bridgeCompose() {
 
     // What Hinge expects each lambda of the extension to be
     for ((name, type) in listOf(
-        "OpenHistory" to FUNCTION0, "DownloadPhoto" to FUNCTION0, "NoAction" to FUNCTION1,
+        "OpenHistory" to FUNCTION0, "DownloadMedia" to FUNCTION0, "NoAction" to FUNCTION1,
         "ProfileContent" to FUNCTION2, "HistoryIcon" to iconLambda, "DownloadIcon" to iconLambda
     )) {
         val lambda = mutableClassDefBy("$EXTENSION/Lambdas\$$name;")

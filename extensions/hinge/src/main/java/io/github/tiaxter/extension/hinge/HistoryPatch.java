@@ -46,7 +46,7 @@ public final class HistoryPatch {
     private static Object icon;
     private static Object downloadIcon;
 
-    /** What the download button of each photo does, by the address of the photo. */
+    /** What the download button of each photo or video does, by its address. */
     private static final Map<String, Object> DOWNLOADS = new ConcurrentHashMap<>();
     /** The addresses that are being downloaded. Main thread only. */
     private static final Set<String> DOWNLOADING = new HashSet<>();
@@ -87,46 +87,62 @@ public final class HistoryPatch {
         return onLike;
     }
 
-    /** Before Hinge draws the photos of the profile, which it does after the profile. */
+    /** Before Hinge draws the photos and videos of the profile, which it does after the profile. */
     private static void addDownloads(Object profile) {
         if (!HingeBridge.isDownloadEnabled() || profile == null) return;
         try {
             String name = HingeBridge.getName(profile);
             int number = 0;
-            for (String url : photos(profile)) {
-                DOWNLOADS.put(url, new Lambdas.DownloadPhoto(url, name == null ? "" : name, ++number));
+            for (Object media : media(profile)) {
+                number++;
+                String url = mediaUrl(media);
+                if (url == null || url.isEmpty()) continue;
+                DOWNLOADS.put(url, new Lambdas.DownloadMedia(url, isVideo(media), name == null ? "" : name, number));
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             log("read the photos", e);
         }
     }
 
+    private static boolean isVideo(Object media) {
+        String video = HingeBridge.getVideoUrl(media);
+        if (video != null && !video.isEmpty()) return true;
+        // Hinge also takes this as a video
+        String photo = HingeBridge.getPhotoUrl(media);
+        return photo != null && photo.split("\\?", 2)[0].endsWith(".mp4");
+    }
+
+    /** The address of the video, or of the photo if it is not a video. */
+    private static String mediaUrl(Object media) {
+        String video = HingeBridge.getVideoUrl(media);
+        return video == null || video.isEmpty() ? HingeBridge.getPhotoUrl(media) : video;
+    }
+
     /**
      * Called each time that Hinge draws a photo or a video of a profile, on any screen, after its like button.
-     * Only the photos of Discover and of the history have a download. {@code likeState} is an enum.
+     * Only those of Discover and of the history have a download. {@code likeState} is an enum.
      */
     public static void onMediaDrawn(
             Object likeState, Object media, Object unused, Object modifier, Object composer) {
         if (!HingeBridge.getMediaClass().isInstance(media)) return;
-        String video = HingeBridge.getVideoUrl(media);
-        if (video != null && !video.isEmpty()) return;
-        String url = HingeBridge.getPhotoUrl(media);
-        // Hinge also takes this as a video
-        if (url == null || url.endsWith(".mp4")) return;
-        Object download = DOWNLOADS.get(url);
+        String url = mediaUrl(media);
+        Object download = url == null ? null : DOWNLOADS.get(url);
         if (download == null) return;
         boolean likable = !((Enum<?>) likeState).name().equals("NonLikable");
         HingeBridge.composeDownloadButton(download, likable ? NEXT_TO_LIKE : CORNER, modifier, composer);
     }
 
     /** Main thread only. */
-    static void download(String url, String name, int number) {
+    static void download(String url, boolean video, String name, int number) {
         Activity current = activity.get();
         if (current == null || !DOWNLOADING.add(url)) return;
         Context context = current.getApplicationContext();
-        PhotoSaver.save(context, url, name, number, saved -> {
+        Strings strings = Strings.get(current);
+        // A video takes some time
+        if (video) Toast.makeText(context, strings.downloading, Toast.LENGTH_SHORT).show();
+        MediaSaver.save(context, url, video, name, number, saved -> {
             DOWNLOADING.remove(url);
-            Toast.makeText(context, Strings.get(current).downloaded(saved), Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, strings.downloaded(video, saved), Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -215,19 +231,23 @@ public final class HistoryPatch {
     }
 
     private static List<String> photos(Object profile) throws ReflectiveOperationException {
-        Class<?> media = HingeBridge.getMediaClass();
         List<String> photos = new ArrayList<>();
+        for (Object media : media(profile)) {
+            String url = HingeBridge.getPhotoUrl(media);
+            if (url != null && !url.isEmpty()) photos.add(url);
+        }
+        return photos;
+    }
+
+    /** The photos and the videos. */
+    private static List<?> media(Object profile) throws ReflectiveOperationException {
+        Class<?> media = HingeBridge.getMediaClass();
         for (Field field : profileFields()) {
             if (field.getType() != List.class) continue;
             List<?> values = (List<?>) field.get(profile);
-            if (values == null || values.isEmpty() || !media.isInstance(values.get(0))) continue;
-            for (Object value : values) {
-                String url = HingeBridge.getPhotoUrl(value);
-                if (url != null && !url.isEmpty()) photos.add(url);
-            }
-            break;
+            if (values != null && !values.isEmpty() && media.isInstance(values.get(0))) return values;
         }
-        return photos;
+        return new ArrayList<>();
     }
 
     private static ObjectCodec.Encoded encode(Object profile) throws IOException, ReflectiveOperationException {
