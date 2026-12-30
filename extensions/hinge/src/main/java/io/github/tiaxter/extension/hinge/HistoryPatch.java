@@ -111,7 +111,9 @@ public final class HistoryPatch {
         String video = HingeBridge.getVideoUrl(media);
         if (video != null && !video.isEmpty()) return;
         String url = HingeBridge.getPhotoUrl(media);
-        Object download = url == null ? null : DOWNLOADS.get(url);
+        // Hinge also takes this as a video
+        if (url == null || url.endsWith(".mp4")) return;
+        Object download = DOWNLOADS.get(url);
         if (download == null) return;
         boolean likable = !((Enum<?>) likeState).name().equals("NonLikable");
         HingeBridge.composeDownloadButton(download, likable ? NEXT_TO_LIKE : CORNER, modifier, composer);
