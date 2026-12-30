@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/tiaxter/morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Show the status bar and the name only once in the Hinge history ([#5](https://github.com/tiaxter/morphe-patches/issues/5)) ([3911095](https://github.com/tiaxter/morphe-patches/commit/39110951aca7ee224ec54359b1894737a9c4bb59))
+
 ## [1.6.0](https://github.com/tiaxter/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-30)
 
 ### ✨ New Features
