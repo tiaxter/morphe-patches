@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **6 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.0** (`main`) · **6 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Patch | Details |
 |---|---|
-| **Download photos** | Adds a button next to the like button of each photo in Discover, and to the photos of "Profile history", to download it to the gallery. Hinge may detect a modified app and limit the account. |
+| **Download photos** | Adds a button next to the like button of each photo and video in Discover, and to those of "Profile history", to download it to the gallery. Hinge may detect a modified app and limit the account. |
 | **Profile history** | Adds a button above "save for later" that shows the profiles seen before in Discover, and whether they were liked. The history stays on the device and is deleted on logout. Hinge may detect a modified app and limit the account. |
 
 ---

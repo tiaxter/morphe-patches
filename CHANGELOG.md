@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/tiaxter/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-30)
+
+### ✨ New Features
+
+* Add video downloads to Hinge ([#3](https://github.com/tiaxter/morphe-patches/issues/3)) ([c73c7b2](https://github.com/tiaxter/morphe-patches/commit/c73c7b2ec8006c6a38888364dd1ceeb6e1ed34c1))
+
 ## [1.4.0](https://github.com/tiaxter/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-30)
 
 ### ✨ New Features
