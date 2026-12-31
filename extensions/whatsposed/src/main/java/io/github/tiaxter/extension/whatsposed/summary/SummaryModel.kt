@@ -42,6 +42,13 @@ internal class SummaryModel(
                 megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA
             ),
             SummaryModel(
+                "gemma-4-e4b", "Gemma 4 E4B",
+                "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+                "gemma-4-E4B-it-Q4_K_M.gguf",
+                "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
+            ),
+            SummaryModel(
                 "qwen3.5-2b", "Qwen3.5 2B",
                 "unsloth/Qwen3.5-2B-GGUF", "802854bfd388ed92748de119df31327962811548",
                 "Qwen3.5-2B-Q4_K_M.gguf",
