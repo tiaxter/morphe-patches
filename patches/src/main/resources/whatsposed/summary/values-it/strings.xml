@@ -3,7 +3,8 @@
     <string name="summary_model">Modello per il riassunto</string>
     <string name="summary_model_sum">Riassume i vocali lunghi sul dispositivo, sotto la trascrizione. Il modello viene scaricato tramite Wi-Fi la prima volta. Riavvia WhatsApp dopo averlo cambiato.\n\nScelto: %s</string>
     <string name="summary_model_none">Disattivato</string>
-    <string name="summary_model_gemma">Gemma 4 E2B: qualità migliore (3,1 GB, per telefoni con 8 GB di RAM)</string>
+    <string name="summary_model_gemma">Gemma 4 E2B: buona qualità (3,1 GB, per telefoni con 8 GB di RAM)</string>
+    <string name="summary_model_gemma_large">Gemma 4 E4B: qualità migliore, più lento (5 GB, per telefoni con 12 GB di RAM)</string>
     <string name="summary_model_qwen">Qwen3.5 2B: bilanciato (1,3 GB)</string>
     <string name="summary_model_lfm">LFM3 1.7B: sperimentale (1,1 GB)</string>
     <string name="summary_model_qwen_small">Qwen3.5 0.8B: leggero, meno preciso (0,5 GB)</string>

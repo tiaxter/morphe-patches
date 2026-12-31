@@ -128,6 +128,7 @@ class SummaryService : Service() {
     private fun write(request: Request, model: SummaryModel) {
         val language = request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
         val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
+        val opening = SummaryPrompt.opening(language, text)
         val listener = object : SummaryNative.Listener {
             private var lastSent = 0L
 
@@ -135,7 +136,7 @@ class SummaryService : Service() {
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastSent < UPDATE_MS) return
                 lastSent = now
-                val summary = SummaryPrompt.clean(text.decodeToString())
+                val summary = SummaryPrompt.clean(opening + text.decodeToString())
                 if (summary.isNotEmpty()) send(request, SummaryProtocol.WRITING) {
                     putString(SummaryProtocol.TEXT, summary)
                 }
@@ -146,14 +147,14 @@ class SummaryService : Service() {
                 handle,
                 model.before(SummaryPrompt.instructions(language, text)).toByteArray(),
                 text.toByteArray(),
-                (SummaryPrompt.reminder(language, text) + model.after()).toByteArray(),
+                (SummaryPrompt.reminder(language, text) + model.after() + opening).toByteArray(),
                 MAX_TOKENS, MAX_CONTEXT, listener
             )
         } catch (e: IllegalArgumentException) {
             throw Failure("summary_too_long", e.message)
         } ?: return
-        val summary = SummaryPrompt.clean(answer.decodeToString())
-        if (summary.isEmpty()) throw Failure("summary_failed", "Empty summary")
+        val summary = SummaryPrompt.clean(opening + answer.decodeToString())
+        if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
         send(request, SummaryProtocol.DONE) { putString(SummaryProtocol.TEXT, summary) }
     }
 

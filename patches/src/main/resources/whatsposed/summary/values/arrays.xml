@@ -4,6 +4,7 @@
     <string-array name="summary_model_entries">
         <item>@string/summary_model_none</item>
         <item>@string/summary_model_gemma</item>
+        <item>@string/summary_model_gemma_large</item>
         <item>@string/summary_model_qwen</item>
         <item>@string/summary_model_lfm</item>
         <item>@string/summary_model_qwen_small</item>
@@ -11,6 +12,7 @@
     <string-array name="summary_model_values">
         <item>none</item>
         <item>gemma-4-e2b</item>
+        <item>gemma-4-e4b</item>
         <item>qwen3.5-2b</item>
         <item>lfm3-1.7b</item>
         <item>qwen3.5-0.8b</item>
