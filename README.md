@@ -184,7 +184,8 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
-- The summary takes the place of the transcript. The first button shows the transcript again, the second the summary.
+- The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
+  second the summary. The filled button is the one of what is shown.
   Summaries are not saved.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 

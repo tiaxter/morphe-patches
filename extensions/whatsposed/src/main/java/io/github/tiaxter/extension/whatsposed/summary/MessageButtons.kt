@@ -3,8 +3,10 @@ package io.github.tiaxter.extension.whatsposed.summary
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -18,14 +20,11 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
     /** The colour of the circles. */
     private var background = 0
 
-    fun show(canTranscribe: Boolean, canSummarize: Boolean) {
+    /** The button of what is shown now is filled. */
+    fun show(isTranscriptShown: Boolean, isSummaryShown: Boolean) {
         column.visibility = View.VISIBLE
-        listOf(canTranscribe, canSummarize).forEachIndexed { index, isEnabled ->
-            val button = column.getChildAt(index) as ImageView
-            button.isEnabled = isEnabled
-            // The circle stays opaque, because the wallpaper is behind it
-            button.imageAlpha = if (isEnabled) 255 else 90
-        }
+        column.getChildAt(0).isSelected = isTranscriptShown
+        column.getChildAt(1).isSelected = isSummaryShown
     }
 
     /** The place right below the player, in the bubble. */
@@ -102,16 +101,24 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         if (background == color) return
         background = color
         val iconColor = BubbleColor.readable(accent, color or (0xFF shl 24))
+        val selectedIconColor = BubbleColor.readable(color or (0xFF shl 24), iconColor)
+        val size = row.dp(ICON_SIZE)
         listOf(Icon.transcript(), Icon.sparkles()).forEachIndexed { index, icon ->
             val button = column.getChildAt(index) as ImageView
-            val circle = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(color)
-            }
             val ripple = ColorStateList.valueOf(iconColor and 0xFFFFFF or (0x55 shl 24))
-            button.background = RippleDrawable(ripple, circle, null)
-            button.setImageDrawable(Icon(row.dp(ICON_SIZE), iconColor, icon))
+            button.background = RippleDrawable(ripple, bySelection(circle(iconColor), circle(color)), null)
+            button.setImageDrawable(bySelection(Icon(size, selectedIconColor, icon), Icon(size, iconColor, icon)))
         }
+    }
+
+    private fun circle(color: Int) = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(color)
+    }
+
+    private fun bySelection(selected: Drawable, normal: Drawable) = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_selected), selected)
+        addState(intArrayOf(), normal)
     }
 
     private fun View.boundsInRow() = Rect(0, 0, width, height).also { row.offsetDescendantRectToMyCoords(this, it) }
