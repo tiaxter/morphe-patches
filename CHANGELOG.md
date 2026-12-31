@@ -1,3 +1,9 @@
+## [1.11.0-dev.10](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.9...v1.11.0-dev.10) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show how a voice message summary was written ([#22](https://github.com/tiaxter/morphe-patches/issues/22)) ([47ca540](https://github.com/tiaxter/morphe-patches/commit/47ca5407b72e5205ffba56eee82a25504596b705))
+
 ## [1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-31)
 
 ### ✨ New Features
