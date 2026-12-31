@@ -80,6 +80,9 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
     fun file(message: Message): File? =
         (mediaFile.invoke(wrapper.newInstance(message.source)) as File?)?.takeIf { it.exists() }
 
+    /** Whether [transcribe] can work with this version of WhatsApp. */
+    val canTranscribe get() = queue != null
+
     /**
      * Asks WhatsApp to transcribe [message], as WhatsPosed does for its automatic transcription. The transcript appears
      * in the message later, see [transcriptOf]. Returns false if WhatsApp does not allow it. Blocks.
@@ -169,6 +172,26 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
                 }
             }
             visit(row)
+            return notes
+        }
+
+        /**
+         * What WhatsApp writes in [bubble] from the child at [index], while there is no transcript: the link to ask for
+         * it, or that it is on its way. Without [all], only the link, that is one word.
+         */
+        fun findRequest(bubble: ViewGroup, index: Int, all: Boolean): List<TextView> {
+            val notes = mutableListOf<TextView>()
+            fun isRequest(text: CharSequence) = words.containsMatchIn(text) && text.none { it.isDigit() } &&
+                (all || text.trim().none { it.isWhitespace() || it == '.' || it == '…' })
+
+            fun visit(view: View) {
+                when {
+                    view is SummaryPanel -> return
+                    view is ViewGroup -> for (i in 0 until view.childCount) visit(view.getChildAt(i))
+                    view is TextView && view.isShown && isRequest(view.text) -> notes += view
+                }
+            }
+            for (i in index until bubble.childCount) visit(bubble.getChildAt(i))
             return notes
         }
 

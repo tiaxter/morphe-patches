@@ -153,11 +153,11 @@ internal class UnreadSummary private constructor(
                     Log.i(TAG, "No model is selected for the summaries")
                     return
                 }
-                SummaryClient.configure(preferences)
+                val bridge = WhatsPosedBridge(feature)
+                SummaryClient.configure(preferences, bridge)
                 val contacts = Contacts(feature)
                 // The context is only known with the first activity
                 var messages: UnreadMessages? = null
-                val bridge = WhatsPosedBridge(feature)
                 val accent = { activity: Activity -> ThemeColor.of(activity, bridge, preferences) }
                 ChatMenu(
                     bridge,

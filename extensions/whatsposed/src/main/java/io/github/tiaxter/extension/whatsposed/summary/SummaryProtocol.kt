@@ -17,6 +17,11 @@ internal object SummaryProtocol {
     const val DOWNLOAD_TITLE = "download_title"
 
     /** What the text is: the transcript of a voice message, messages of a chat or summaries of parts of them. */
+    /** One of [SummaryPrompt.Length], for voice messages. */
+    const val LENGTH = "length"
+
+    /** How many times another summary was asked for. */
+    const val ATTEMPT = "attempt"
     const val KIND = "kind"
     const val KIND_VOICE = 0
     const val KIND_CHAT = 1

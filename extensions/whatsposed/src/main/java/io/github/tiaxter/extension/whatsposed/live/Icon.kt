@@ -128,6 +128,14 @@ internal class Icon(
             quadTo(15.3f, 4f, 15.8f, 4.8f)
         }
 
+        /** An arrow that goes around. */
+        fun again() = Path().apply {
+            addArc(4.5f, 4.5f, 19.5f, 19.5f, -20f, -310f)
+            moveTo(19.5f, 4.5f)
+            lineTo(19.5f, 9.5f)
+            lineTo(14.5f, 9.5f)
+        }
+
         fun close() = Path().apply {
             moveTo(6f, 6f)
             lineTo(18f, 18f)

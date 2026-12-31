@@ -204,7 +204,15 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
-- The model is loaded while the message is transcribed, and closed about a minute after the last summary.
+- Two settings choose when the model is loaded and when it leaves the memory. It is loaded when a summary is asked for
+  (at first), when WhatsApp opens, or when a chat shows a voice message without a summary. It is closed right after the
+  summary (at first, 10 seconds later, to ask for another one), 5 minutes after it, 5 minutes after leaving WhatsApp, or never, until the
+  process of WhatsApp ends. Android can always close it when it needs memory.
+  With "Save battery", it is not loaded early if the battery is low.
+- The length of the summaries can be chosen. The arrow in the corner of a summary writes another one.
+- Long voice messages can be summarized without asking, from 1, 2 or 5 minutes: only those received in the last 2 days,
+  when they are on the screen, one at a time.
+- "Transcribe" and "Transcribing…" of WhatsApp are hidden where the buttons and the panel already say it.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.
@@ -223,6 +231,8 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 | `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `Typewriter` | Shows the words at a steady pace, because they arrive in bursts |
 | `SavedSummaries` | The latest summaries, to show them again when WhatsApp is restarted |
+| `LongMessages` | Which messages are summarized without asking |
+| `ModelMemory` | When the model is loaded and closed |
 | `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
 | `SummaryEngine`, `LlamaEngine`, `LiteRtEngine` | How a model runs: with llama.cpp on the processor, or with LiteRT-LM on the GPU |
 | `GpuState` | Remembers if the drafts or the GPU do not work on this phone, to go on without them |

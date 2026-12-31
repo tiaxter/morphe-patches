@@ -1,24 +1,21 @@
 package io.github.tiaxter.extension.whatsposed.unread
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.util.Log
-import java.io.File
 
 /** Reads the unread messages from the database of WhatsApp. It is only read, so nothing is marked as read. */
-internal class UnreadMessages(private val context: Context) {
+internal class UnreadMessages(context: Context) {
 
     class Chat(val id: Long, val unread: Int)
 
     /** [sender] is null in a chat with one person. */
     class Message(val sender: String?, val text: String?, val type: Int)
 
-    private var path: String? = null
-    private var database: SQLiteDatabase? = null
+    private val database = WhatsAppDatabase(context)
 
     /** The chat of [jid] if it has a number of unread messages. Those marked as unread by hand have a negative one. */
     fun find(jid: String): Chat? =
-        open()?.rawQuery(FIND_CHAT, arrayOf(jid, jid, jid))?.use {
+        database.open()?.rawQuery(FIND_CHAT, arrayOf(jid, jid, jid))?.use {
             val unread = if (it.moveToFirst()) it.getInt(1) else null
             if (unread == null) Log.w(TAG, "The chat is not in the database")
             if (unread != null && unread > 0) Chat(it.getLong(0), unread) else null
@@ -27,36 +24,10 @@ internal class UnreadMessages(private val context: Context) {
     /** The unread messages of [chat], the oldest first. */
     fun load(chat: Chat): List<Message> {
         val messages = mutableListOf<Message>()
-        open()?.rawQuery(LOAD_MESSAGES, arrayOf(chat.id.toString(), chat.unread.toString()))?.use {
+        database.open()?.rawQuery(LOAD_MESSAGES, arrayOf(chat.id.toString(), chat.unread.toString()))?.use {
             while (it.moveToNext()) messages += Message(it.getString(0), it.getString(1), it.getInt(2))
         }
         return messages.asReversed()
-    }
-
-    /**
-     * Never closed while WhatsApp runs, as WhatsPosed does: closing a file also drops the locks that the other
-     * connections of the same process have on it.
-     */
-    @Synchronized
-    private fun open(): SQLiteDatabase? {
-        val file = File(accountDirectory(), "databases/msgstore.db")
-        database?.takeIf { it.isOpen && path == file.path }?.let { return it }
-        if (!file.exists()) {
-            Log.w(TAG, "The database of WhatsApp was not found")
-            return null
-        }
-        return SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).also {
-            database = it
-            path = file.path
-        }
-    }
-
-    /** WhatsApp can have more accounts, see getAccountDataDir in WhatsPosed. */
-    private fun accountDirectory(): File {
-        val directory = context.filesDir.parentFile!!
-        val active = File(directory, "app_account_switching/active_account")
-        val account = runCatching { active.readText().trim() }.getOrDefault("")
-        return File(directory, "accounts/$account").takeIf { account.isNotEmpty() && it.exists() } ?: directory
     }
 
     companion object {
