@@ -10,6 +10,9 @@ internal interface SummaryEngine : AutoCloseable {
     /** Whether the model runs on the graphics processor now, and not on the main one. */
     val isOnGpu: Boolean
 
+    /** Whether a smaller model drafts the words now, and the main one only checks them. */
+    val hasDrafter: Boolean
+
     /** Stops the other calls, from any thread, until it is set to false. */
     fun setCancelled(cancelled: Boolean)
 
@@ -34,6 +37,7 @@ internal interface SummaryEngine : AutoCloseable {
 internal class LlamaEngine(file: File, threads: Int) : SummaryEngine {
 
     override val isOnGpu = false
+    override val hasDrafter = false
     private val handle = SummaryNative.load(file.path.toByteArray(), threads)
 
     override fun setCancelled(cancelled: Boolean) = SummaryNative.setCancelled(handle, cancelled)

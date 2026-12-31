@@ -193,6 +193,7 @@ class SummaryService : Service() {
         send(request, SummaryProtocol.DONE) {
             putString(SummaryProtocol.TEXT, summary)
             putBoolean(SummaryProtocol.IS_ON_GPU, engine.isOnGpu)
+            putBoolean(SummaryProtocol.HAS_DRAFTER, engine.hasDrafter)
             putLong(SummaryProtocol.LOADING_MS, request.loadingMs)
             putLong(SummaryProtocol.TOTAL_MS, SystemClock.elapsedRealtime() - request.start)
         }
