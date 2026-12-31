@@ -1,3 +1,9 @@
+## [1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Start voice message summaries sooner ([#20](https://github.com/tiaxter/morphe-patches/issues/20)) ([0c998f7](https://github.com/tiaxter/morphe-patches/commit/0c998f72cc03bef274fa253e98b65f0b9ffdf9a9))
+
 ## [1.11.0-dev.7](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-31)
 
 ### ✨ New Features
