@@ -65,6 +65,30 @@ internal class Icon(private val size: Int, color: Int, private val path: Path) :
             close()
         }
 
+        /** Lines of text. */
+        fun transcript() = Path().apply {
+            for ((y, end) in listOf(6f to 20f, 10f to 20f, 14f to 20f, 18f to 13f)) {
+                moveTo(4f, y)
+                lineTo(end, y)
+            }
+        }
+
+        /** A large and a small star. */
+        fun sparkles() = Path().apply {
+            star(10f, 13f, 7.5f)
+            star(18.5f, 5.5f, 3f)
+        }
+
+        private fun Path.star(x: Float, y: Float, radius: Float) {
+            val inner = radius * 0.2f
+            moveTo(x, y - radius)
+            quadTo(x + inner, y - inner, x + radius, y)
+            quadTo(x + inner, y + inner, x, y + radius)
+            quadTo(x - inner, y + inner, x - radius, y)
+            quadTo(x - inner, y - inner, x, y - radius)
+            close()
+        }
+
         fun chevronUp() = Path().apply {
             moveTo(6f, 15f)
             lineTo(12f, 9f)

@@ -36,6 +36,10 @@ object TinyAsrPatch {
     // The small detection models are not worth a message
     private const val MIN_ANNOUNCED_DOWNLOAD = 10 * BYTES_IN_MEGABYTE
 
+    /** Told the files that could not be transcribed, or have no words. */
+    @Volatile
+    var onFailure: ((File) -> Unit)? = null
+
     private var languagesPreference = WeakReference<Any>(null)
 
     // region Transcription, in the WhatsApp process
@@ -97,9 +101,11 @@ object TinyAsrPatch {
                 )
             }).get()
         } catch (e: ExecutionException) {
+            onFailure?.invoke(file)
             // WhatsPosed chooses its error message by the type of the exception
             throw e.cause ?: e
         }
+        if (result.getString("text").isBlank()) onFailure?.invoke(file)
         return toMilliseconds(result)
     }
 
