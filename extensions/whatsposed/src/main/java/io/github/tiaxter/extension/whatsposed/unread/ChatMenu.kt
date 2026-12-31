@@ -64,7 +64,8 @@ internal class ChatMenu(
         val new = Prepared(WeakReference(menu), title)
         prepared[activity] = new
         menu.removeItem(ITEM)
-        val chat = ChatSelection.find(menu, title.toIntOrNull()) ?: return
+        // The number is not there yet at the first layout
+        val chat = selectedIn(menu, title) ?: return
         worker.execute {
             val isOffered = try {
                 isOffered(activity, chat)
@@ -72,6 +73,7 @@ internal class ChatMenu(
                 Log.e(TAG, "Cannot read the chat", e)
                 false
             }
+            Log.i(TAG, if (isOffered) "The chat has unread messages" else "The chat has no number of unread messages")
             if (isOffered) main.post { guard { if (prepared[activity] === new) add(activity, menu, new) } }
         }
     }
@@ -83,15 +85,19 @@ internal class ChatMenu(
             guard {
                 val bar = barOf(activity)
                 // The selection could be another one with the same count
-                val chat = ChatSelection.find(menu, bar?.let(::titleOf)?.toIntOrNull())
+                val chat = bar?.let { selectedIn(menu, titleOf(it)) }
                 if (chat != null) {
-                    bar?.findViewById<View>(id(activity, "action_mode_close_button"))?.performClick()
+                    bar.findViewById<View>(id(activity, "action_mode_close_button"))?.performClick()
                     onClick(activity, chat)
                 }
             }
             true
         }
     }
+
+    /** The selected chat, if the number that WhatsApp shows says that it is the only one. */
+    private fun selectedIn(menu: Menu, title: String): String? =
+        if (title.toIntOrNull() == 1) ChatSelection.find(menu) else null
 
     private fun barOf(activity: Activity): View? =
         activity.findViewById<View>(id(activity, "action_mode_bar"))?.takeIf { it.isShown }

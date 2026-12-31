@@ -12,10 +12,14 @@ import java.util.IdentityHashMap
 
 /**
  * Finds the chats that are selected in the list of WhatsApp. The names of its classes change with every version, so
- * this follows the objects from the menu of the selection to the closest set of chats.
+ * this follows the objects from the menu of the selection to the list, whose class keeps its name.
  */
 internal object ChatSelection {
     private const val TAG = "UnreadSummary"
+
+    /** The list of the chats. That of the archived ones extends it. */
+    private const val LIST = "com.whatsapp.conversationslist.ConversationsFragment"
+
     private const val MAX_DEPTH = 8
     private const val MAX_OBJECTS = 4000
 
@@ -38,34 +42,45 @@ internal object ChatSelection {
     }
 
     /**
-     * The identifier of the only selected chat, or null if there are more or it was not found. [count] is the number
-     * of selected chats that WhatsApp shows, if known: a set of another size is not the selection.
+     * The identifier of the only selected chat, or null if it was not found. Other sets on the way are not accepted,
+     * because WhatsApp has more of them, such as the pinned chats, and the summary would be of the wrong chat.
      */
-    fun find(menu: Menu, count: Int?): String? {
-        if (count != null && count != 1) return null
+    fun find(menu: Menu): String? {
         val seen = IdentityHashMap<Any, Unit>()
         val nodes = ArrayDeque<Node>().apply { add(Node(menu, 0, null, null)) }
         seen[menu] = Unit
+        var lists = 0
         while (nodes.isNotEmpty()) {
             val node = nodes.removeFirst()
+            if (isList(node.value)) {
+                lists++
+                selectedIn(node.value)?.let {
+                    report(node)
+                    return it
+                }
+                continue
+            }
+            if (node.depth >= MAX_DEPTH) continue
             for (field in fieldsOf(node.value.javaClass)) {
                 val value = read(field, node.value)?.let { if (it is Reference<*>) it.get() else it } ?: continue
-                if (value is Set<*>) {
-                    val chats = chatsIn(value)
-                    if (chats.isEmpty() || (count != null && chats.size != count)) continue
-                    report(node, field)
-                    return chats.singleOrNull()
-                }
-                if (node.depth >= MAX_DEPTH || seen.size >= MAX_OBJECTS || !isFollowed(value)) continue
+                if (seen.size >= MAX_OBJECTS || !isFollowed(value)) continue
                 if (seen.put(value, Unit) == null) nodes += Node(value, node.depth + 1, node, field)
             }
         }
-        if (!isReported) {
-            isReported = true
-            Log.w(TAG, "Selection not found in ${seen.size} objects from ${menu.javaClass.name}")
-        }
+        Log.w(TAG, "Selection not found in $lists lists and ${seen.size} objects from ${menu.javaClass.name}")
         return null
     }
+
+    private fun isList(value: Any) =
+        generateSequence<Class<*>>(value.javaClass) { it.superclass }.any { it.name == LIST }
+
+    /** The list keeps the selected chats in their order, in its only field of this type. */
+    private fun selectedIn(list: Any): String? =
+        fieldsOf(list.javaClass)
+            .filter { it.type == LinkedHashSet::class.java }
+            .mapNotNull { field -> (read(field, list) as? Set<*>)?.let(::chatsIn)?.singleOrNull() }
+            .distinct()
+            .singleOrNull()
 
     /** The identifiers in [set], or nothing if it has anything else. */
     private fun chatsIn(set: Set<*>): List<String> {
@@ -101,12 +116,12 @@ internal object ChatSelection {
 
     private fun read(field: Field, owner: Any): Any? = runCatching { field.get(owner) }.getOrNull()
 
-    /** For the log, to support a version of WhatsApp where another set is closer. It has no names of chats. */
-    private fun report(last: Node, field: Field) {
+    /** For the log, to support other versions of WhatsApp. It has no names of chats. */
+    private fun report(list: Node) {
         if (isReported) return
         isReported = true
-        val path = generateSequence(last) { it.parent }.toList().reversed()
+        val path = generateSequence(list) { it.parent }.toList().reversed()
             .joinToString(" > ") { "${it.field?.name ?: "menu"}:${it.value.javaClass.name}" }
-        Log.i(TAG, "Selection found: $path > ${field.name}")
+        Log.i(TAG, "Selection found: $path")
     }
 }
