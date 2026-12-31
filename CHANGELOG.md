@@ -1,3 +1,9 @@
+## [1.11.0-dev.12](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.11...v1.11.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Show the item to summarize the unread messages of a chat ([#24](https://github.com/tiaxter/morphe-patches/issues/24)) ([cbbf51c](https://github.com/tiaxter/morphe-patches/commit/cbbf51ca678fcb8b6f07414a842257f11dd678c0))
+
 ## [1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.10...v1.11.0-dev.11) (2026-12-31)
 
 ### ✨ New Features
