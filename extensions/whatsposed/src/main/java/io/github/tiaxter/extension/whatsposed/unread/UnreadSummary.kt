@@ -1,0 +1,161 @@
+package io.github.tiaxter.extension.whatsposed.unread
+
+import android.app.Activity
+import android.content.SharedPreferences
+import android.content.res.Resources
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
+import io.github.tiaxter.extension.whatsposed.string
+import io.github.tiaxter.extension.whatsposed.summary.SummaryClient
+import io.github.tiaxter.extension.whatsposed.summary.SummaryModel
+import io.github.tiaxter.extension.whatsposed.summary.SummaryProtocol
+import java.util.Locale
+import kotlin.concurrent.thread
+
+/** Summarizes the unread messages of the chat that is selected in the list, without opening it. */
+@Suppress("unused")
+internal class UnreadSummary private constructor(
+    private val activity: Activity,
+    private val chat: String,
+    private val contacts: Contacts,
+    private val messages: UnreadMessages,
+    private val model: SummaryModel,
+    private val knownStringId: Int
+) {
+    private val main = Handler(Looper.getMainLooper())
+    private val client = SummaryClient.get(activity, knownStringId)
+    private val language = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
+
+    // Everything below is used on the main thread
+    private var dialog: UnreadDialog? = null
+    private var isClosed = false
+    private var request: Long? = null
+    private var mayDownload = false
+
+    private fun start() = thread(name = TAG, isDaemon = true) {
+        try {
+            val found = messages.find(chat)
+            val name = contacts.name(chat)
+            val conversation = Conversation(found?.let(messages::load).orEmpty(), name, contacts::name)
+            main.post { guard { open(name, conversation) } }
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot read the messages", e)
+        }
+    }
+
+    private fun open(name: String?, conversation: Conversation) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        val dialog = UnreadDialog(activity, name ?: text("summary_title")) {
+            isClosed = true
+            request?.let(client::cancel)
+        }
+        this.dialog = dialog
+        dialog.setNote(
+            listOfNotNull(
+                text("unread_read", conversation.lines.size),
+                conversation.voices.takeIf { it > 0 }?.let { text("unread_voices", it) },
+                conversation.others.takeIf { it > 0 }?.let { text("unread_others", it) }
+            ).joinToString("\n")
+        )
+        if (conversation.lines.isEmpty()) dialog.show(null, text("unread_nothing"))
+        else summarize(Conversation.split(conversation.lines), SummaryProtocol.KIND_CHAT)
+    }
+
+    /** One part at a time. If there are more, their summaries are then summarized in the same way. */
+    private fun summarize(parts: List<String>, kind: Int, done: List<String> = emptyList()) {
+        if (done.size == parts.size) {
+            if (done.size == 1) dialog?.showResult(done.single())
+            else summarize(Conversation.split(done.flatMap { it.lines() }), SummaryProtocol.KIND_PARTS)
+            return
+        }
+        val progress = if (parts.size > 1) text("unread_part", done.size + 1, parts.size) else null
+        fun show(text: String) = dialog?.show(null, listOfNotNull(progress, text).joinToString("\n\n"))
+        val retry = { summarize(parts, kind, done) }
+
+        show(text("summary_preparing"))
+        val title = if (mayDownload) text("summary_download_title", model.name) else null
+        request = client.summarize(model, parts[done.size], language, title, kind) { what, data ->
+            if (!isClosed) guard { onAnswer(what, data, ::show, retry) { summarize(parts, kind, done + it) } }
+        }
+    }
+
+    private fun onAnswer(
+        what: Int, data: Bundle, show: (String) -> Unit, retry: () -> Unit, onDone: (String) -> Unit
+    ) {
+        val text = data.getString(SummaryProtocol.TEXT).orEmpty()
+        when (what) {
+            SummaryProtocol.NEEDS_DOWNLOAD -> {
+                val size = String.format(Locale.getDefault(), "%.1f", model.megabytes / 1000f)
+                val warning = if (data.getBoolean(SummaryProtocol.LOW_MEMORY)) {
+                    "\n\n" + text("summary_low_memory", model.minimumMemoryGb)
+                } else ""
+                dialog?.show(text("summary_download") to {
+                    mayDownload = true
+                    retry()
+                }, text("summary_download_question", model.name, size) + warning)
+            }
+
+            SummaryProtocol.DOWNLOADING -> {
+                val percent = data.getInt(SummaryProtocol.PERCENT)
+                show(
+                    if (percent < 0) text("summary_waiting_wifi")
+                    else text("summary_downloading", model.name, percent)
+                )
+            }
+
+            SummaryProtocol.PREPARING -> show(text("summary_preparing"))
+            SummaryProtocol.WRITING -> show("$text…")
+            SummaryProtocol.DONE -> onDone(text)
+            SummaryProtocol.FAILED -> {
+                Log.w(TAG, "No summary: $text ${data.getString(SummaryProtocol.DETAIL)}")
+                dialog?.show(text("unread_retry") to retry, text(text))
+            }
+        }
+    }
+
+    private fun text(name: String, vararg arguments: Any) =
+        activity.string(knownStringId, name, *arguments).orEmpty()
+
+    companion object {
+        private const val TAG = "UnreadSummary"
+        private const val PREF_MODEL = "summary_model"
+
+        /** An error here must not reach WhatsApp. */
+        private fun guard(action: () -> Unit) {
+            try {
+                action()
+            } catch (e: Throwable) {
+                Log.e(TAG, "Unread summary failed", e)
+            }
+        }
+
+        /** Called when WhatsPosed starts in WhatsApp, like the one of VoiceSummary. */
+        @JvmStatic
+        fun install(feature: Any, loader: ClassLoader, preferences: SharedPreferences, knownStringId: Int) {
+            try {
+                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null)) ?: return
+                val contacts = Contacts(feature)
+                // The context is only known with the first activity
+                var messages: UnreadMessages? = null
+                ChatMenu(
+                    title = { activity ->
+                        activity.string(knownStringId, "unread_summarize") ?: "Summarize unread messages"
+                    },
+                    isOffered = { activity, chat ->
+                        val reader = messages ?: UnreadMessages(activity.applicationContext).also { messages = it }
+                        reader.find(chat) != null
+                    },
+                    onClick = { activity, chat ->
+                        messages?.let { UnreadSummary(activity, chat, contacts, it, model, knownStringId).start() }
+                    }
+                ).observe(WhatsPosedBridge(feature))
+            } catch (e: Throwable) {
+                // The rest of WhatsPosed must work anyway
+                Log.e(TAG, "Summaries of unread messages are not available", e)
+            }
+        }
+    }
+}

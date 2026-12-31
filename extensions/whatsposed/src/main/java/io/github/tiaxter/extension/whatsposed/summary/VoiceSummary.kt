@@ -381,7 +381,9 @@ internal class VoiceSummary private constructor(
         val title = if (mayDownload) application.text("summary_download_title", model.name) else null
 
         set(message.id, State.Working(application.text("summary_preparing")))
-        requests[message.id] = client(context).summarize(model, transcript, language(), title) { what, data ->
+        requests[message.id] = client(context).summarize(
+            model, transcript, language(), title, SummaryProtocol.KIND_VOICE
+        ) { what, data ->
             guard { onAnswer(context, message, model, what, data) }
         }
     }
@@ -391,9 +393,7 @@ internal class VoiceSummary private constructor(
         selectedModel()?.let { client(context).preload(it, language()) }
     }
 
-    private fun client(context: Context) = client ?: context.applicationContext.let {
-        SummaryClient(it, it.resources.getResourcePackageName(knownStringId))
-    }.also { client = it }
+    private fun client(context: Context) = client ?: SummaryClient.get(context, knownStringId).also { client = it }
 
     private fun language() = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
 

@@ -7,7 +7,7 @@ internal object SummaryProtocol {
     const val SUMMARIZE = 1
     const val CANCEL = 2
 
-    /** Loads the model, if it is there, for a summary that comes soon. It has no answers. */
+    /** Loads the model, if it is there, for the summary of a voice message that comes soon. It has no answers. */
     const val PRELOAD = 3
 
     /** The number that WhatsApp gave to the request, in every message. */
@@ -15,6 +15,12 @@ internal object SummaryProtocol {
     const val MODEL = "model"
     const val LANGUAGE = "language"
     const val DOWNLOAD_TITLE = "download_title"
+
+    /** What the text is: the transcript of a voice message, messages of a chat or summaries of parts of them. */
+    const val KIND = "kind"
+    const val KIND_VOICE = 0
+    const val KIND_CHAT = 1
+    const val KIND_PARTS = 2
 
     /** Whether the user agreed to download the model. */
     const val MAY_DOWNLOAD = "may_download"

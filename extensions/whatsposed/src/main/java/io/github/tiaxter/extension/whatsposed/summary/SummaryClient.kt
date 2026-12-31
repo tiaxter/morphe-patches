@@ -14,7 +14,7 @@ import android.os.RemoteException
 import android.util.Log
 
 /** Asks [SummaryService] for summaries, from WhatsApp. Everything is on the main thread. */
-internal class SummaryClient(private val context: Context, private val modulePackage: String) {
+internal class SummaryClient private constructor(private val context: Context, private val modulePackage: String) {
 
     fun interface Listener {
         /** [what] is an answer of [SummaryProtocol]. */
@@ -64,7 +64,10 @@ internal class SummaryClient(private val context: Context, private val modulePac
     private val unbindIfIdle = Runnable { if (listeners.isEmpty()) unbind() }
     private val giveUp = Runnable { failAll("summary_no_service") }
 
-    fun summarize(model: SummaryModel, text: String, language: String, download: String?, listener: Listener): Long {
+    /** [kind] is one of those of [SummaryProtocol]. */
+    fun summarize(
+        model: SummaryModel, text: String, language: String, download: String?, kind: Int, listener: Listener
+    ): Long {
         val id = ++lastRequest
         listeners[id] = listener
         val message = Message.obtain(null, SummaryProtocol.SUMMARIZE)
@@ -73,6 +76,7 @@ internal class SummaryClient(private val context: Context, private val modulePac
             putLong(SummaryProtocol.REQUEST, id)
             putString(SummaryProtocol.MODEL, model.id)
             putString(SummaryProtocol.TEXT, text)
+            putInt(SummaryProtocol.KIND, kind)
             putString(SummaryProtocol.LANGUAGE, language)
             putBoolean(SummaryProtocol.MAY_DOWNLOAD, download != null)
             putString(SummaryProtocol.DOWNLOAD_TITLE, download)
@@ -162,7 +166,14 @@ internal class SummaryClient(private val context: Context, private val modulePac
         isBound = false
     }
 
-    private companion object {
+    companion object {
+        private var instance: SummaryClient? = null
+
+        /** One for all of WhatsApp, because the service knows a request only by its number. On the main thread. */
+        fun get(context: Context, knownStringId: Int): SummaryClient = instance ?: context.applicationContext.let {
+            SummaryClient(it, it.resources.getResourcePackageName(knownStringId))
+        }.also { instance = it }
+
         private const val TAG = "VoiceSummary"
         private const val FORCE_START = "com.wmods.wppenhacer.activities.ForceStartActivity"
         private val LAST_ANSWERS =
