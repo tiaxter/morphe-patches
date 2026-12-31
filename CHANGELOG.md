@@ -1,3 +1,9 @@
+## [1.11.0-dev.1](https://github.com/tiaxter/morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Buttons to transcribe and summarize next to voice messages ([#11](https://github.com/tiaxter/morphe-patches/issues/11)) ([2a3c08f](https://github.com/tiaxter/morphe-patches/commit/2a3c08f88ebecdf0b38d92e91dbf3e4d1a2576b0))
+
 ## [1.10.0](https://github.com/tiaxter/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-31)
 
 ### ✨ New Features
