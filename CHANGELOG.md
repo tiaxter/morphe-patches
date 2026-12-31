@@ -1,3 +1,9 @@
+## [1.11.0-dev.5](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Keep the details in the voice message summaries ([#16](https://github.com/tiaxter/morphe-patches/issues/16)) ([63b96fd](https://github.com/tiaxter/morphe-patches/commit/63b96fd1a4084a2a5e74d481be08f01da24543a8))
+
 ## [1.11.0-dev.4](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-31)
 
 ### 🐛 Bug Fixes
