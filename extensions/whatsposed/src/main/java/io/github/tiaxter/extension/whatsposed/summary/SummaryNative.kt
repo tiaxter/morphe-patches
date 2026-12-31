@@ -30,6 +30,9 @@ internal object SummaryNative {
     /** Stops [summarize], from any thread, until it is set to false. */
     external fun setCancelled(handle: Long, cancelled: Boolean)
 
+    /** Reads [before] in advance: [summarize] with the same one is faster then. Stopped like [summarize]. */
+    external fun prepare(handle: Long, before: ByteArray)
+
     /**
      * The answer in UTF-8, or null if it was cancelled. Special tokens are only recognized in [before] and [after].
      *

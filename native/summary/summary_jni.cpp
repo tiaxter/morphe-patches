@@ -24,6 +24,10 @@ struct Summarizer {
     int threads = 4;
     std::atomic<bool> cancelled{false};
 
+    // What the model has in memory after reading the instructions, which are the same for every summary
+    std::vector<llama_token> instructions;
+    std::vector<uint8_t> instructionsState;
+
     ~Summarizer() {
         if (model) llama_model_free(model);
     }
@@ -88,23 +92,22 @@ void decode(Summarizer &summarizer, llama_context *context, llama_token *tokens,
     if (result != 0) throw std::runtime_error("llama_decode failed: " + std::to_string(result));
 }
 
-std::string summarize(
-    JNIEnv *env, Summarizer &summarizer, const std::string &before, const std::string &text,
-    const std::string &after, int maxTokens, int maxContext, jobject listener, jmethodID onText
-) {
-    const llama_vocab *vocab = llama_model_get_vocab(summarizer.model);
-    std::vector<llama_token> prompt;
-    if (llama_vocab_get_add_bos(vocab)) prompt.push_back(llama_vocab_bos(vocab));
-    tokenize(vocab, before, true, prompt);
-    // What people say must not be able to end their turn
-    tokenize(vocab, text, false, prompt);
-    tokenize(vocab, after, true, prompt);
+void decodeAll(Summarizer &summarizer, llama_context *context, std::vector<llama_token> &tokens) {
+    for (size_t i = 0; i < tokens.size(); i += BATCH) {
+        decode(summarizer, context, &tokens[i], static_cast<int>(std::min<size_t>(BATCH, tokens.size() - i)));
+    }
+}
 
-    const int needed = static_cast<int>(prompt.size()) + maxTokens;
-    if (needed > maxContext) throw std::length_error("The text is too long");
+std::vector<llama_token> instructionTokens(const llama_vocab *vocab, const std::string &before) {
+    std::vector<llama_token> tokens;
+    if (llama_vocab_get_add_bos(vocab)) tokens.push_back(llama_vocab_bos(vocab));
+    tokenize(vocab, before, true, tokens);
+    return tokens;
+}
 
+Context newContext(Summarizer &summarizer, int size) {
     auto parameters = llama_context_default_params();
-    parameters.n_ctx = needed;
+    parameters.n_ctx = size;
     parameters.n_batch = BATCH;
     parameters.n_ubatch = BATCH;
     parameters.n_threads = summarizer.threads;
@@ -114,10 +117,43 @@ std::string summarize(
     parameters.abort_callback_data = &summarizer;
     Context context(llama_init_from_model(summarizer.model, parameters), llama_free);
     if (!context) throw std::runtime_error("Not enough memory for the model");
+    return context;
+}
 
-    for (size_t i = 0; i < prompt.size(); i += BATCH) {
-        decode(summarizer, context.get(), &prompt[i], static_cast<int>(std::min<size_t>(BATCH, prompt.size() - i)));
+/** Makes the model read the instructions, or restores what it had in memory after them. */
+void readInstructions(Summarizer &summarizer, llama_context *context, std::vector<llama_token> &tokens) {
+    auto &state = summarizer.instructionsState;
+    if (!state.empty() && summarizer.instructions == tokens) {
+        if (llama_state_seq_set_data(context, state.data(), state.size(), 0) == state.size()) return;
+        llama_memory_clear(llama_get_memory(context), true);
     }
+    state.clear();
+    decodeAll(summarizer, context, tokens);
+
+    std::vector<uint8_t> data(llama_state_seq_get_size(context, 0));
+    // Without it the summary is only slower the next time
+    if (data.empty() || llama_state_seq_get_data(context, data.data(), data.size(), 0) != data.size()) return;
+    state = std::move(data);
+    summarizer.instructions = tokens;
+}
+
+std::string summarize(
+    JNIEnv *env, Summarizer &summarizer, const std::string &before, const std::string &text,
+    const std::string &after, int maxTokens, int maxContext, jobject listener, jmethodID onText
+) {
+    const llama_vocab *vocab = llama_model_get_vocab(summarizer.model);
+    std::vector<llama_token> instructions = instructionTokens(vocab, before);
+    std::vector<llama_token> prompt;
+    // What people say must not be able to end their turn
+    tokenize(vocab, text, false, prompt);
+    tokenize(vocab, after, true, prompt);
+
+    const int needed = static_cast<int>(instructions.size() + prompt.size()) + maxTokens;
+    if (needed > maxContext) throw std::length_error("The text is too long");
+
+    Context context = newContext(summarizer, needed);
+    readInstructions(summarizer, context.get(), instructions);
+    decodeAll(summarizer, context.get(), prompt);
 
     // Close to the most likely words, because a summary must not be creative
     Sampler sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
@@ -170,6 +206,8 @@ Java_io_github_tiaxter_extension_whatsposed_summary_SummaryNative_load(
         summarizer->threads = threads;
         auto parameters = llama_model_default_params();
         parameters.n_gpu_layers = 0;
+        // The weights are rearranged for the processor: with a mapped file, the original ones would stay in memory too
+        parameters.load_mode = LLAMA_LOAD_MODE_NONE;
         summarizer->model = llama_model_load_from_file(toString(env, path).c_str(), parameters);
         if (!summarizer->model) throw std::runtime_error("Cannot load the model");
         return reinterpret_cast<jlong>(summarizer.release());
@@ -189,6 +227,23 @@ Java_io_github_tiaxter_extension_whatsposed_summary_SummaryNative_setCancelled(
     JNIEnv *, jobject, jlong handle, jboolean cancelled
 ) {
     reinterpret_cast<Summarizer *>(handle)->cancelled = cancelled;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_tiaxter_extension_whatsposed_summary_SummaryNative_prepare(
+    JNIEnv *env, jobject, jlong handle, jbyteArray before
+) {
+    try {
+        auto &summarizer = *reinterpret_cast<Summarizer *>(handle);
+        auto tokens = instructionTokens(llama_model_get_vocab(summarizer.model), toString(env, before));
+        if (!summarizer.instructionsState.empty() && summarizer.instructions == tokens) return;
+        Context context = newContext(summarizer, static_cast<int>(tokens.size()));
+        readInstructions(summarizer, context.get(), tokens);
+    } catch (const Cancelled &) {
+        // The summary reads them again
+    } catch (const std::exception &e) {
+        throwJava(env, "java/lang/IllegalStateException", e.what());
+    }
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL

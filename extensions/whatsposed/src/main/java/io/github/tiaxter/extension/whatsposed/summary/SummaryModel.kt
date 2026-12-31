@@ -49,6 +49,13 @@ internal class SummaryModel(
                 megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
             ),
             SummaryModel(
+                "qwen3.5-4b", "Qwen3.5 4B",
+                "unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523",
+                "Qwen3.5-4B-Q4_K_M.gguf",
+                "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+                megabytes = 2750, minimumMemoryGb = 8, Format.QWEN
+            ),
+            SummaryModel(
                 "qwen3.5-2b", "Qwen3.5 2B",
                 "unsloth/Qwen3.5-2B-GGUF", "802854bfd388ed92748de119df31327962811548",
                 "Qwen3.5-2B-Q4_K_M.gguf",
