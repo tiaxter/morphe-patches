@@ -2,7 +2,6 @@ package io.github.tiaxter.extension.whatsposed.live
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Path
@@ -24,7 +23,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 
 /** The small window above the recording bar of a chat. Only for the main thread. */
@@ -278,12 +276,6 @@ internal class TranscriptWindow(
     }
 
     private fun dp(value: Int) = (value * activity.resources.displayMetrics.density + 0.5f).toInt()
-
-    private class LimitedScrollView(context: Context, private val maxHeight: Int) : ScrollView(context) {
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(
-            widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST)
-        )
-    }
 
     private companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT

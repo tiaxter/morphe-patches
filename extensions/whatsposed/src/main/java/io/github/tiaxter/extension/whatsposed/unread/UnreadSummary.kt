@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import io.github.tiaxter.extension.whatsposed.live.ThemeColor
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
+import io.github.tiaxter.extension.whatsposed.live.WindowColors
 import io.github.tiaxter.extension.whatsposed.string
 import io.github.tiaxter.extension.whatsposed.summary.SummaryClient
 import io.github.tiaxter.extension.whatsposed.summary.SummaryModel
@@ -23,7 +25,8 @@ internal class UnreadSummary private constructor(
     private val contacts: Contacts,
     private val messages: UnreadMessages,
     private val model: SummaryModel,
-    private val knownStringId: Int
+    private val knownStringId: Int,
+    private val accent: (Activity) -> Int
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val client = SummaryClient.get(activity, knownStringId)
@@ -48,19 +51,25 @@ internal class UnreadSummary private constructor(
 
     private fun open(name: String?, conversation: Conversation) {
         if (activity.isFinishing || activity.isDestroyed) return
-        val dialog = UnreadDialog(activity, name ?: text("summary_title")) {
+        val dialog = UnreadDialog(
+            activity, WindowColors.overList(activity, accent(activity)), name ?: text("summary_title")
+        ) {
             isClosed = true
             request?.let(client::cancel)
         }
         this.dialog = dialog
         dialog.setNote(
             listOfNotNull(
-                text("unread_read", conversation.lines.size),
+                when (val count = conversation.lines.size) {
+                    0 -> null
+                    1 -> text("unread_read_one")
+                    else -> text("unread_read", count)
+                },
                 conversation.voices.takeIf { it > 0 }?.let { text("unread_voices", it) },
                 conversation.others.takeIf { it > 0 }?.let { text("unread_others", it) }
             ).joinToString("\n")
         )
-        if (conversation.lines.isEmpty()) dialog.show(null, text("unread_nothing"))
+        if (conversation.lines.isEmpty()) dialog.showMessage(text("unread_nothing"))
         else summarize(Conversation.split(conversation.lines), SummaryProtocol.KIND_CHAT)
     }
 
@@ -72,7 +81,8 @@ internal class UnreadSummary private constructor(
             return
         }
         val progress = if (parts.size > 1) text("unread_part", done.size + 1, parts.size) else null
-        fun show(text: String) = dialog?.show(null, listOfNotNull(progress, text).joinToString("\n\n"))
+        fun show(status: String, percent: Int? = null, written: String = "") =
+            dialog?.showProgress(listOfNotNull(progress, status).joinToString(" · "), percent, written)
         val retry = { summarize(parts, kind, done) }
 
         show(text("summary_preparing"))
@@ -83,7 +93,8 @@ internal class UnreadSummary private constructor(
     }
 
     private fun onAnswer(
-        what: Int, data: Bundle, show: (String) -> Unit, retry: () -> Unit, onDone: (String) -> Unit
+        what: Int, data: Bundle, show: (status: String, percent: Int?, written: String) -> Unit,
+        retry: () -> Unit, onDone: (String) -> Unit
     ) {
         val text = data.getString(SummaryProtocol.TEXT).orEmpty()
         when (what) {
@@ -92,26 +103,27 @@ internal class UnreadSummary private constructor(
                 val warning = if (data.getBoolean(SummaryProtocol.LOW_MEMORY)) {
                     "\n\n" + text("summary_low_memory", model.minimumMemoryGb)
                 } else ""
-                dialog?.show(text("summary_download") to {
-                    mayDownload = true
-                    retry()
-                }, text("summary_download_question", model.name, size) + warning)
+                dialog?.showMessage(
+                    text("summary_download_question", model.name, size) + warning,
+                    text("summary_download") to {
+                        mayDownload = true
+                        retry()
+                    }
+                )
             }
 
             SummaryProtocol.DOWNLOADING -> {
                 val percent = data.getInt(SummaryProtocol.PERCENT)
-                show(
-                    if (percent < 0) text("summary_waiting_wifi")
-                    else text("summary_downloading", model.name, percent)
-                )
+                if (percent < 0) show(text("summary_waiting_wifi"), null, "")
+                else show(text("summary_downloading", model.name, percent), percent, "")
             }
 
-            SummaryProtocol.PREPARING -> show(text("summary_preparing"))
-            SummaryProtocol.WRITING -> show("$text…")
+            SummaryProtocol.PREPARING -> show(text("summary_preparing"), null, "")
+            SummaryProtocol.WRITING -> show(text("unread_writing"), null, "$text…")
             SummaryProtocol.DONE -> onDone(text)
             SummaryProtocol.FAILED -> {
                 Log.w(TAG, "No summary: $text ${data.getString(SummaryProtocol.DETAIL)}")
-                dialog?.show(text("unread_retry") to retry, text(text))
+                dialog?.showMessage(text(text), text("unread_retry") to retry)
             }
         }
     }
@@ -144,8 +156,10 @@ internal class UnreadSummary private constructor(
                 val contacts = Contacts(feature)
                 // The context is only known with the first activity
                 var messages: UnreadMessages? = null
+                val bridge = WhatsPosedBridge(feature)
+                val accent = { activity: Activity -> ThemeColor.of(activity, bridge, preferences) }
                 ChatMenu(
-                    WhatsPosedBridge(feature),
+                    bridge,
                     title = { activity ->
                         activity.string(knownStringId, "unread_summarize") ?: "Summarize unread messages"
                     },
@@ -154,7 +168,9 @@ internal class UnreadSummary private constructor(
                         reader.find(chat) != null
                     },
                     onClick = { activity, chat ->
-                        messages?.let { UnreadSummary(activity, chat, contacts, it, model, knownStringId).start() }
+                        messages?.let {
+                            UnreadSummary(activity, chat, contacts, it, model, knownStringId, accent).start()
+                        }
                     }
                 ).observe()
             } catch (e: Throwable) {

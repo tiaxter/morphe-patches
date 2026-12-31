@@ -117,6 +117,30 @@ internal class Icon(
             close()
         }
 
+        /** Two sheets, one behind the other. */
+        fun copy() = Path().apply {
+            addRoundRect(8f, 8f, 20f, 20f, 2.5f, 2.5f, Path.Direction.CW)
+            moveTo(4.8f, 15.8f)
+            quadTo(4f, 15.3f, 4f, 14f)
+            lineTo(4f, 6.5f)
+            quadTo(4f, 4f, 6.5f, 4f)
+            lineTo(14f, 4f)
+            quadTo(15.3f, 4f, 15.8f, 4.8f)
+        }
+
+        fun close() = Path().apply {
+            moveTo(6f, 6f)
+            lineTo(18f, 18f)
+            moveTo(18f, 6f)
+            lineTo(6f, 18f)
+        }
+
+        fun check() = Path().apply {
+            moveTo(5f, 12.5f)
+            lineTo(10f, 17.5f)
+            lineTo(19f, 7f)
+        }
+
         fun chevronUp() = Path().apply {
             moveTo(6f, 15f)
             lineTo(12f, 9f)

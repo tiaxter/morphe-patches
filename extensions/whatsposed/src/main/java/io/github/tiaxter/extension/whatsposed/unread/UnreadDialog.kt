@@ -1,53 +1,121 @@
 package io.github.tiaxter.extension.whatsposed.unread
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.res.Configuration
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.ProgressBar
 import android.widget.TextView
+import io.github.tiaxter.extension.whatsposed.live.Icon
+import io.github.tiaxter.extension.whatsposed.live.LimitedScrollView
+import io.github.tiaxter.extension.whatsposed.live.WindowColors
+import kotlin.math.min
 
-/** Shows the progress and then the summary, above the list of the chats. */
-internal class UnreadDialog(activity: Activity, title: String, onClosed: () -> Unit) {
+/** Shows the progress and then the summary in a card at the bottom, above the list of the chats. */
+internal class UnreadDialog(
+    private val activity: Activity,
+    private val colors: WindowColors,
+    title: String,
+    onClosed: () -> Unit
+) {
+    private val screen = activity.resources.displayMetrics
+    private val translucentAccent = colors.accent and 0xFFFFFF or (0x26 shl 24)
 
-    private val density = activity.resources.displayMetrics.density
-    private val note = text(activity, 13f).apply { alpha = 0.7f }
-    private val body = text(activity, 16f).apply {
-        setLineSpacing(0f, 1.15f)
-        setPadding(0, dp(12), 0, 0)
+    private val note = text(13f, colors.secondaryText).apply { setLineSpacing(0f, 1.15f) }
+    private val status = text(14f, colors.accent, isMedium = true)
+    private val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+        progressTintList = ColorStateList.valueOf(colors.accent)
+        indeterminateTintList = ColorStateList.valueOf(colors.accent)
+        progressBackgroundTintList = ColorStateList.valueOf(colors.accent)
     }
-    private val dialog = AlertDialog.Builder(
-        activity,
-        if (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
-        ) android.R.style.Theme_DeviceDefault_Dialog_Alert
-        else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
-    )
-        .setTitle(title)
-        .setView(ScrollView(activity).apply {
-            addView(LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(24), dp(8), dp(24), dp(8))
-                addView(note)
-                addView(body)
-            }, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        })
-        .setNegativeButton(android.R.string.cancel, null)
-        // Replaced in show, because this one would close the dialog
-        .setPositiveButton(android.R.string.copy, null)
-        .setOnDismissListener { onClosed() }
-        .create()
+    private val body = text(17f, colors.text).apply {
+        setLineSpacing(0f, 1.25f)
+        highlightColor = translucentAccent
+    }
+    private val scroll = LimitedScrollView(activity, screen.heightPixels / 2).apply {
+        isVerticalFadingEdgeEnabled = true
+        addView(body, ViewGroup.LayoutParams(MATCH, WRAP))
+    }
+
+    /** Only there with the result. */
+    private val copy = icon(Icon.copy(), colors.accent, android.R.string.copy) { copyText() }.apply {
+        visibility = View.GONE
+    }
+    private val button = text(16f, WindowColors.textOn(colors.accent), isMedium = true).apply {
+        gravity = Gravity.CENTER
+        background = RippleDrawable(
+            ColorStateList.valueOf(currentTextColor and 0xFFFFFF or (0x33 shl 24)), rounded(colors.accent, 24), null
+        )
+    }
+
+    private val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
 
     init {
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(10), dp(22))
+            background = rounded(colors.surface, 28)
+            // The icons have a margin of their own, for the touch
+            addView(header(title))
+            add(status, 14)
+            add(bar, 4)
+            add(scroll, 14)
+            add(button, 20, dp(48))
+        }
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(card)
         // A touch outside would throw away a summary that took time
         dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener { onClosed() }
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(min(screen.widthPixels - dp(24), dp(560)), WRAP)
+            setGravity(Gravity.BOTTOM)
+            // Slides from the bottom
+            setWindowAnimations(android.R.style.Animation_InputMethod)
+            attributes = attributes.apply { y = dp(12) }
+        }
+        showMessage("")
         dialog.show()
-        show(null, "")
+    }
+
+    private fun header(title: String) = LinearLayout(activity).apply {
+        gravity = Gravity.TOP
+        addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text(19f, colors.text, isMedium = true).apply {
+                text = title
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            addView(note)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        addView(copy, LinearLayout.LayoutParams(dp(44), dp(44)))
+        addView(icon(Icon.close(), colors.secondaryText, android.R.string.cancel) { dialog.dismiss() },
+            LinearLayout.LayoutParams(dp(44), dp(44)))
+    }
+
+    private fun icon(path: Path, color: Int, description: Int, onClick: () -> Unit) = ImageView(activity).apply {
+        scaleType = ImageView.ScaleType.CENTER
+        background = RippleDrawable(ColorStateList.valueOf(translucentAccent), null, rounded(Color.WHITE, 22))
+        setImageDrawable(Icon(dp(22), color, path))
+        contentDescription = activity.getText(description)
+        setOnClickListener { onClick() }
     }
 
     /** What was read and what was not. */
@@ -55,34 +123,71 @@ internal class UnreadDialog(activity: Activity, title: String, onClosed: () -> U
         note.text = text
     }
 
-    /** [action] is the other button, with its label. */
-    fun show(action: Pair<CharSequence, () -> Unit>?, text: String) {
-        if (body.text.toString() != text) body.text = text
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
-            visibility = if (action == null) View.GONE else View.VISIBLE
-            this.text = action?.first
-            setOnClickListener { action?.second?.invoke() }
-        }
+    /** What is going on, with the [percent] if known, and what is [written] so far. */
+    fun showProgress(status: String, percent: Int?, written: String) {
+        this.status.change(status)
+        if (bar.isIndeterminate != (percent == null)) bar.isIndeterminate = percent == null
+        if (percent != null) bar.progress = percent
+        show(isWorking = true, written, null)
     }
+
+    /** [action] is a button with its label. */
+    fun showMessage(text: String, action: Pair<CharSequence, () -> Unit>? = null) =
+        show(isWorking = false, text, action)
 
     fun showResult(text: String) {
         body.setTextIsSelectable(true)
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setText(android.R.string.ok)
-        val context = dialog.context
-        show(context.getText(android.R.string.copy) to {
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, text))
-        }, text)
+        show(isWorking = false, text, null)
+        copy.visibility = View.VISIBLE
     }
 
-    private fun text(activity: Activity, size: Float) =
-        TextView(activity).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-            setTextColor(
-                if (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                    Configuration.UI_MODE_NIGHT_YES
-                ) 0xFFE9EDEF.toInt() else 0xFF111B21.toInt()
-            )
-        }
+    private fun copyText() {
+        activity.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText(null, body.text.toString()))
+        copy.setImageDrawable(Icon(dp(22), colors.accent, Icon.check()))
+        copy.postDelayed({ copy.setImageDrawable(Icon(dp(22), colors.accent, Icon.copy())) }, COPIED_MS)
+    }
 
-    private fun dp(value: Int) = (value * density).toInt()
+    private fun show(isWorking: Boolean, text: String, action: Pair<CharSequence, () -> Unit>?) {
+        status.showIf(isWorking)
+        bar.showIf(isWorking)
+        body.change(text)
+        scroll.showIf(text.isNotEmpty())
+        button.showIf(action != null)
+        button.text = action?.first
+        button.setOnClickListener { action?.second?.invoke() }
+    }
+
+    private fun TextView.change(text: String) {
+        if (this.text.toString() != text) this.text = text
+    }
+
+    private fun View.showIf(isShown: Boolean) {
+        visibility = if (isShown) View.VISIBLE else View.GONE
+    }
+
+    private fun LinearLayout.add(view: View, top: Int, height: Int = WRAP) =
+        addView(view, LinearLayout.LayoutParams(MATCH, height).apply {
+            topMargin = dp(top)
+            marginEnd = dp(10)
+        })
+
+    private fun text(size: Float, color: Int, isMedium: Boolean = false) = TextView(activity).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        setTextColor(color)
+        if (isMedium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun dp(value: Int) = (value * screen.density + 0.5f).toInt()
+
+    private companion object {
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        private const val COPIED_MS = 1500L
+    }
 }
