@@ -136,7 +136,11 @@ internal class UnreadSummary private constructor(
         @JvmStatic
         fun install(feature: Any, loader: ClassLoader, preferences: SharedPreferences, knownStringId: Int) {
             try {
-                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null)) ?: return
+                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null))
+                if (model == null) {
+                    Log.i(TAG, "No model is selected for the summaries")
+                    return
+                }
                 val contacts = Contacts(feature)
                 // The context is only known with the first activity
                 var messages: UnreadMessages? = null
