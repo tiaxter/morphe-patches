@@ -3,7 +3,6 @@ package io.github.tiaxter.extension.whatsposed.summary
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
@@ -20,7 +19,7 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
     /** The colour of the circles. */
     private var background = 0
 
-    /** The button of what is shown now is filled. */
+    /** The icon of what is shown is crossed out, because a tap hides it. */
     fun show(isTranscriptShown: Boolean, isSummaryShown: Boolean) {
         column.visibility = View.VISIBLE
         column.getChildAt(0).isSelected = isTranscriptShown
@@ -101,24 +100,20 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         if (background == color) return
         background = color
         val iconColor = BubbleColor.readable(accent, color or (0xFF shl 24))
-        val selectedIconColor = BubbleColor.readable(color or (0xFF shl 24), iconColor)
-        val size = row.dp(ICON_SIZE)
         listOf(Icon.transcript(), Icon.sparkles()).forEachIndexed { index, icon ->
             val button = column.getChildAt(index) as ImageView
+            val circle = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+            }
             val ripple = ColorStateList.valueOf(iconColor and 0xFFFFFF or (0x55 shl 24))
-            button.background = RippleDrawable(ripple, bySelection(circle(iconColor), circle(color)), null)
-            button.setImageDrawable(bySelection(Icon(size, selectedIconColor, icon), Icon(size, iconColor, icon)))
+            button.background = RippleDrawable(ripple, circle, null)
+            button.setImageDrawable(StateListDrawable().apply {
+                val size = row.dp(ICON_SIZE)
+                addState(intArrayOf(android.R.attr.state_selected), Icon(size, iconColor, icon, isSlashed = true))
+                addState(intArrayOf(), Icon(size, iconColor, icon))
+            })
         }
-    }
-
-    private fun circle(color: Int) = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
-        setColor(color)
-    }
-
-    private fun bySelection(selected: Drawable, normal: Drawable) = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_selected), selected)
-        addState(intArrayOf(), normal)
     }
 
     private fun View.boundsInRow() = Rect(0, 0, width, height).also { row.offsetDescendantRectToMyCoords(this, it) }

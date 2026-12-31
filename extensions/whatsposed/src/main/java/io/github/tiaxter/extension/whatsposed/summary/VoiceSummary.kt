@@ -110,7 +110,7 @@ internal class VoiceSummary private constructor(
         val buttons = MessageButtons.find(row) ?: addButtons(row)
         // Without the buttons there is no way to see the transcript again
         val isTranscriptShown = buttons == null || isTranscriptShown(message)
-        buttons?.show(isTranscriptShown, isSummaryShown = hasSummary(message.id) && isPanelShown(message.id))
+        buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
         updatePanel(row, message, buttons)
         if (!isTranscriptShown) {
             message.transcript?.let { VoiceMessages.findTranscript(row, it) }
