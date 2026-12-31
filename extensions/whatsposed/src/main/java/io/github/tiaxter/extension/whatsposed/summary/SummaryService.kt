@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  */
 class SummaryService : Service() {
 
-    private class Request(val id: Long, val data: Bundle, val client: Messenger) {
+    private class Request(val id: Long, val data: Bundle, val client: Messenger?) {
         @Volatile
         var isCancelled = false
     }
@@ -60,6 +60,12 @@ class SummaryService : Service() {
                     worker.execute { run(request) }
                 }
 
+                SummaryProtocol.PRELOAD -> {
+                    val request = Request(id, data, null)
+                    requests += request
+                    worker.execute { run(request) }
+                }
+
                 SummaryProtocol.CANCEL -> requests.filter { it.id == id }.forEach(::cancel)
             }
         }
@@ -88,7 +94,11 @@ class SummaryService : Service() {
     private fun run(request: Request) {
         unloading?.cancel(false)
         try {
-            if (!request.isCancelled) summarize(request)
+            when {
+                request.isCancelled -> {}
+                request.client == null -> preload(request)
+                else -> summarize(request)
+            }
         } catch (e: Failure) {
             Log.w(TAG, "No summary", e)
             fail(request, e.string, e.message)
@@ -111,12 +121,24 @@ class SummaryService : Service() {
 
         send(request, SummaryProtocol.PREPARING)
         load(model)
+        use(request) { write(request, model) }
+    }
+
+    private fun preload(request: Request) {
+        val model = SummaryModel.find(request.data.getString(SummaryProtocol.MODEL)) ?: return
+        if (!SummaryNative.isSupported || !files.isInstalled(model)) return
+        load(model)
+        use(request) { SummaryNative.prepare(handle, instructions(request, model)) }
+    }
+
+    /** Runs [action] on the loaded model, so that cancelling [request] stops it. */
+    private fun use(request: Request, action: () -> Unit) {
         synchronized(lock) {
             if (request.isCancelled) return
             running = request
         }
         try {
-            write(request, model)
+            action()
         } finally {
             synchronized(lock) {
                 running = null
@@ -125,8 +147,14 @@ class SummaryService : Service() {
         }
     }
 
+    private fun language(request: Request) =
+        request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
+
+    private fun instructions(request: Request, model: SummaryModel) =
+        model.before(SummaryPrompt.instructions(request.data.getInt(SummaryProtocol.KIND), language(request))).toByteArray()
+
     private fun write(request: Request, model: SummaryModel) {
-        val language = request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
+        val language = language(request)
         val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
         val kind = request.data.getInt(SummaryProtocol.KIND)
         val opening = SummaryPrompt.opening(kind, language, text)
@@ -146,7 +174,7 @@ class SummaryService : Service() {
         val answer = try {
             SummaryNative.summarize(
                 handle,
-                model.before(SummaryPrompt.instructions(kind, language, text)).toByteArray(),
+                instructions(request, model),
                 text.toByteArray(),
                 (SummaryPrompt.reminder(kind, language, text) + model.after() + opening).toByteArray(),
                 MAX_TOKENS, MAX_CONTEXT, listener
@@ -240,6 +268,7 @@ class SummaryService : Service() {
     }
 
     private fun send(request: Request, what: Int, fill: Bundle.() -> Unit = {}) {
+        val client = request.client ?: return
         if (request.isCancelled) return
         val message = Message.obtain(null, what)
         message.data = Bundle().apply {
@@ -247,7 +276,7 @@ class SummaryService : Service() {
             fill()
         }
         try {
-            request.client.send(message)
+            client.send(message)
         } catch (_: RemoteException) {
             // WhatsApp was closed
             cancel(request)

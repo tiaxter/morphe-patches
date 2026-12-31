@@ -61,6 +61,7 @@ internal class SummaryClient private constructor(private val context: Context, p
         }
         bind()
     }
+    private val unbindIfIdle = Runnable { if (listeners.isEmpty()) unbind() }
     private val giveUp = Runnable { failAll("summary_no_service") }
 
     /** [kind] is one of those of [SummaryProtocol]. */
@@ -80,6 +81,22 @@ internal class SummaryClient private constructor(private val context: Context, p
             putBoolean(SummaryProtocol.MAY_DOWNLOAD, download != null)
             putString(SummaryProtocol.DOWNLOAD_TITLE, download)
         }
+        send(message)
+        return id
+    }
+
+    /** Loads [model] for a summary that is asked for soon, so that it starts at once. */
+    fun preload(model: SummaryModel, language: String) {
+        val message = Message.obtain(null, SummaryProtocol.PRELOAD)
+        message.data = Bundle().apply {
+            putString(SummaryProtocol.MODEL, model.id)
+            putString(SummaryProtocol.LANGUAGE, language)
+        }
+        send(message)
+        unbindLater()
+    }
+
+    private fun send(message: Message) {
         val service = service
         if (service != null) {
             deliver(service, message)
@@ -91,7 +108,6 @@ internal class SummaryClient private constructor(private val context: Context, p
                 main.postDelayed(giveUp, GIVE_UP_MS)
             }
         }
-        return id
     }
 
     fun cancel(id: Long) {
@@ -125,7 +141,12 @@ internal class SummaryClient private constructor(private val context: Context, p
 
     private fun finish(id: Long) {
         listeners.remove(id)
-        if (listeners.isEmpty()) main.postDelayed({ if (listeners.isEmpty()) unbind() }, UNBIND_MS)
+        if (listeners.isEmpty()) unbindLater()
+    }
+
+    private fun unbindLater() {
+        main.removeCallbacks(unbindIfIdle)
+        main.postDelayed(unbindIfIdle, UNBIND_MS)
     }
 
     private fun failAll(reason: String) {

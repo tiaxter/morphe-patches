@@ -7,6 +7,9 @@ internal object SummaryProtocol {
     const val SUMMARIZE = 1
     const val CANCEL = 2
 
+    /** Loads the model, if it is there, for the summary of a voice message that comes soon. It has no answers. */
+    const val PRELOAD = 3
+
     /** The number that WhatsApp gave to the request, in every message. */
     const val REQUEST = "request"
     const val MODEL = "model"

@@ -13,7 +13,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.7](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.7)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.8)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -204,6 +204,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
+- The model is loaded while the message is transcribed, and closed about a minute after the last summary.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.

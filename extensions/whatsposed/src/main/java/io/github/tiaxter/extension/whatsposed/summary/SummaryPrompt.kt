@@ -3,11 +3,12 @@ package io.github.tiaxter.extension.whatsposed.summary
 /** What the model is asked, and how its answer is cleaned. */
 internal object SummaryPrompt {
 
-    // Models follow English instructions best, whatever the language of the answer
-    fun instructions(kind: Int, language: String, text: String) = when (kind) {
-        SummaryProtocol.KIND_CHAT -> chatInstructions(language, text)
+    // Models follow English instructions best, whatever the language of the answer. They must not depend on the
+    // text, because the model reads them before it is there, and only once for more summaries
+    fun instructions(kind: Int, language: String) = when (kind) {
+        SummaryProtocol.KIND_CHAT -> chatInstructions(language)
         SummaryProtocol.KIND_PARTS -> partsInstructions(language)
-        else -> voiceInstructions(language, text)
+        else -> voiceInstructions(language)
     }
 
     /** Comes after the text, because small models forget what they read before a long one. */
@@ -21,13 +22,13 @@ internal object SummaryPrompt {
         else -> voiceReminder(language, text)
     }
 
-    private fun chatInstructions(language: String, messages: String) =
+    private fun chatInstructions(language: String) =
         "You summarize unread chat messages for the person who received them, so that they know what they missed " +
             "without opening the chat. The user gives you the messages, from the oldest to the newest, one for each " +
             "line, after the name of who wrote it.\n\n" +
             "Rules:\n" +
             "- Write in $language, in plain everyday words.\n" +
-            "- Length: ${chatLength(messages)}\n" +
+            "- Keep to the length asked after the messages.\n" +
             "- Start with what the reader is asked or has to do, if anything. Then the news and the decisions.\n" +
             "- Say who asks, proposes or decides something, with the name before the message. Never guess a name.\n" +
             "- Keep every date, time, place and amount exactly as written. If something changed later in the chat, " +
@@ -62,13 +63,13 @@ internal object SummaryPrompt {
         }
     }
 
-    private fun voiceInstructions(language: String, transcript: String) =
+    private fun voiceInstructions(language: String) =
         "You summarize voice messages for the person who received them, so that they know what the message says and " +
             "what they have to do without listening to it. The user gives you the transcript, made by a speech " +
             "recognizer: it can have wrong words and no punctuation, so go by the meaning of the whole message.\n\n" +
             "Rules:\n" +
             "- Write in $language, in plain everyday words.\n" +
-            "- Length: ${length(transcript)} Losing a detail is worse than writing one more sentence.\n" +
+            "- Keep to the length asked after the transcript, but losing a detail is worse than writing one more sentence.\n" +
             "- Start with the main point: what the speaker asks, proposes or tells. Then everything else they say " +
             "about it: facts, reasons, comparisons, opinions, doubts and what they do not know.\n" +
             "- Keep every request, question, date, time, place, name and amount. If the speaker changes their mind, " +
