@@ -1,14 +1,17 @@
 package io.github.tiaxter.extension.whatsposed.unread
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
+import io.github.tiaxter.extension.whatsposed.live.Icon
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -81,7 +84,13 @@ internal class ChatMenu(
     private fun add(activity: Activity, menu: Menu, prepared: Prepared) {
         prepared.hasItem = true
         if (menu.findItem(ITEM) != null) return
-        menu.add(Menu.NONE, ITEM, Menu.NONE, title(activity)).setOnMenuItemClickListener {
+        val item = menu.add(Menu.NONE, ITEM, Menu.NONE, title(activity))
+        // The menu of WhatsApp puts new items in the bar by default, and its text would hide the ⋮
+        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        // WhatsApp gives it the colour of the other icons when the menu opens
+        val size = (ICON_SIZE * activity.resources.displayMetrics.density).toInt()
+        item.icon = Icon(size, Color.GRAY, Icon.sparkles())
+        item.setOnMenuItemClickListener {
             guard {
                 val bar = barOf(activity)
                 // The selection could be another one with the same count
@@ -130,6 +139,7 @@ internal class ChatMenu(
 
     companion object {
         private const val TAG = "UnreadSummary"
+        private const val ICON_SIZE = 24
 
         /** Any number that WhatsApp does not use. */
         const val ITEM = 0x54585255

@@ -1,5 +1,6 @@
 package io.github.tiaxter.extension.whatsposed.live
 
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -12,11 +13,11 @@ import android.graphics.drawable.Drawable
 
 /** A line icon on a 24x24 grid, drawn here because the extension has no resources of its own. */
 internal class Icon(
-    private val size: Int, color: Int, private val path: Path, private val isSlashed: Boolean = false
+    private val size: Int, private val color: Int, private val path: Path, private val isSlashed: Boolean = false
 ) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
+        color = this@Icon.color
         style = Paint.Style.STROKE
         strokeWidth = 1.8f
         strokeCap = Paint.Cap.ROUND
@@ -47,6 +48,12 @@ internal class Icon(
 
     override fun setColorFilter(filter: ColorFilter?) {
         paint.colorFilter = filter
+    }
+
+    /** Menus give their colour to the icons with this, and the default one does nothing. */
+    override fun setTintList(tint: ColorStateList?) {
+        paint.color = tint?.defaultColor ?: color
+        invalidateSelf()
     }
 
     @Deprecated("Deprecated in Java")
