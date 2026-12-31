@@ -11,6 +11,18 @@
     <string name="summary_model_qwen">Qwen3.5 2B: bilanciato (1,3 GB)</string>
     <string name="summary_model_lfm">LFM3 1.7B: sperimentale (1,1 GB)</string>
     <string name="summary_model_qwen_small">Qwen3.5 0.8B: leggero, meno preciso (0,5 GB)</string>
+    <string name="summary_length">Lunghezza del riassunto</string>
+    <string name="summary_length_sum">Per i messaggi vocali. Riavvia WhatsApp dopo averla cambiata.\n\nScelta: %s</string>
+    <string name="summary_length_short">Breve: solo il punto principale</string>
+    <string name="summary_length_normal">Normale</string>
+    <string name="summary_length_detailed">Dettagliato</string>
+    <string name="summary_auto">Riassumi da solo i vocali lunghi</string>
+    <string name="summary_auto_sum">Quelli ricevuti negli ultimi 2 giorni, quando compaiono sullo schermo. Consuma più batteria. Riavvia WhatsApp dopo averlo cambiato.\n\nScelto: %s</string>
+    <string name="summary_auto_off">Disattivato</string>
+    <string name="summary_auto_1">Da 1 minuto in su</string>
+    <string name="summary_auto_2">Da 2 minuti in su</string>
+    <string name="summary_auto_5">Da 5 minuti in su</string>
+    <string name="summary_again">Riassumi di nuovo</string>
     <string name="summary_load">Quando caricare il modello</string>
     <string name="summary_load_sum">Se è già caricato il riassunto parte prima, ma il modello occupa diversi GB di memoria. Riavvia WhatsApp dopo averlo cambiato.\n\nScelto: %s</string>
     <string name="summary_load_request">Quando chiedo un riassunto</string>
@@ -23,7 +35,7 @@
     <string name="summary_unload_closing">5 minuti dopo essere uscito da WhatsApp</string>
     <string name="summary_unload_never">Mai, finché WhatsApp non viene chiuso</string>
     <string name="summary_save_battery">Risparmia batteria</string>
-    <string name="summary_save_battery_sum">Non carica il modello in anticipo se la batteria è sotto il 20% e non è in carica, o se è attivo il risparmio energetico. Riavvia WhatsApp dopo averlo cambiato.</string>
+    <string name="summary_save_battery_sum">Non carica il modello in anticipo e non riassume da solo se la batteria è sotto il 20% e non è in carica, o se è attivo il risparmio energetico. Riavvia WhatsApp dopo averlo cambiato.</string>
     <string name="summary_drafter">GPU accelerata (sperimentale)</string>
     <string name="summary_drafter_sum">Un modellino incluso in Gemma propone le parole e Gemma le controlla. Su alcuni telefoni scrive più in fretta, su altri più lentamente. Solo per i modelli sulla GPU. Riavvia WhatsApp dopo averlo cambiato.</string>
     <string name="summary_details">Dettagli del riassunto</string>

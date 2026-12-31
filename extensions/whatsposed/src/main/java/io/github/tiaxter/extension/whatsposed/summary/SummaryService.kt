@@ -162,6 +162,11 @@ class SummaryService : Service() {
         val language = language(request)
         val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
         val opening = SummaryPrompt.opening(kind(request), language, text)
+        val reminder = SummaryPrompt.reminder(
+            kind(request), language, text,
+            SummaryPrompt.Length.of(request.data.getString(SummaryProtocol.LENGTH)),
+            request.data.getInt(SummaryProtocol.ATTEMPT)
+        )
         var lastSent = 0L
         val onText = { written: String ->
             val now = SystemClock.elapsedRealtime()
@@ -176,7 +181,7 @@ class SummaryService : Service() {
         val answer = try {
             engine.summarize(
                 instructions(request, model), text,
-                SummaryPrompt.reminder(kind(request), language, text) + model.after() + opening, onText
+                reminder + model.after() + opening, onText
             )
         } catch (e: SummaryEngine.TextTooLong) {
             throw Failure("summary_too_long", e.message)

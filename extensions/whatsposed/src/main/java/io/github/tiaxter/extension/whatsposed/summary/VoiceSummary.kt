@@ -47,7 +47,10 @@ internal class VoiceSummary private constructor(
     }
 
     /** A transcript that WhatsApp was asked for. */
-    private class Transcription(val message: VoiceMessages.Message, val context: Context, val isForSummary: Boolean) {
+    private class Transcription(
+        val message: VoiceMessages.Message, val context: Context, val isForSummary: Boolean,
+        val isAutomatic: Boolean = false
+    ) {
         val deadline = SystemClock.elapsedRealtime() + TRANSCRIPTION_TIMEOUT_MS
 
         /** To know if it failed. */
@@ -78,15 +81,28 @@ internal class VoiceSummary private constructor(
     private val seen = HashSet<Long>()
     private val loadAhead = Runnable { guard { loadAheadIfNeeded() } }
 
+    /** How many times a message was summarized again, and what it showed before. */
+    private val attempts = HashMap<Long, Int>()
+    private val previous = HashMap<Long, State.Done>()
+
+    // Those that are summarized without being asked
+    private val automatic = LongMessages.minutes(preferences)
+    private var longMessages: LongMessages? = null
+    private val checked = HashSet<Long>()
+    private val summarizeNext = Runnable { guard { summarizeNextLong() } }
+
     private fun observe() {
-        if (SummaryClient.memory?.load != ModelMemory.Load.ON_REQUEST) {
+        if (SummaryClient.memory?.load != ModelMemory.Load.ON_REQUEST || automatic != null) {
             SummaryClient.screen?.onChange { activity ->
                 seen.clear()
+                checked.clear()
                 main.removeCallbacks(loadAhead)
+                main.removeCallbacks(summarizeNext)
                 // WhatsApp also starts without being seen, to receive messages
                 if (SummaryClient.screen?.isOn == true) {
                     application = activity.applicationContext
                     loadAheadSoon()
+                    summarizeNextSoon()
                 }
             }
         }
@@ -133,7 +149,14 @@ internal class VoiceSummary private constructor(
         buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
         updatePanel(row, message, buttons)
         if (SummaryClient.memory?.load == ModelMemory.Load.ON_VOICE_MESSAGE && needsModel(message)) loadAheadSoon()
-        if (!isTranscriptShown) {
+        if (states[message.id] == null && message.id !in checked) summarizeNextSoon()
+        if (message.transcript == null) {
+            // The button does the same, and the panel says the same. It stays if WhatsApp transcribes by itself
+            if (messages.canTranscribe) buttons?.below()?.let { (bubble, index) ->
+                hidden[row] = VoiceMessages.findRequest(bubble, index, all = isPanelShown(message.id))
+                    .map { HiddenView(it, keepsSpace = true) }
+            }
+        } else if (!isTranscriptShown) {
             message.transcript?.let { VoiceMessages.findTranscript(row, it) }?.let { transcript ->
                 // Before the transcript is hidden, and with their space, because the time can be next to them
                 val notes = VoiceMessages.findNotes(row, transcript)
@@ -162,7 +185,10 @@ internal class VoiceSummary private constructor(
      * also because WhatsApp can give the same id to another message, after a backup is restored.
      */
     private fun source(model: SummaryModel, transcript: String) =
-        listOf(model.id, SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language()), transcript).hashCode()
+        listOf(model.id, SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language()), transcript)
+            // Not for the normal one, to keep the summaries that were saved before there was a choice
+            .let { if (SummaryClient.length == SummaryPrompt.Length.NORMAL) it else it + SummaryClient.length.value }
+            .hashCode()
 
     private fun shown(id: Long) = choices[id] ?: Shown.TRANSCRIPT
 
@@ -267,6 +293,7 @@ internal class VoiceSummary private constructor(
         val context = row.context
         return SummaryPanel(context, transcript?.currentTextColor ?: defaultTextColor(context)).apply {
             tag = PANEL
+            onAgain(context.text("summary_again")) { guard { messages.of(row)?.let { onAgain(context, it) } } }
             setOnClickListener {
                 guard {
                     // While it only transcribes, a tap here does not ask for a summary,
@@ -302,7 +329,7 @@ internal class VoiceSummary private constructor(
             is State.Writing -> panel.show(context.text("summary_writing"), state.text, accent, isError = false)
             is State.Done -> panel.show(
                 title, state.text, accent, isError = false,
-                note = state.details.takeIf { preferences.getBoolean(PREF_DETAILS, false) }
+                note = state.details.takeIf { preferences.getBoolean(PREF_DETAILS, false) }, isDone = true
             )
             is State.Failed -> panel.show(state.label, null, accent, isError = true)
         }
@@ -360,8 +387,9 @@ internal class VoiceSummary private constructor(
                 transcriptions.remove(message.id)
                 requests.remove(message.id)?.let { client?.cancel(it) }
                 writers.remove(message.id)?.stop()
-                choices.remove(message.id)
-                set(message.id, State.Idle)
+                val old = previous.remove(message.id)
+                if (old == null) choices.remove(message.id)
+                set(message.id, old ?: State.Idle)
             }
 
             message.transcript == null -> transcribe(context, message, isForSummary = true)
@@ -369,8 +397,59 @@ internal class VoiceSummary private constructor(
         }
     }
 
-    private fun transcribe(context: Context, message: VoiceMessages.Message, isForSummary: Boolean) {
-        val transcription = Transcription(message, context, isForSummary)
+    /** Writes another summary, if the one that is shown is not good. */
+    private fun onAgain(context: Context, message: VoiceMessages.Message) {
+        val old = states[message.id] as? State.Done ?: return
+        if (message.transcript == null) return
+        previous[message.id] = old
+        attempts[message.id] = (attempts[message.id] ?: 0) + 1
+        start(context, message, mayDownload = false)
+    }
+
+    /** Not at once, for the same reason as [loadAheadSoon]. */
+    private fun summarizeNextSoon() {
+        if (automatic == null) return
+        main.removeCallbacks(summarizeNext)
+        main.postDelayed(summarizeNext, LOAD_AHEAD_DELAY_MS)
+    }
+
+    /** One at a time, among the messages on the screen and from the last one. */
+    private fun summarizeNextLong() {
+        val context = application ?: return
+        val isBusy = states.snapshot().values.any { it is State.Working || it is State.Writing }
+        if (isBusy || saved?.isLoaded != true || !client(context).mayWorkAhead()) return
+        val message = rows.entries
+            .filter { (row, message) -> row.isShown && states[message.id] == null && message.id !in checked }
+            .maxByOrNull { it.value.id }?.value ?: return
+        checked += message.id
+        val long = longMessages ?: LongMessages(context, automatic ?: return).also { longMessages = it }
+        thread(name = TAG, isDaemon = true) {
+            val isWanted = try {
+                long.contains(message.id) && messages.file(message) != null
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot tell how long a message is", e)
+                false
+            }
+            main.post {
+                guard {
+                    if (!isWanted || states[message.id] != null) summarizeNextLong()
+                    else if (message.transcript == null) transcribe(context, message, true, isAutomatic = true)
+                    else start(context, message, mayDownload = false, isAutomatic = true)
+                }
+            }
+        }
+    }
+
+    /** What was not asked for fails without a word. */
+    private fun forget(id: Long) {
+        states.remove(id)
+        refresh(id)
+    }
+
+    private fun transcribe(
+        context: Context, message: VoiceMessages.Message, isForSummary: Boolean, isAutomatic: Boolean = false
+    ) {
+        val transcription = Transcription(message, context, isForSummary, isAutomatic)
         transcriptions[message.id] = transcription
         set(message.id, State.Working(context.text("summary_transcribing")))
         if (isForSummary) preload(context)
@@ -402,7 +481,7 @@ internal class VoiceSummary private constructor(
                 set(id, State.Idle)
                 if (transcription.isForSummary) {
                     val message = VoiceMessages.Message(id, messages.transcriptOf(source), source)
-                    start(transcription.context, message, mayDownload = false)
+                    start(transcription.context, message, mayDownload = false, transcription.isAutomatic)
                 }
             } else if (SystemClock.elapsedRealtime() > transcription.deadline) {
                 failTranscription(id)
@@ -415,10 +494,14 @@ internal class VoiceSummary private constructor(
 
     private fun failTranscription(id: Long, reason: String) {
         val transcription = transcriptions.remove(id) ?: return
+        summarizeNextSoon()
+        if (transcription.isAutomatic) return forget(id)
         set(id, State.Failed(transcription.context.text(reason)))
     }
 
-    private fun start(context: Context, message: VoiceMessages.Message, mayDownload: Boolean) {
+    private fun start(
+        context: Context, message: VoiceMessages.Message, mayDownload: Boolean, isAutomatic: Boolean = false
+    ) {
         val model = selectedModel() ?: return
         val transcript = message.transcript ?: return
         val application = context.applicationContext
@@ -426,9 +509,18 @@ internal class VoiceSummary private constructor(
 
         set(message.id, State.Working(application.text("summary_preparing")))
         requests[message.id] = client(context).summarize(
-            model, transcript, language(), title, SummaryProtocol.KIND_VOICE
+            model, transcript, language(), title, SummaryProtocol.KIND_VOICE, attempts[message.id] ?: 0, isAutomatic
         ) { what, data ->
-            guard { onAnswer(context, message, model, what, data) }
+            guard {
+                val isRefused = what == SummaryProtocol.NEEDS_DOWNLOAD || what == SummaryProtocol.FAILED
+                if (isAutomatic && isRefused) {
+                    writers.remove(message.id)?.stop()
+                    forget(message.id)
+                } else {
+                    onAnswer(context, message, model, what, data)
+                }
+                if (isRefused || what == SummaryProtocol.DONE) summarizeNextSoon()
+            }
         }
     }
 
@@ -490,6 +582,7 @@ internal class VoiceSummary private constructor(
 
             SummaryProtocol.DONE -> {
                 choices[message.id] = Shown.SUMMARY
+                previous.remove(message.id)
                 val details = details(context, model, data)
                 message.transcript?.let {
                     saved?.save(

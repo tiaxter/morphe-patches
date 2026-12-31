@@ -13,6 +13,24 @@
         app:title="@string/summary_model" />
 
     <ListPreference
+        android:defaultValue="normal"
+        android:dependency="audio_transcription"
+        android:entries="@array/summary_length_entries"
+        android:entryValues="@array/summary_length_values"
+        app:key="summary_length"
+        app:summary="@string/summary_length_sum"
+        app:title="@string/summary_length" />
+
+    <ListPreference
+        android:defaultValue="off"
+        android:dependency="audio_transcription"
+        android:entries="@array/summary_auto_entries"
+        android:entryValues="@array/summary_auto_values"
+        app:key="summary_auto"
+        app:summary="@string/summary_auto_sum"
+        app:title="@string/summary_auto" />
+
+    <ListPreference
         android:defaultValue="request"
         android:dependency="audio_transcription"
         android:entries="@array/summary_load_entries"

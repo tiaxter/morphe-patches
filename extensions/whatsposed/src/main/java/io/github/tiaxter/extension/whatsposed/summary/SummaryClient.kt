@@ -89,9 +89,13 @@ internal class SummaryClient private constructor(private val context: Context, p
     private val unbindIfIdle = Runnable { if (listeners.isEmpty()) unbind() }
     private val giveUp = Runnable { failAll("summary_no_service") }
 
-    /** [kind] is one of those of [SummaryProtocol]. */
+    /**
+     * [kind] is one of those of [SummaryProtocol]. If it [isAutomatic], WhatsPosed is not opened to start the service,
+     * because that can be seen.
+     */
     fun summarize(
-        model: SummaryModel, text: String, language: String, download: String?, kind: Int, listener: Listener
+        model: SummaryModel, text: String, language: String, download: String?, kind: Int, attempt: Int = 0,
+        isAutomatic: Boolean = false, listener: Listener
     ): Long {
         val id = ++lastRequest
         listeners[id] = listener
@@ -103,11 +107,13 @@ internal class SummaryClient private constructor(private val context: Context, p
             putBoolean(SummaryProtocol.MAY_DRAFT, mayDraft)
             putString(SummaryProtocol.TEXT, text)
             putInt(SummaryProtocol.KIND, kind)
+            putString(SummaryProtocol.LENGTH, length.value)
+            putInt(SummaryProtocol.ATTEMPT, attempt)
             putString(SummaryProtocol.LANGUAGE, language)
             putBoolean(SummaryProtocol.MAY_DOWNLOAD, download != null)
             putString(SummaryProtocol.DOWNLOAD_TITLE, download)
         }
-        send(message)
+        send(message, mayWakeUp = !isAutomatic)
         return id
     }
 
@@ -117,11 +123,14 @@ internal class SummaryClient private constructor(private val context: Context, p
     /** Like [preload], before anything is asked for. Returns whether the model is loaded or will be. */
     fun loadAhead(model: SummaryModel, language: String): Boolean {
         if (isBound) return true
-        if (screen?.isOn != true || SystemClock.elapsedRealtime() < notAheadUntil) return false
-        if (memory?.mayWorkAhead(context) != true) return false
+        if (!mayWorkAhead()) return false
         preload(model, language, Use.AHEAD)
         return true
     }
+
+    /** Whether something can be done now before it is asked for. */
+    fun mayWorkAhead() = screen?.isOn == true && SystemClock.elapsedRealtime() >= notAheadUntil &&
+        memory?.mayWorkAhead(context) == true
 
     private fun preload(model: SummaryModel, language: String, use: Use) {
         val message = Message.obtain(null, SummaryProtocol.PRELOAD)
@@ -145,8 +154,9 @@ internal class SummaryClient private constructor(private val context: Context, p
             if (mayWakeUp && !isWakeUpPlanned) {
                 isWakeUpPlanned = true
                 main.postDelayed(wakeUp, WAKE_UP_MS)
-                main.postDelayed(giveUp, GIVE_UP_MS)
             }
+            main.removeCallbacks(giveUp)
+            main.postDelayed(giveUp, GIVE_UP_MS)
             if (!isBound) bind()
         }
     }
@@ -231,6 +241,9 @@ internal class SummaryClient private constructor(private val context: Context, p
 
         private var mayDraft = false
 
+        var length = SummaryPrompt.Length.NORMAL
+            private set
+
         var memory: ModelMemory? = null
             private set
 
@@ -243,6 +256,7 @@ internal class SummaryClient private constructor(private val context: Context, p
             memory = ModelMemory(preferences)
             if (memory?.needsScreen == true && screen == null) screen = Screen(bridge)
             mayDraft = preferences.getBoolean("summary_drafter", false)
+            length = SummaryPrompt.Length.of(preferences.getString("summary_length", null))
         }
 
         private const val TAG = "VoiceSummary"

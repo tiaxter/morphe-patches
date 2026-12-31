@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The values are the ids in SummaryModel.kt, and those in ModelMemory.kt. -->
+<!-- The values are the ids in SummaryModel.kt, and those in ModelMemory.kt, SummaryPrompt.kt and LongMessages.kt. -->
 <resources>
     <string-array name="summary_model_entries">
         <item>@string/summary_model_none</item>
@@ -44,5 +44,27 @@
         <item>unused</item>
         <item>closing</item>
         <item>never</item>
+    </string-array>
+    <string-array name="summary_length_entries">
+        <item>@string/summary_length_short</item>
+        <item>@string/summary_length_normal</item>
+        <item>@string/summary_length_detailed</item>
+    </string-array>
+    <string-array name="summary_length_values">
+        <item>short</item>
+        <item>normal</item>
+        <item>detailed</item>
+    </string-array>
+    <string-array name="summary_auto_entries">
+        <item>@string/summary_auto_off</item>
+        <item>@string/summary_auto_1</item>
+        <item>@string/summary_auto_2</item>
+        <item>@string/summary_auto_5</item>
+    </string-array>
+    <string-array name="summary_auto_values">
+        <item>off</item>
+        <item>1</item>
+        <item>2</item>
+        <item>5</item>
     </string-array>
 </resources>

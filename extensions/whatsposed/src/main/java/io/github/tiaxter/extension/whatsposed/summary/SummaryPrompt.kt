@@ -3,6 +3,15 @@ package io.github.tiaxter.extension.whatsposed.summary
 /** What the model is asked, and how its answer is cleaned. */
 internal object SummaryPrompt {
 
+    /** Of the summaries of voice messages. The values are those in arrays.xml. */
+    enum class Length(val value: String) {
+        SHORT("short"), NORMAL("normal"), DETAILED("detailed");
+
+        companion object {
+            fun of(value: String?) = entries.firstOrNull { it.value == value } ?: NORMAL
+        }
+    }
+
     // Models follow English instructions best, whatever the language of the answer. They must not depend on the
     // text, because the model reads them before it is there, and only once for more summaries
     fun instructions(kind: Int, language: String) = when (kind) {
@@ -11,15 +20,18 @@ internal object SummaryPrompt {
         else -> voiceInstructions(language)
     }
 
-    /** Comes after the text, because small models forget what they read before a long one. */
-    fun reminder(kind: Int, language: String, text: String) = when (kind) {
+    /**
+     * Comes after the text, because small models forget what they read before a long one. [attempt] is how many times
+     * another summary was asked for: the model writes the same one if it is asked the same.
+     */
+    fun reminder(kind: Int, language: String, text: String, length: Length, attempt: Int) = when (kind) {
         SummaryProtocol.KIND_CHAT ->
             "\n\n---\nSummarize the messages above in $language. Length: ${chatLength(text)} Write only the summary."
 
         SummaryProtocol.KIND_PARTS -> "\n\n---\nWrite one summary of all the notes above in $language. " +
             "Length: $PARTS_LENGTH Write only the summary."
 
-        else -> voiceReminder(language, text)
+        else -> voiceReminder(language, text, length, attempt)
     }
 
     private fun chatInstructions(language: String) =
@@ -117,14 +129,37 @@ internal object SummaryPrompt {
         else -> ""
     }
 
-    private fun voiceReminder(language: String, transcript: String) =
-        "\n\n---\nSummarize the transcript above in $language. Length: ${length(transcript)} " +
-            "Keep all the details and the names, say each thing once, and never write in the first person. Write " +
-            "only the summary."
+    private fun voiceReminder(language: String, transcript: String, length: Length, attempt: Int): String {
+        val details = if (length == Length.SHORT) {
+            "This time a short summary is wanted: keep only the main point and what the reader has to do or answer, " +
+                "with its dates, times and places, and leave out the other details."
+        } else {
+            "Keep all the details and the names, say each thing once"
+        }
+        val again = if (attempt == 0) "" else
+            "\n\nThis is new summary number ${attempt + 1}, because the reader did not find the one before good. Read " +
+                "the transcript again with care, check who does what, the names and the numbers, and write it in " +
+                "another way."
+        return "\n\n---\nSummarize the transcript above in $language. Length: ${length(transcript, length)} " +
+            (if (length == Length.SHORT) "$details Never" else "$details, and never") +
+            " write in the first person. Write only the summary." + again
+    }
 
     /** People say about 150 words in a minute. */
-    private fun length(transcript: String): String {
+    private fun length(transcript: String, length: Length): String {
         val words = words(transcript)
+        if (length == Length.SHORT) {
+            return if (words < 120) "one short sentence." else if (words < LONG_WORDS) "one or two sentences."
+            else "three lines at most. Start each line with \"- \"."
+        }
+        if (length == Length.DETAILED) {
+            return when {
+                words < 30 -> "one or two sentences."
+                words < 120 -> "three to five sentences."
+                words < LONG_WORDS -> "five to eight sentences, shorter than the transcript."
+                else -> "eight to twelve lines, one for each topic. Start each line with \"- \"."
+            }
+        }
         return when {
             words < 30 -> "one sentence."
             words < 120 -> "two or three sentences."

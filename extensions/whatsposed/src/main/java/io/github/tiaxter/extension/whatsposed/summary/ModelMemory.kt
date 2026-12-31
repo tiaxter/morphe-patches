@@ -36,6 +36,7 @@ internal class ModelMemory(preferences: SharedPreferences) {
         Unload.entries.firstOrNull { it.value == value } ?: Unload.AFTER_SUMMARY
     }
 
+    private val isAutomatic = LongMessages.minutes(preferences) != null
     private val savesBattery = preferences.getBoolean("summary_save_battery", true)
 
     /** Whether the battery is good enough to work before anything is asked for. */
@@ -48,7 +49,7 @@ internal class ModelMemory(preferences: SharedPreferences) {
         return battery.isCharging || level <= 0 || level >= MINIMUM_BATTERY
     }
 
-    val needsScreen get() = load != Load.ON_REQUEST || unload == Unload.AFTER_CLOSING
+    val needsScreen get() = load != Load.ON_REQUEST || unload == Unload.AFTER_CLOSING || isAutomatic
 
     private companion object {
         private const val MINIMUM_BATTERY = 20
