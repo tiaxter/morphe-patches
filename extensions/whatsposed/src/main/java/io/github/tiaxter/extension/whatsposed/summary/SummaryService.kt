@@ -144,9 +144,9 @@ class SummaryService : Service() {
         val answer = try {
             SummaryNative.summarize(
                 handle,
-                model.before(SummaryPrompt.instructions(language)).toByteArray(),
+                model.before(SummaryPrompt.instructions(language, text)).toByteArray(),
                 text.toByteArray(),
-                model.after().toByteArray(),
+                (SummaryPrompt.reminder(language, text) + model.after()).toByteArray(),
                 MAX_TOKENS, MAX_CONTEXT, listener
             )
         } catch (e: IllegalArgumentException) {
@@ -257,7 +257,7 @@ class SummaryService : Service() {
         private val CALLERS = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         private const val DEFAULT_THREADS = 4
-        private const val MAX_TOKENS = 256
+        private const val MAX_TOKENS = 384
 
         // About half an hour of speech
         private const val MAX_CONTEXT = 8192
