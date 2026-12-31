@@ -37,3 +37,5 @@ for variant in "summary_jni armv8.2-a+dotprod+fp16" "summary_i8mm_jni armv8.2-a+
     "$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip --strip-unneeded \
         -o "$output/lib$library.so" "$build/$library/lib$library.so"
 done
+
+"$root/native/fetch-litert.sh"

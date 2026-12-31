@@ -15,7 +15,14 @@ private const val RESOURCES = "whatsposed/summary"
 
 // llama.cpp is too slow on 32-bit processors, and their apps cannot use enough memory
 private const val ARCHITECTURE = "arm64-v8a"
-private val LIBRARIES = listOf("libsummary_jni.so", "libsummary_i8mm_jni.so")
+private val LIBRARIES = listOf(
+    "libsummary_jni.so", "libsummary_i8mm_jni.so",
+    // LiteRT-LM, for the models on the graphics processor
+    "liblitertlm_jni.so", "libLiteRt.so", "libLiteRtClGlAccelerator.so"
+)
+
+/** Of the phone, for the graphics processor. */
+private val SYSTEM_LIBRARIES = listOf("libOpenCL.so", "libvndksupport.so")
 
 private const val UNOBFUSCATOR = "Lcom/wmods/wppenhacer/xposed/core/devkit/Unobfuscator;"
 private const val MESSAGE = "Lcom/wmods/wppenhacer/xposed/core/components/FMessageWpp;"
@@ -46,7 +53,15 @@ private val voiceSummaryResourcePatch = resourcePatch {
         addTranscriptionPreferences(RESOURCES)
 
         resourceXml("AndroidManifest.xml").use { manifest ->
-            manifest.root.children("application").single().appendChild("service") {
+            val application = manifest.root.children("application").single()
+            val declared = application.children("uses-native-library").mapNotNull { it.attribute("android:name") }
+            for (name in SYSTEM_LIBRARIES - declared.toSet()) {
+                application.appendChild("uses-native-library") {
+                    setAttribute("android:name", name)
+                    setAttribute("android:required", "false")
+                }
+            }
+            application.appendChild("service") {
                 setAttribute("android:name", "$EXTENSION_PACKAGE.SummaryService")
                 // WhatsApp uses it. It answers to no other app
                 setAttribute("android:exported", "true")
@@ -61,7 +76,7 @@ private val voiceSummaryResourcePatch = resourcePatch {
 val voiceSummaryPatch = patch(
     name = "Voice message summary",
     description = "Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. " +
-        "The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 3.1 GB). " +
+        "The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 5 GB). " +
         "Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model.",
     default = true
 ) {
