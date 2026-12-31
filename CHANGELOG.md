@@ -1,3 +1,9 @@
+## [1.11.0-dev.3](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show or hide the transcript and the summary of voice messages ([#14](https://github.com/tiaxter/morphe-patches/issues/14)) ([cce0f02](https://github.com/tiaxter/morphe-patches/commit/cce0f028197ff335d7845d20ddcfe4a57e094e6a))
+
 ## [1.11.0-dev.2](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-31)
 
 ### 🐛 Bug Fixes
