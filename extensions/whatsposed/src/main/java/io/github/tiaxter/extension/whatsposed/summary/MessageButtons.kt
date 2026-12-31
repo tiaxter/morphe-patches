@@ -2,7 +2,6 @@ package io.github.tiaxter.extension.whatsposed.summary
 
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -15,6 +14,9 @@ import io.github.tiaxter.extension.whatsposed.live.Icon
 
 /** The two round buttons, one above the other, next to the bubble of a voice message. */
 internal class MessageButtons private constructor(private val row: ViewGroup, private val column: LinearLayout) {
+
+    /** The colour of the circles. */
+    private var background = 0
 
     fun show(canTranscribe: Boolean, canSummarize: Boolean) {
         column.visibility = View.VISIBLE
@@ -59,6 +61,46 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         column.layout(left, top, left + width, top + height)
     }
 
+    /** The buttons look like small bubbles of the same message. */
+    private fun paint(accent: Int) {
+        val isDark = row.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        val bubble = row.find(BUBBLE)?.boundsInRow() ?: return
+        // Sent messages have another colour, and are at the right
+        val kind = isDark to (bubble.left > row.width - bubble.right)
+        val color = colors[kind]
+        paint(accent, color ?: if (isDark) 0xFF1F2C34.toInt() else 0xFFFFFFFF.toInt())
+        if (color != null || (attempts[kind] ?: 0) >= MAX_ATTEMPTS) return
+
+        // The row cannot be drawn while it is laid out
+        attempts[kind] = (attempts[kind] ?: 0) + 1
+        row.post {
+            val picture = row.find(PICTURE)
+            if (picture != null && row.isAttachedToWindow && row.width > 0) {
+                BubbleColor.of(row, bubble, picture.boundsInRow())?.let {
+                    colors[kind] = it
+                    paint(accent, it)
+                }
+            }
+        }
+    }
+
+    private fun paint(accent: Int, color: Int) {
+        if (background == color) return
+        background = color
+        val iconColor = BubbleColor.readable(accent, color or (0xFF shl 24))
+        listOf(Icon.transcript(), Icon.sparkles()).forEachIndexed { index, icon ->
+            val button = column.getChildAt(index) as ImageView
+            val circle = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+            }
+            val ripple = ColorStateList.valueOf(iconColor and 0xFFFFFF or (0x55 shl 24))
+            button.background = RippleDrawable(ripple, circle, null)
+            button.setImageDrawable(Icon(row.dp(ICON_SIZE), iconColor, icon))
+        }
+    }
+
     private fun View.boundsInRow() = Rect(0, 0, width, height).also { row.offsetDescendantRectToMyCoords(this, it) }
 
     companion object {
@@ -68,10 +110,20 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         private const val BUBBLE = "main_layout"
         private const val PICTURE = "conversation_row_voice_note_profile_avatar"
 
+        private const val DATE = "date_wrapper"
+
         private const val SIZE = 26
         private const val ICON_SIZE = 15
         private const val GAP = 6
         private var isLayoutReported = false
+
+        // By dark theme and sent message
+        private val colors = HashMap<Pair<Boolean, Boolean>, Int>()
+        private val attempts = HashMap<Pair<Boolean, Boolean>, Int>()
+        private const val MAX_ATTEMPTS = 5
+
+        /** If [view] has more than a part of the message in it: the player, the time or the whole bubble. */
+        fun isMessage(view: ViewGroup) = listOf(PICTURE, DATE, BUBBLE).any { view.find(it) != null }
 
         fun find(row: ViewGroup): MessageButtons? =
             row.findViewWithTag<LinearLayout>(VoiceSummary.BUTTONS)?.let { MessageButtons(row, it) }
@@ -88,17 +140,8 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
                 return null
             }
 
-            val isDark = row.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
-            fun button(icon: Path, description: String, onClick: () -> Unit) = ImageView(row.context).apply {
-                val circle = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (isDark) 0xFF1F2C34.toInt() else 0xFFFFFFFF.toInt())
-                    setStroke(dp(1), accent)
-                }
-                background = RippleDrawable(ColorStateList.valueOf(accent and 0xFFFFFF or (0x55 shl 24)), circle, null)
+            fun button(description: String, onClick: () -> Unit) = ImageView(row.context).apply {
                 scaleType = ImageView.ScaleType.CENTER
-                setImageDrawable(Icon(dp(ICON_SIZE), accent, icon))
                 contentDescription = description
                 setOnClickListener { onClick() }
             }
@@ -107,9 +150,9 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
             val column = LinearLayout(row.context).apply {
                 tag = VoiceSummary.BUTTONS
                 orientation = LinearLayout.VERTICAL
-                addView(button(Icon.transcript(), transcribe, onTranscribe), LinearLayout.LayoutParams(size, size))
+                addView(button(transcribe, onTranscribe), LinearLayout.LayoutParams(size, size))
                 addView(
-                    button(Icon.sparkles(), summarize, onSummarize),
+                    button(summarize, onSummarize),
                     LinearLayout.LayoutParams(size, size).apply { topMargin = dp(GAP) }
                 )
             }
@@ -117,7 +160,10 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
             val buttons = MessageButtons(row, column)
             row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                 try {
-                    if (column.visibility == View.VISIBLE) buttons.place()
+                    if (column.visibility == View.VISIBLE) {
+                        buttons.place()
+                        buttons.paint(accent)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Cannot place the buttons", e)
                 }

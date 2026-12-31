@@ -63,6 +63,10 @@ internal class VoiceSummary private constructor(
     private val requests = HashMap<Long, Long>()
     private val transcriptions = HashMap<Long, Transcription>()
     private val rows = WeakHashMap<ViewGroup, VoiceMessages.Message>()
+
+    /** Who has a summary, but wants to see the transcript now. */
+    private val transcriptsShown = HashSet<Long>()
+    private val hidden = WeakHashMap<ViewGroup, HiddenView>()
     private val changed = LinkedHashSet<ViewGroup>()
     private var client: SummaryClient? = null
     private var isLayoutReported = false
@@ -94,6 +98,8 @@ internal class VoiceSummary private constructor(
 
     private fun update(row: ViewGroup) {
         val message = messages.of(row)?.takeIf { selectedModel() != null }
+        // Rows are used again for other messages
+        hidden.remove(row)?.show()
         if (message == null) {
             rows.remove(row)
             row.findViewWithTag<View>(PANEL)?.let { (it.parent as ViewGroup).removeView(it) }
@@ -102,8 +108,36 @@ internal class VoiceSummary private constructor(
         }
         rows[row] = message
         val buttons = MessageButtons.find(row) ?: addButtons(row)
-        buttons?.show(canTranscribe = message.transcript == null, canSummarize = states[message.id] !is State.Done)
+        // Without the buttons there is no way to see the transcript again
+        val isOnlySummary = buttons != null && hasSummary(message.id) && message.id !in transcriptsShown
+        buttons?.show(
+            canTranscribe = message.transcript == null || isOnlySummary,
+            canSummarize = states[message.id] !is State.Done || !isOnlySummary
+        )
         updatePanel(row, message, buttons)
+        if (isOnlySummary) {
+            message.transcript?.let { VoiceMessages.findTranscript(row, it) }
+                ?.let { hidden[row] = HiddenView(transcriptBlock(it, row)) }
+        }
+    }
+
+    /** If the summary of [id] is there or on its way, and not only its transcript. */
+    private fun hasSummary(id: Long) = when (states[id]) {
+        is State.Writing, is State.Done -> true
+        is State.Working -> transcriptions[id]?.isForSummary != false
+        else -> false
+    }
+
+    /** [transcript] with what WhatsApp shows around it, but not the rest of the message. */
+    private fun transcriptBlock(transcript: TextView, row: ViewGroup): View {
+        var block: View = transcript
+        while (true) {
+            val parent = block.parent as? ViewGroup ?: return block
+            if (parent === row || MessageButtons.isMessage(parent) || parent.findViewWithTag<View>(PANEL) != null) {
+                return block
+            }
+            block = parent
+        }
     }
 
     private fun addButtons(row: ViewGroup): MessageButtons? {
@@ -122,7 +156,9 @@ internal class VoiceSummary private constructor(
         val old = row.findViewWithTag<TextView>(PANEL)
         val transcript = message.transcript?.let { VoiceMessages.findTranscript(row, it) }
         val isIdle = (states[message.id] ?: State.Idle) is State.Idle
-        val isNeeded = !isIdle || (buttons == null && (message.transcript?.length ?: 0) >= MIN_LENGTH)
+        val isTranscriptWanted = states[message.id] is State.Done && message.id in transcriptsShown
+        val isNeeded = (!isIdle && !isTranscriptWanted) ||
+            (buttons == null && (message.transcript?.length ?: 0) >= MIN_LENGTH)
         val position = if (isNeeded) transcript?.let { position(it, row) } ?: buttons?.below() else null
         if (position == null) {
             if (isNeeded && transcript != null) reportLayout(transcript, row)
@@ -142,8 +178,12 @@ internal class VoiceSummary private constructor(
     }
 
     /** Where to add the panel: right after [transcript], or the closest view with it that is in a column. */
-    private fun position(transcript: TextView, row: ViewGroup): Pair<LinearLayout, Int>? {
-        var view: View = transcript
+    private fun position(transcript: TextView, row: ViewGroup) =
+        // Outside what is hidden with the transcript, if possible
+        positionAfter(transcriptBlock(transcript, row), row) ?: positionAfter(transcript, row)
+
+    private fun positionAfter(start: View, row: ViewGroup): Pair<LinearLayout, Int>? {
+        var view = start
         while (view !== row) {
             val parent = view.parent as? ViewGroup ?: return null
             if (parent !== row && parent is LinearLayout && parent.orientation == LinearLayout.VERTICAL) {
@@ -218,8 +258,7 @@ internal class VoiceSummary private constructor(
 
     private fun set(id: Long, state: State) {
         val old = states.put(id, state)
-        val shown = rows.entries.filter { (row, message) -> message.id == id && row.isAttachedToWindow }
-        for ((row, message) in shown.map { it.key to it.value }) {
+        for ((row, message) in shown(id)) {
             val panel = row.findViewWithTag<TextView>(PANEL)
             // The words arrive quickly, and only the text changes
             if (panel != null && old is State.Writing && state is State.Writing) render(panel, message)
@@ -227,19 +266,33 @@ internal class VoiceSummary private constructor(
         }
     }
 
+    private fun refresh(id: Long) = shown(id).forEach { (row, _) -> guard { update(row) } }
+
+    private fun shown(id: Long) = rows.entries
+        .filter { (row, message) -> message.id == id && row.isAttachedToWindow }
+        .map { it.key to it.value }
+
     private fun onTranscribe(context: Context, message: VoiceMessages.Message) {
-        if (message.transcript == null && message.id !in transcriptions) {
-            transcribe(context, message, isForSummary = false)
+        if (message.transcript == null) {
+            if (message.id !in transcriptions) transcribe(context, message, isForSummary = false)
+        } else if (hasSummary(message.id)) {
+            transcriptsShown += message.id
+            refresh(message.id)
         }
     }
 
     private fun onSummarize(context: Context, message: VoiceMessages.Message) {
         val transcription = transcriptions[message.id]
+        if (transcriptsShown.remove(message.id) && hasSummary(message.id)) {
+            refresh(message.id)
+            return
+        }
         when {
             // Only the transcript was asked for until now
             transcription != null && !transcription.isForSummary -> {
                 transcriptions[message.id] = Transcription(message, context, isForSummary = true)
                     .also { it.file = transcription.file }
+                refresh(message.id)
             }
 
             states[message.id] is State.Done -> return
