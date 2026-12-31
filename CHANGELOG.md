@@ -1,3 +1,9 @@
+## [1.11.0-dev.18](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.17...v1.11.0-dev.18) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Choose when the summary model is loaded, summarize long messages by itself and ask again ([#29](https://github.com/tiaxter/morphe-patches/issues/29)) ([de69c95](https://github.com/tiaxter/morphe-patches/commit/de69c9536e8e75ae062ecf5bf9c8b491a85cbea4))
+
 ## [1.11.0-dev.17](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.16...v1.11.0-dev.17) (2026-12-31)
 
 ### 🐛 Bug Fixes
