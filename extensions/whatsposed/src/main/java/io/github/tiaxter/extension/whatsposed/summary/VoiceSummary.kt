@@ -59,6 +59,7 @@ internal class VoiceSummary private constructor(
     // Everything below is used on the main thread
     private val states = LruCache<Long, State>(MAX_SUMMARIES)
     private val requests = HashMap<Long, Long>()
+    private val writers = HashMap<Long, Typewriter>()
     private val transcriptions = HashMap<Long, Transcription>()
     private val rows = WeakHashMap<ViewGroup, VoiceMessages.Message>()
 
@@ -280,7 +281,7 @@ internal class VoiceSummary private constructor(
         when (val state = states[message.id] ?: State.Idle) {
             is State.Idle -> panel.show(context.text("summary_button"), null, accent, isError = false)
             is State.Working -> panel.show(state.label, null, accent, isError = false)
-            is State.Writing -> panel.show(title, "${state.text}…", accent, isError = false)
+            is State.Writing -> panel.show(context.text("summary_writing"), state.text, accent, isError = false)
             is State.Done -> panel.show(
                 title, state.text, accent, isError = false,
                 note = state.details.takeIf { preferences.getBoolean(PREF_DETAILS, false) }
@@ -340,6 +341,7 @@ internal class VoiceSummary private constructor(
             states[message.id] is State.Working || states[message.id] is State.Writing -> {
                 transcriptions.remove(message.id)
                 requests.remove(message.id)?.let { client?.cancel(it) }
+                writers.remove(message.id)?.stop()
                 choices.remove(message.id)
                 set(message.id, State.Idle)
             }
@@ -425,6 +427,7 @@ internal class VoiceSummary private constructor(
         context: Context, message: VoiceMessages.Message, model: SummaryModel, what: Int, data: Bundle
     ) {
         val text = data.getString(SummaryProtocol.TEXT).orEmpty()
+        if (what != SummaryProtocol.WRITING) writers.remove(message.id)?.stop()
         when (what) {
             SummaryProtocol.NEEDS_DOWNLOAD -> {
                 set(message.id, State.Idle)
@@ -442,7 +445,9 @@ internal class VoiceSummary private constructor(
             }
 
             SummaryProtocol.PREPARING -> set(message.id, State.Working(context.text("summary_preparing")))
-            SummaryProtocol.WRITING -> set(message.id, State.Writing(text))
+            SummaryProtocol.WRITING ->
+                writers.getOrPut(message.id) { Typewriter { set(message.id, State.Writing(it)) } }.write(text)
+
             SummaryProtocol.DONE -> {
                 choices[message.id] = Shown.SUMMARY
                 val details = details(context, model, data)
@@ -541,6 +546,7 @@ internal class VoiceSummary private constructor(
             try {
                 if (!preferences.getBoolean("audio_transcription", false)) return
                 if (SummaryModel.find(preferences.getString(PREF_MODEL, null)) == null) return
+                SummaryClient.configure(preferences)
                 val bridge = WhatsPosedBridge(feature)
                 VoiceSummary(bridge, VoiceMessages(bridge, feature, loader), preferences, knownStringId).observe()
             } catch (e: Throwable) {

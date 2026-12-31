@@ -11,6 +11,8 @@
     <string name="summary_model_qwen">Qwen3.5 2B: balanced (1.3 GB)</string>
     <string name="summary_model_lfm">LFM3 1.7B: experimental (1.1 GB)</string>
     <string name="summary_model_qwen_small">Qwen3.5 0.8B: light, less accurate (0.5 GB)</string>
+    <string name="summary_drafter">Accelerated GPU (experimental)</string>
+    <string name="summary_drafter_sum">A small model that comes with Gemma drafts the words, and Gemma checks them. On some phones it writes faster, on others slower. Only for the models on the GPU. Restart WhatsApp after changing it.</string>
     <string name="summary_details">Summary details</string>
     <string name="summary_details_sum">Shows below each summary the model, whether it ran on the GPU, and how long it took. Restart WhatsApp after changing it.</string>
     <string name="summary_details_drafter">Accelerated GPU</string>
@@ -19,6 +21,7 @@
     <string name="summary_button">Summarize</string>
     <string name="summary_title">Summary</string>
     <string name="summary_preparing">Preparing the model…</string>
+    <string name="summary_writing">Summarizing…</string>
     <string name="summary_downloading">Downloading %1$s: %2$d%%</string>
     <string name="summary_waiting_wifi">The download is waiting for Wi-Fi</string>
     <string name="summary_download">Download</string>

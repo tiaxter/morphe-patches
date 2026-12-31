@@ -42,7 +42,7 @@ class SummaryService : Service() {
     // Changed on the worker, and also read on the main thread to cancel
     private val lock = Any()
     private var engine: SummaryEngine? = null
-    private var loaded: SummaryModel? = null
+    private var loaded: Pair<SummaryModel, Boolean>? = null
     private var running: Request? = null
 
     private var unloading: Future<*>? = null
@@ -129,7 +129,7 @@ class SummaryService : Service() {
         }
 
         send(request, SummaryProtocol.PREPARING)
-        val engine = load(model)
+        val engine = load(model, request)
         request.loadingMs = SystemClock.elapsedRealtime() - request.start
         use(request, engine) { write(request, model, engine) }
     }
@@ -137,7 +137,7 @@ class SummaryService : Service() {
     private fun preload(request: Request) {
         val model = SummaryModel.find(request.data.getString(SummaryProtocol.MODEL)) ?: return
         if (!SummaryNative.isSupported || !files.isInstalled(model)) return
-        val engine = load(model)
+        val engine = load(model, request)
         use(request, engine) { engine.prepare(instructions(request, model)) }
     }
 
@@ -238,14 +238,15 @@ class SummaryService : Service() {
         return true
     }
 
-    private fun load(model: SummaryModel): SummaryEngine {
-        engine?.let { if (loaded === model) return it }
+    private fun load(model: SummaryModel, request: Request): SummaryEngine {
+        val mayDraft = request.data.getBoolean(SummaryProtocol.MAY_DRAFT)
+        engine?.let { if (loaded == model to mayDraft) return it }
         unload()
         val file = files.file(model)
-        val new = if (model.usesGpu) LiteRtEngine(this, file, bigCores()) else LlamaEngine(file, bigCores())
+        val new = if (model.usesGpu) LiteRtEngine(this, file, bigCores(), mayDraft) else LlamaEngine(file, bigCores())
         synchronized(lock) {
             engine = new
-            loaded = model
+            loaded = model to mayDraft
         }
         return new
     }

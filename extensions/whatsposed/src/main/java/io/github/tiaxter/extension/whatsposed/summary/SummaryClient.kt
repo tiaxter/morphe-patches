@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -75,6 +76,7 @@ internal class SummaryClient private constructor(private val context: Context, p
         message.data = Bundle().apply {
             putLong(SummaryProtocol.REQUEST, id)
             putString(SummaryProtocol.MODEL, model.id)
+            putBoolean(SummaryProtocol.MAY_DRAFT, mayDraft)
             putString(SummaryProtocol.TEXT, text)
             putInt(SummaryProtocol.KIND, kind)
             putString(SummaryProtocol.LANGUAGE, language)
@@ -90,6 +92,7 @@ internal class SummaryClient private constructor(private val context: Context, p
         val message = Message.obtain(null, SummaryProtocol.PRELOAD)
         message.data = Bundle().apply {
             putString(SummaryProtocol.MODEL, model.id)
+            putBoolean(SummaryProtocol.MAY_DRAFT, mayDraft)
             putString(SummaryProtocol.LANGUAGE, language)
         }
         send(message)
@@ -173,6 +176,13 @@ internal class SummaryClient private constructor(private val context: Context, p
         fun get(context: Context, knownStringId: Int): SummaryClient = instance ?: context.applicationContext.let {
             SummaryClient(it, it.resources.getResourcePackageName(knownStringId))
         }.also { instance = it }
+
+        private var mayDraft = false
+
+        /** Reads the settings that are the same for all the summaries. */
+        fun configure(preferences: SharedPreferences) {
+            mayDraft = preferences.getBoolean("summary_drafter", false)
+        }
 
         private const val TAG = "VoiceSummary"
         private const val FORCE_START = "com.wmods.wppenhacer.activities.ForceStartActivity"

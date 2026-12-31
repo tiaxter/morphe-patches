@@ -17,8 +17,9 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
 
 /** LiteRT-LM by Google, on the graphics processor, or on the main one if the first does not work on this phone. */
-internal class LiteRtEngine(private val context: Context, private val file: File, private val threads: Int) :
-    SummaryEngine {
+internal class LiteRtEngine(
+    private val context: Context, private val file: File, private val threads: Int, private val mayDraft: Boolean
+) : SummaryEngine {
 
     private val gpu = GpuState(context)
 
@@ -29,7 +30,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
 
     override var isOnGpu = gpu.isUsable
         private set
-    override val hasDrafter get() = isOnGpu && gpu.isDrafterUsable
+    override val hasDrafter get() = mayDraft && isOnGpu && gpu.isDrafterUsable
     private var engine = open()
 
     /** Has read [readInstructions]. The summaries use copies of it. */
@@ -39,7 +40,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
     private fun open(): Engine {
         while (isOnGpu) {
             try {
-                return gpu.use { start(Backend.GPU()) }
+                return gpu.use(hasDrafter) { start(Backend.GPU()) }
             } catch (e: Exception) {
                 giveUpGpu(e)
             }
@@ -55,7 +56,8 @@ internal class LiteRtEngine(private val context: Context, private val file: File
                 maxNumTokens = SummaryEngine.MAX_CONTEXT,
                 // What is compiled for the graphics processor is kept there, so the next time it starts sooner
                 cacheDir = context.cacheDir.path,
-                // The summary is as good as without it. It is used only while it is measured to be faster
+                // The summary is as good as without it. It is not faster on every phone, so this mode measures it, and
+                // stops using it if it is slower
                 speculativeDecodingConfig =
                     if (hasDrafter) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null
             )
@@ -66,7 +68,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
 
     private fun giveUpGpu(cause: Exception) {
         Log.w(TAG, "The model does not work on the GPU" + if (hasDrafter) " with the drafter" else "", cause)
-        gpu.giveUp()
+        gpu.giveUp(hasDrafter)
         isOnGpu = gpu.isUsable
     }
 
@@ -74,7 +76,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
     private fun <T> onGpuOrCpu(action: () -> T): T {
         while (isOnGpu) {
             try {
-                return gpu.use(action)
+                return gpu.use(hasDrafter, action)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
