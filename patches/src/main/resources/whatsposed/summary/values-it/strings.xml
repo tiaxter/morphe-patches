@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_model">Modello per il riassunto</string>
+    <string name="summary_model_sum">Riassume i vocali lunghi sul dispositivo, sotto la trascrizione. Il modello viene scaricato tramite Wi-Fi la prima volta. Riavvia WhatsApp dopo averlo cambiato.\n\nScelto: %s</string>
+    <string name="summary_model_none">Disattivato</string>
+    <string name="summary_model_gemma">Gemma 4 E2B: qualità migliore (3,1 GB, per telefoni con 8 GB di RAM)</string>
+    <string name="summary_model_qwen">Qwen3.5 2B: bilanciato (1,3 GB)</string>
+    <string name="summary_model_lfm">LFM3 1.7B: sperimentale (1,1 GB)</string>
+    <string name="summary_model_qwen_small">Qwen3.5 0.8B: leggero, meno preciso (0,5 GB)</string>
+    <string name="summary_button">Riassumi</string>
+    <string name="summary_title">Riassunto</string>
+    <string name="summary_preparing">Preparo il modello…</string>
+    <string name="summary_downloading">Scarico %1$s: %2$d%%</string>
+    <string name="summary_waiting_wifi">Il download è in attesa del Wi-Fi</string>
+    <string name="summary_download">Scarica</string>
+    <string name="summary_download_title">Scarica %1$s</string>
+    <string name="summary_download_question">Per i riassunti serve %1$s, che pesa %2$s GB. Si scarica una volta sola, tramite Wi-Fi, e poi funziona offline. Un modello scaricato in precedenza viene eliminato.</string>
+    <string name="summary_low_memory">Questo telefono ha meno dei %1$d GB di RAM consigliati per questo modello: potrebbe essere lento o non funzionare.</string>
+    <string name="summary_failed">Riassunto non riuscito. Tocca per riprovare</string>
+    <string name="summary_unsupported">Il processore di questo telefono non è supportato</string>
+    <string name="summary_too_long">Il messaggio è troppo lungo da riassumere</string>
+    <string name="summary_no_space">Non c\'è abbastanza spazio libero per il modello</string>
+    <string name="summary_download_failed">Download non riuscito. Tocca per riprovare</string>
+    <string name="summary_no_memory">Il modello è stato chiuso, forse per poca memoria. Tocca per riprovare</string>
+    <string name="summary_no_service">WhatsPosed non risponde. Aprilo una volta e riprova</string>
+</resources>

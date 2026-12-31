@@ -171,3 +171,28 @@ stable release.
 ## 📜 License
 
 [GNU General Public License v3.0](LICENSE), see also [NOTICE](NOTICE). tinyasr is GPL-3.0-or-later.
+
+## WhatsPosed: voice message summary
+
+Adds a "Summarize" button below the transcript of long voice messages (400 characters or more, about half a minute). The
+summary is written on the device by the model chosen in the WhatsPosed settings, below the transcription provider. It
+works with every transcription provider and needs the "tinyasr transcription" patch.
+
+- No model is chosen at first, so the button is not shown. After choosing one, restart WhatsApp.
+- The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
+  the new one is ready, or when the settings are opened with summaries turned off.
+- Tap the button while it works to stop it. Hold a finished summary to copy it. Summaries are not saved.
+- Only for arm64 processors with dot product instructions (most phones since 2019).
+
+| Part | Role |
+| --- | --- |
+| `SummaryModel` | The list of models: files, hashes and chat formats |
+| `SummaryPrompt` | What the model is asked |
+| `VoiceSummary`, `VoiceMessages` | The button, in WhatsApp |
+| `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
+| `ModelFiles` | Downloads and checks the models |
+| `native/summary` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its JNI bridge |
+
+The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
+To add a model, add it to `SummaryModel.kt` and to `summary/values/arrays.xml`. To update llama.cpp, change the commit
+in `native/build-summary.sh`.

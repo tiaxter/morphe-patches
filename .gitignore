@@ -132,3 +132,6 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Built by native/build-summary.sh
+/patches/src/main/resources/whatsposed/summary/lib/
