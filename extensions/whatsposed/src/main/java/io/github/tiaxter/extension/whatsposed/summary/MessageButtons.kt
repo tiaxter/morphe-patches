@@ -63,13 +63,10 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
 
     /** The buttons look like small bubbles of the same message. */
     private fun paint(accent: Int) {
-        val isDark = row.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
         val bubble = row.find(BUBBLE)?.boundsInRow() ?: return
-        // Sent messages have another colour, and are at the right
-        val kind = isDark to (bubble.left > row.width - bubble.right)
+        val kind = kind(bubble)
         val color = colors[kind]
-        paint(accent, color ?: if (isDark) 0xFF1F2C34.toInt() else 0xFFFFFFFF.toInt())
+        paint(accent, color ?: if (kind.first) 0xFF1F2C34.toInt() else 0xFFFFFFFF.toInt())
         if (color != null || (attempts[kind] ?: 0) >= MAX_ATTEMPTS) return
 
         // The row cannot be drawn while it is laid out
@@ -77,12 +74,28 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         row.post {
             val picture = row.find(PICTURE)
             if (picture != null && row.isAttachedToWindow && row.width > 0) {
-                BubbleColor.of(row, bubble, picture.boundsInRow())?.let {
+                val bounds = picture.boundsInRow()
+                // Only next to the picture, because the summary has a colour of its own
+                val area = Rect(bubble.left, bounds.top, bubble.right, bounds.bottom)
+                BubbleColor.of(row, area, bounds)?.let {
                     colors[kind] = it
                     paint(accent, it)
                 }
             }
         }
+    }
+
+    private fun kind(bubble: Rect): Pair<Boolean, Boolean> {
+        val isDark = row.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        // Sent messages have another colour, and are at the right
+        return isDark to (bubble.left > row.width - bubble.right)
+    }
+
+    /** [accent], unless it cannot be read on the bubble. */
+    fun readable(accent: Int): Int {
+        val color = row.find(BUBBLE)?.let { colors[kind(it.boundsInRow())] } ?: return accent
+        return BubbleColor.readable(accent, color or (0xFF shl 24))
     }
 
     private fun paint(accent: Int, color: Int) {

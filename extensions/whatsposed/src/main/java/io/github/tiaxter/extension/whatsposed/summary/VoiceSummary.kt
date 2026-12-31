@@ -9,14 +9,12 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.util.LruCache
-import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -153,7 +151,7 @@ internal class VoiceSummary private constructor(
     /** The panel has the summary and what is going on. Without [buttons] it is also the button. */
     private fun updatePanel(row: ViewGroup, message: VoiceMessages.Message, buttons: MessageButtons?) {
         // Rows are used again for other messages
-        val old = row.findViewWithTag<TextView>(PANEL)
+        val old = row.findViewWithTag<SummaryPanel>(PANEL)
         val transcript = message.transcript?.let { VoiceMessages.findTranscript(row, it) }
         val isIdle = (states[message.id] ?: State.Idle) is State.Idle
         val isTranscriptWanted = states[message.id] is State.Done && message.id in transcriptsShown
@@ -174,7 +172,7 @@ internal class VoiceSummary private constructor(
             val place = (transcript?.let { position(it, row) } ?: buttons?.below() ?: position).second
             createPanel(row, transcript).also { parent.addView(it, place) }
         }
-        render(panel, message)
+        render(panel, row, message)
     }
 
     /** Where to add the panel: right after [transcript], or the closest view with it that is in a column. */
@@ -206,33 +204,22 @@ internal class VoiceSummary private constructor(
         Log.w(TAG, "No place for the summary: $path")
     }
 
-    private fun createPanel(row: ViewGroup, transcript: TextView?) = TextView(row.context).apply {
-        tag = PANEL
-        val activity = activityOf(context)
-        val textColor = transcript?.currentTextColor ?: defaultTextColor(context)
-        val accent = if (activity != null) ThemeColor.of(activity, bridge, preferences) else textColor
-        setTextColor(textColor)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        setPadding(dp(12), dp(7), dp(12), dp(7))
-        background = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
-            setColor(accent and 0xFFFFFF or (0x1F shl 24))
-            setStroke(dp(1), accent)
-        }
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(dp(6), dp(4), dp(6), dp(6)) }
-        setOnClickListener {
-            guard {
-                // While it only transcribes, a tap here does not ask for a summary
-                messages.of(row)?.takeIf { transcriptions[it.id]?.isForSummary != false }
-                    ?.let { onSummarize(context, it) }
+    private fun createPanel(row: ViewGroup, transcript: TextView?): SummaryPanel {
+        val context = row.context
+        return SummaryPanel(context, transcript?.currentTextColor ?: defaultTextColor(context)).apply {
+            tag = PANEL
+            setOnClickListener {
+                guard {
+                    // While it only transcribes, a tap here does not ask for a summary
+                    messages.of(row)?.takeIf { transcriptions[it.id]?.isForSummary != false }
+                        ?.let { onSummarize(context, it) }
+                }
             }
-        }
-        setOnLongClickListener {
-            val summary = rows[row]?.let { message -> states[message.id] } as? State.Done
-            if (summary != null) copy(context, summary.text)
-            summary != null
+            setOnLongClickListener {
+                val summary = rows[row]?.let { message -> states[message.id] } as? State.Done
+                if (summary != null) copy(context, summary.text)
+                summary != null
+            }
         }
     }
 
@@ -242,26 +229,27 @@ internal class VoiceSummary private constructor(
     private fun isDark(context: Context) =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    private fun render(button: TextView, message: VoiceMessages.Message) {
-        val context = button.context
+    private fun render(panel: SummaryPanel, row: ViewGroup, message: VoiceMessages.Message) {
+        val context = panel.context
+        val activity = activityOf(context)
+        val theme = if (activity != null) ThemeColor.of(activity, bridge, preferences) else defaultTextColor(context)
+        val accent = MessageButtons.find(row)?.readable(theme) ?: theme
         val title = context.text("summary_title")
-        val text = when (val state = states[message.id] ?: State.Idle) {
-            is State.Idle -> "✨ " + context.text("summary_button")
-            is State.Working -> "✨ ${state.label}"
-            is State.Writing -> "✨ $title\n${state.text}…"
-            is State.Done -> "✨ $title\n${state.text}"
-            is State.Failed -> "⚠️ ${state.label}"
+        when (val state = states[message.id] ?: State.Idle) {
+            is State.Idle -> panel.show(context.text("summary_button"), null, accent, isError = false)
+            is State.Working -> panel.show(state.label, null, accent, isError = false)
+            is State.Writing -> panel.show(title, "${state.text}…", accent, isError = false)
+            is State.Done -> panel.show(title, state.text, accent, isError = false)
+            is State.Failed -> panel.show(state.label, null, accent, isError = true)
         }
-        // Without this, every update would lay out the whole chat again
-        if (button.text.toString() != text) button.text = text
     }
 
     private fun set(id: Long, state: State) {
         val old = states.put(id, state)
         for ((row, message) in shown(id)) {
-            val panel = row.findViewWithTag<TextView>(PANEL)
+            val panel = row.findViewWithTag<SummaryPanel>(PANEL)
             // The words arrive quickly, and only the text changes
-            if (panel != null && old is State.Writing && state is State.Writing) render(panel, message)
+            if (panel != null && old is State.Writing && state is State.Writing) render(panel, row, message)
             else guard { update(row) }
         }
     }
