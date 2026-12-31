@@ -196,8 +196,13 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 | `SummaryPrompt` | What the model is asked |
 | `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
+| `SummaryEngine`, `LlamaEngine`, `LiteRtEngine` | How a model runs: with llama.cpp on the processor, or with LiteRT-LM on the GPU |
+| `GpuState` | Remembers if the GPU does not work on this phone, to use the processor instead |
 | `ModelFiles` | Downloads and checks the models |
 | `native/summary` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its JNI bridge |
+
+[LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) by Google (Apache 2.0) runs the models for the GPU.
+`native/fetch-litert.sh` downloads its libraries.
 
 The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
 To add a model, add it to `SummaryModel.kt` and to `summary/values/arrays.xml`. To update llama.cpp, change the commit

@@ -40,7 +40,7 @@ jobs:
         id: native
         with:
           path: patches/src/main/resources/whatsposed/summary/lib
-          key: summary-${{ hashFiles('native/build-summary.sh', 'native/summary/**') }}
+          key: summary-${{ hashFiles('native/build-summary.sh', 'native/fetch-litert.sh', 'native/summary/**') }}
 
       - name: Build native libraries
         if: steps.native.outputs.cache-hit != 'true'
