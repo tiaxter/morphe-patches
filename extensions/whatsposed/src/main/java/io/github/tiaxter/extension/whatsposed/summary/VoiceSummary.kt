@@ -66,7 +66,7 @@ internal class VoiceSummary private constructor(
     private enum class Shown { TRANSCRIPT, SUMMARY, NOTHING }
 
     private val choices = HashMap<Long, Shown>()
-    private val hidden = WeakHashMap<ViewGroup, HiddenView>()
+    private val hidden = WeakHashMap<ViewGroup, List<HiddenView>>()
     private val changed = LinkedHashSet<ViewGroup>()
     private var client: SummaryClient? = null
     private var isLayoutReported = false
@@ -99,7 +99,7 @@ internal class VoiceSummary private constructor(
     private fun update(row: ViewGroup) {
         val message = messages.of(row)?.takeIf { selectedModel() != null }
         // Rows are used again for other messages
-        hidden.remove(row)?.show()
+        hidden.remove(row)?.forEach { it.show() }
         if (message == null) {
             rows.remove(row)
             row.findViewWithTag<View>(PANEL)?.let { (it.parent as ViewGroup).removeView(it) }
@@ -113,8 +113,14 @@ internal class VoiceSummary private constructor(
         buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
         updatePanel(row, message, buttons)
         if (!isTranscriptShown) {
-            message.transcript?.let { VoiceMessages.findTranscript(row, it) }
-                ?.let { hidden[row] = HiddenView(transcriptBlock(it, row)) }
+            message.transcript?.let { VoiceMessages.findTranscript(row, it) }?.let { transcript ->
+                val feedback = VoiceMessages.findFeedback(row, transcript)
+                hidden[row] = listOfNotNull(
+                    HiddenView(transcriptBlock(transcript, row)),
+                    // The time of the message can be next to it
+                    feedback?.let { HiddenView(it, keepsSpace = true) }
+                )
+            }
         }
     }
 
