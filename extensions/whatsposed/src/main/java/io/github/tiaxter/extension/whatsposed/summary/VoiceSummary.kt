@@ -302,6 +302,7 @@ internal class VoiceSummary private constructor(
                 transcriptions[message.id] = Transcription(message, context, isForSummary = true)
                     .also { it.file = transcription.file }
                 refresh(message.id)
+                preload(context)
             }
 
             states[message.id] is State.Done ->
@@ -325,6 +326,7 @@ internal class VoiceSummary private constructor(
         val transcription = Transcription(message, context, isForSummary)
         transcriptions[message.id] = transcription
         set(message.id, State.Working(context.text("summary_transcribing")))
+        if (isForSummary) preload(context)
         thread(name = TAG, isDaemon = true) {
             val error = try {
                 val file = messages.file(message)
@@ -373,17 +375,24 @@ internal class VoiceSummary private constructor(
         val model = selectedModel() ?: return
         val transcript = message.transcript ?: return
         val application = context.applicationContext
-        val client = client ?: SummaryClient(
-            application, application.resources.getResourcePackageName(knownStringId)
-        ).also { client = it }
-        val language = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
         val title = if (mayDownload) application.text("summary_download_title", model.name) else null
 
         set(message.id, State.Working(application.text("summary_preparing")))
-        requests[message.id] = client.summarize(model, transcript, language, title) { what, data ->
+        requests[message.id] = client(context).summarize(model, transcript, language(), title) { what, data ->
             guard { onAnswer(context, message, model, what, data) }
         }
     }
+
+    /** The model gets ready while the message is transcribed. */
+    private fun preload(context: Context) = guard {
+        selectedModel()?.let { client(context).preload(it, language()) }
+    }
+
+    private fun client(context: Context) = client ?: context.applicationContext.let {
+        SummaryClient(it, it.resources.getResourcePackageName(knownStringId))
+    }.also { client = it }
+
+    private fun language() = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
 
     private fun onAnswer(
         context: Context, message: VoiceMessages.Message, model: SummaryModel, what: Int, data: Bundle

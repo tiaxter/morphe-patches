@@ -3,14 +3,15 @@ package io.github.tiaxter.extension.whatsposed.summary
 /** What the model is asked, and how its answer is cleaned. */
 internal object SummaryPrompt {
 
-    // Models follow English instructions best, whatever the language of the answer
-    fun instructions(language: String, transcript: String) =
+    // Models follow English instructions best, whatever the language of the answer. They must not depend on the
+    // transcript, because the model reads them before it is there
+    fun instructions(language: String) =
         "You summarize voice messages for the person who received them, so that they know what the message says and " +
             "what they have to do without listening to it. The user gives you the transcript, made by a speech " +
             "recognizer: it can have wrong words and no punctuation, so go by the meaning of the whole message.\n\n" +
             "Rules:\n" +
             "- Write in $language, in plain everyday words.\n" +
-            "- Length: ${length(transcript)} Losing a detail is worse than writing one more sentence.\n" +
+            "- Keep to the length asked after the transcript, but losing a detail is worse than writing one more sentence.\n" +
             "- Start with the main point: what the speaker asks, proposes or tells. Then everything else they say " +
             "about it: facts, reasons, comparisons, opinions, doubts and what they do not know.\n" +
             "- Keep every request, question, date, time, place, name and amount. If the speaker changes their mind, " +
