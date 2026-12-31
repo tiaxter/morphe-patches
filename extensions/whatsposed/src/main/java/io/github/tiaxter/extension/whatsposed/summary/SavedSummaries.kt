@@ -22,6 +22,10 @@ internal class SavedSummaries(context: Context, onLoaded: () -> Unit) {
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "SavedSummaries").apply { isDaemon = true } }
     private val summaries = HashMap<Long, Saved>()
 
+    /** Until then, [find] can miss some. */
+    var isLoaded = false
+        private set
+
     // Only on the worker. Null if it cannot be used
     private var database: SQLiteDatabase? = null
 
@@ -31,11 +35,12 @@ internal class SavedSummaries(context: Context, onLoaded: () -> Unit) {
                 open().also { database = it }.let(::load)
             } catch (e: Exception) {
                 Log.w(TAG, "The saved summaries are not available", e)
-                return@execute
+                emptyMap()
             }
             Handler(Looper.getMainLooper()).post {
                 // Those written in the meantime are newer
                 loaded.forEach { (id, saved) -> summaries.putIfAbsent(id, saved) }
+                isLoaded = true
                 onLoaded()
             }
         }

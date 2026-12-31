@@ -15,8 +15,6 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.File
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
 
 /**
  * Writes the summaries in a process of its own of the WhatsPosed app, added to its manifest by the patch: a model takes
@@ -36,7 +34,7 @@ class SummaryService : Service() {
     private class Failure(val string: String, detail: String? = null) : Exception(detail ?: string)
 
     /** The only thread that uses the model and the files. */
-    private val worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "VoiceSummary") }
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "VoiceSummary") }
     private val files by lazy { ModelFiles(this) }
 
     // Changed on the worker, and also read on the main thread to cancel
@@ -44,8 +42,6 @@ class SummaryService : Service() {
     private var engine: SummaryEngine? = null
     private var loaded: Pair<SummaryModel, Boolean>? = null
     private var running: Request? = null
-
-    private var unloading: Future<*>? = null
 
     // Used on the main thread
     private val requests = mutableListOf<Request>()
@@ -96,7 +92,6 @@ class SummaryService : Service() {
     }
 
     private fun run(request: Request) {
-        unloading?.cancel(false)
         try {
             when {
                 request.isCancelled -> {}
@@ -113,9 +108,6 @@ class SummaryService : Service() {
             fail(request, "summary_failed", e.toString())
         } finally {
             Handler(Looper.getMainLooper()).post { requests -= request }
-            if (!worker.isShutdown) {
-                unloading = worker.schedule(::unload, UNLOAD_DELAY_SECONDS, TimeUnit.SECONDS)
-            }
         }
     }
 
@@ -137,6 +129,7 @@ class SummaryService : Service() {
     private fun preload(request: Request) {
         val model = SummaryModel.find(request.data.getString(SummaryProtocol.MODEL)) ?: return
         if (!SummaryNative.isSupported || !files.isInstalled(model)) return
+        if (engine == null && memory().lowMemory) return
         val engine = load(model, request)
         use(request, engine) { engine.prepare(instructions(request, model)) }
     }
@@ -268,11 +261,12 @@ class SummaryService : Service() {
     }
 
     private fun memoryGb(): Int {
-        val info = ActivityManager.MemoryInfo()
-        getSystemService(ActivityManager::class.java).getMemoryInfo(info)
         // What the system reports is less than what the phone is sold with
-        return Math.ceil(info.totalMem / (1024.0 * 1024 * 1024)).toInt()
+        return Math.ceil(memory().totalMem / (1024.0 * 1024 * 1024)).toInt()
     }
+
+    private fun memory() = ActivityManager.MemoryInfo()
+        .also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
 
     private fun sendPercent(request: Request, percent: Int) =
         send(request, SummaryProtocol.DOWNLOADING) { putInt(SummaryProtocol.PERCENT, percent) }
@@ -305,6 +299,5 @@ class SummaryService : Service() {
         private const val DEFAULT_THREADS = 4
         private const val UPDATE_MS = 150L
         private const val POLLING_MS = 1000L
-        private const val UNLOAD_DELAY_SECONDS = 60L
     }
 }

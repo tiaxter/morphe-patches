@@ -71,9 +71,25 @@ internal class VoiceSummary private constructor(
     private val changed = LinkedHashSet<ViewGroup>()
     private var client: SummaryClient? = null
     private var saved: SavedSummaries? = null
+    private var application: Context? = null
     private var isLayoutReported = false
 
+    /** Messages that the model was already loaded for. */
+    private val seen = HashSet<Long>()
+    private val loadAhead = Runnable { guard { loadAheadIfNeeded() } }
+
     private fun observe() {
+        if (SummaryClient.memory?.load != ModelMemory.Load.ON_REQUEST) {
+            SummaryClient.screen?.onChange { activity ->
+                seen.clear()
+                main.removeCallbacks(loadAhead)
+                // WhatsApp also starts without being seen, to receive messages
+                if (SummaryClient.screen?.isOn == true) {
+                    application = activity.applicationContext
+                    loadAheadSoon()
+                }
+            }
+        }
         messages.observe { rows ->
             // WhatsApp fills many rows at once, and only then puts them in the list
             if (changed.isEmpty()) main.post(::updateRows)
@@ -109,12 +125,14 @@ internal class VoiceSummary private constructor(
             return
         }
         rows[row] = message
+        application = row.context.applicationContext
         restore(row.context, message)
         val buttons = MessageButtons.find(row) ?: addButtons(row)
         // Without the buttons there is no way to see the transcript again
         val isTranscriptShown = buttons == null || isTranscriptShown(message)
         buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
         updatePanel(row, message, buttons)
+        if (SummaryClient.memory?.load == ModelMemory.Load.ON_VOICE_MESSAGE && needsModel(message)) loadAheadSoon()
         if (!isTranscriptShown) {
             message.transcript?.let { VoiceMessages.findTranscript(row, it) }?.let { transcript ->
                 // Before the transcript is hidden, and with their space, because the time can be next to them
@@ -419,6 +437,28 @@ internal class VoiceSummary private constructor(
         selectedModel()?.let { client(context).preload(it, language()) }
     }
 
+    private fun needsModel(message: VoiceMessages.Message) = states[message.id] == null && message.id !in seen
+
+    /** Not at once, because WhatsApp and its chats must open quickly. */
+    private fun loadAheadSoon() {
+        main.removeCallbacks(loadAhead)
+        main.postDelayed(loadAhead, LOAD_AHEAD_DELAY_MS)
+    }
+
+    private fun loadAheadIfNeeded() {
+        val context = application ?: return
+        val model = selectedModel() ?: return
+        if (SummaryClient.memory?.load == ModelMemory.Load.ON_VOICE_MESSAGE) {
+            // Until then, the message can have a summary. The rows are updated after that
+            if (saved?.isLoaded != true) return
+            val messages = rows.filter { (row, message) -> row.isShown && needsModel(message) }.values
+            if (messages.isEmpty() || !client(context).loadAhead(model, language())) return
+            seen += messages.map { it.id }
+        } else {
+            client(context).loadAhead(model, language())
+        }
+    }
+
     private fun client(context: Context) = client ?: SummaryClient.get(context, knownStringId).also { client = it }
 
     private fun language() = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
@@ -528,6 +568,7 @@ internal class VoiceSummary private constructor(
         private const val PREF_MODEL = "summary_model"
         private const val PREF_DETAILS = "summary_details"
         private const val MAX_SUMMARIES = 200
+        private const val LOAD_AHEAD_DELAY_MS = 1500L
 
         // Only for the button below the transcript: less is read faster than it is summarized
         private const val MIN_LENGTH = 400
@@ -546,8 +587,8 @@ internal class VoiceSummary private constructor(
             try {
                 if (!preferences.getBoolean("audio_transcription", false)) return
                 if (SummaryModel.find(preferences.getString(PREF_MODEL, null)) == null) return
-                SummaryClient.configure(preferences)
                 val bridge = WhatsPosedBridge(feature)
+                SummaryClient.configure(preferences, bridge)
                 VoiceSummary(bridge, VoiceMessages(bridge, feature, loader), preferences, knownStringId).observe()
             } catch (e: Throwable) {
                 // The rest of WhatsPosed must work anyway

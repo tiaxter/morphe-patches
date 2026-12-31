@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The values are the ids in SummaryModel.kt. -->
+<!-- The values are the ids in SummaryModel.kt, and those in ModelMemory.kt. -->
 <resources>
     <string-array name="summary_model_entries">
         <item>@string/summary_model_none</item>
@@ -22,5 +22,25 @@
         <item>qwen3.5-2b</item>
         <item>lfm3-1.7b</item>
         <item>qwen3.5-0.8b</item>
+    </string-array>
+    <string-array name="summary_load_entries">
+        <item>@string/summary_load_request</item>
+        <item>@string/summary_load_start</item>
+        <item>@string/summary_load_voice</item>
+    </string-array>
+    <string-array name="summary_load_values">
+        <item>request</item>
+        <item>start</item>
+        <item>voice</item>
+    </string-array>
+    <string-array name="summary_unload_entries">
+        <item>@string/summary_unload_summary</item>
+        <item>@string/summary_unload_closing</item>
+        <item>@string/summary_unload_never</item>
+    </string-array>
+    <string-array name="summary_unload_values">
+        <item>summary</item>
+        <item>closing</item>
+        <item>never</item>
     </string-array>
 </resources>

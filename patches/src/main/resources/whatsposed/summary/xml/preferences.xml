@@ -12,6 +12,24 @@
         app:summary="@string/summary_model_sum"
         app:title="@string/summary_model" />
 
+    <ListPreference
+        android:defaultValue="request"
+        android:dependency="audio_transcription"
+        android:entries="@array/summary_load_entries"
+        android:entryValues="@array/summary_load_values"
+        app:key="summary_load"
+        app:summary="@string/summary_load_sum"
+        app:title="@string/summary_load" />
+
+    <ListPreference
+        android:defaultValue="summary"
+        android:dependency="audio_transcription"
+        android:entries="@array/summary_unload_entries"
+        android:entryValues="@array/summary_unload_values"
+        app:key="summary_unload"
+        app:summary="@string/summary_unload_sum"
+        app:title="@string/summary_unload" />
+
     <rikka.material.preference.MaterialSwitchPreference
         android:defaultValue="false"
         android:dependency="audio_transcription"
