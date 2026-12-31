@@ -24,9 +24,13 @@ import java.util.concurrent.TimeUnit
  */
 class SummaryService : Service() {
 
-    private class Request(val id: Long, val data: Bundle, val client: Messenger) {
+    private class Request(val id: Long, val data: Bundle, val client: Messenger?) {
         @Volatile
         var isCancelled = false
+
+        // Used on the worker, after it is created
+        var start = SystemClock.elapsedRealtime()
+        var loadingMs = 0L
     }
 
     private class Failure(val string: String, detail: String? = null) : Exception(detail ?: string)
@@ -37,7 +41,7 @@ class SummaryService : Service() {
 
     // Changed on the worker, and also read on the main thread to cancel
     private val lock = Any()
-    private var handle = 0L
+    private var engine: SummaryEngine? = null
     private var loaded: SummaryModel? = null
     private var running: Request? = null
 
@@ -56,6 +60,12 @@ class SummaryService : Service() {
             when (message.what) {
                 SummaryProtocol.SUMMARIZE -> {
                     val request = Request(id, data, message.replyTo ?: return)
+                    requests += request
+                    worker.execute { run(request) }
+                }
+
+                SummaryProtocol.PRELOAD -> {
+                    val request = Request(id, data, null)
                     requests += request
                     worker.execute { run(request) }
                 }
@@ -81,19 +91,25 @@ class SummaryService : Service() {
     private fun cancel(request: Request) {
         synchronized(lock) {
             request.isCancelled = true
-            if (running === request && handle != 0L) SummaryNative.setCancelled(handle, true)
+            if (running === request) engine?.setCancelled(true)
         }
     }
 
     private fun run(request: Request) {
         unloading?.cancel(false)
         try {
-            if (!request.isCancelled) summarize(request)
+            when {
+                request.isCancelled -> {}
+                request.client == null -> preload(request)
+                else -> summarize(request)
+            }
         } catch (e: Failure) {
             Log.w(TAG, "No summary", e)
             fail(request, e.string, e.message)
         } catch (e: Throwable) {
             Log.e(TAG, "No summary", e)
+            // It may not work anymore
+            unload()
             fail(request, "summary_failed", e.toString())
         } finally {
             Handler(Looper.getMainLooper()).post { requests -= request }
@@ -107,54 +123,77 @@ class SummaryService : Service() {
         val data = request.data
         val model = SummaryModel.find(data.getString(SummaryProtocol.MODEL)) ?: throw Failure("summary_failed")
         if (!SummaryNative.isSupported) throw Failure("summary_unsupported")
-        if (!files.isInstalled(model) && !fetch(request, model)) return
+        if (!files.isInstalled(model)) {
+            if (!fetch(request, model)) return
+            request.start = SystemClock.elapsedRealtime()
+        }
 
         send(request, SummaryProtocol.PREPARING)
-        load(model)
+        val engine = load(model)
+        request.loadingMs = SystemClock.elapsedRealtime() - request.start
+        use(request, engine) { write(request, model, engine) }
+    }
+
+    private fun preload(request: Request) {
+        val model = SummaryModel.find(request.data.getString(SummaryProtocol.MODEL)) ?: return
+        if (!SummaryNative.isSupported || !files.isInstalled(model)) return
+        val engine = load(model)
+        use(request, engine) { engine.prepare(instructions(request, model)) }
+    }
+
+    /** Runs [action], which uses [engine], so that cancelling [request] stops it. */
+    private fun use(request: Request, engine: SummaryEngine, action: () -> Unit) {
         synchronized(lock) {
             if (request.isCancelled) return
             running = request
         }
         try {
-            write(request, model)
+            action()
         } finally {
             synchronized(lock) {
                 running = null
-                SummaryNative.setCancelled(handle, false)
+                engine.setCancelled(false)
             }
         }
     }
 
-    private fun write(request: Request, model: SummaryModel) {
-        val language = request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
-        val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
-        val listener = object : SummaryNative.Listener {
-            private var lastSent = 0L
+    private fun language(request: Request) =
+        request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
 
-            override fun onText(text: ByteArray) {
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastSent < UPDATE_MS) return
+    private fun instructions(request: Request, model: SummaryModel) =
+        model.before(SummaryPrompt.instructions(language(request)))
+
+    private fun write(request: Request, model: SummaryModel, engine: SummaryEngine) {
+        val language = language(request)
+        val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
+        val opening = SummaryPrompt.opening(language, text)
+        var lastSent = 0L
+        val onText = { written: String ->
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastSent >= UPDATE_MS) {
                 lastSent = now
-                val summary = SummaryPrompt.clean(text.decodeToString())
+                val summary = SummaryPrompt.clean(opening + written)
                 if (summary.isNotEmpty()) send(request, SummaryProtocol.WRITING) {
                     putString(SummaryProtocol.TEXT, summary)
                 }
             }
         }
         val answer = try {
-            SummaryNative.summarize(
-                handle,
-                model.before(SummaryPrompt.instructions(language)).toByteArray(),
-                text.toByteArray(),
-                model.after().toByteArray(),
-                MAX_TOKENS, MAX_CONTEXT, listener
+            engine.summarize(
+                instructions(request, model), text,
+                SummaryPrompt.reminder(language, text) + model.after() + opening, onText
             )
-        } catch (e: IllegalArgumentException) {
+        } catch (e: SummaryEngine.TextTooLong) {
             throw Failure("summary_too_long", e.message)
         } ?: return
-        val summary = SummaryPrompt.clean(answer.decodeToString())
-        if (summary.isEmpty()) throw Failure("summary_failed", "Empty summary")
-        send(request, SummaryProtocol.DONE) { putString(SummaryProtocol.TEXT, summary) }
+        val summary = SummaryPrompt.clean(opening + answer)
+        if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
+        send(request, SummaryProtocol.DONE) {
+            putString(SummaryProtocol.TEXT, summary)
+            putBoolean(SummaryProtocol.IS_ON_GPU, engine.isOnGpu)
+            putLong(SummaryProtocol.LOADING_MS, request.loadingMs)
+            putLong(SummaryProtocol.TOTAL_MS, SystemClock.elapsedRealtime() - request.start)
+        }
     }
 
     /** Returns whether the model is there now. */
@@ -196,19 +235,21 @@ class SummaryService : Service() {
         return true
     }
 
-    private fun load(model: SummaryModel) {
-        if (loaded === model) return
+    private fun load(model: SummaryModel): SummaryEngine {
+        engine?.let { if (loaded === model) return it }
         unload()
-        val new = SummaryNative.load(files.file(model).path.toByteArray(), bigCores())
+        val file = files.file(model)
+        val new = if (model.usesGpu) LiteRtEngine(this, file, bigCores()) else LlamaEngine(file, bigCores())
         synchronized(lock) {
-            handle = new
+            engine = new
             loaded = model
         }
+        return new
     }
 
     private fun unload() {
-        val old = synchronized(lock) { handle.also { handle = 0L; loaded = null } }
-        if (old != 0L) SummaryNative.free(old)
+        val old = synchronized(lock) { engine.also { engine = null; loaded = null } }
+        old?.close()
     }
 
     /** The slow cores would only make the others wait. */
@@ -238,6 +279,7 @@ class SummaryService : Service() {
     }
 
     private fun send(request: Request, what: Int, fill: Bundle.() -> Unit = {}) {
+        val client = request.client ?: return
         if (request.isCancelled) return
         val message = Message.obtain(null, what)
         message.data = Bundle().apply {
@@ -245,7 +287,7 @@ class SummaryService : Service() {
             fill()
         }
         try {
-            request.client.send(message)
+            client.send(message)
         } catch (_: RemoteException) {
             // WhatsApp was closed
             cancel(request)
@@ -257,10 +299,6 @@ class SummaryService : Service() {
         private val CALLERS = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         private const val DEFAULT_THREADS = 4
-        private const val MAX_TOKENS = 256
-
-        // About half an hour of speech
-        private const val MAX_CONTEXT = 8192
         private const val UPDATE_MS = 150L
         private const val POLLING_MS = 1000L
         private const val UNLOAD_DELAY_SECONDS = 60L

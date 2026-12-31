@@ -1,30 +1,94 @@
 package io.github.tiaxter.extension.whatsposed.summary
 
+import android.text.Spanned
+import android.text.style.ClickableSpan
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
+import java.io.File
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 
-/** The voice messages in the open chat and their transcripts. The patch checks what is used of WhatsPosed. */
+/** The voice messages in the open chat, their transcripts and how to ask for one. The patch checks what is used. */
 internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any, private val loader: ClassLoader) {
 
-    class Message(val id: Long, val transcript: String)
+    /** [source] is the object of WhatsApp. */
+    class Message(val id: Long, val transcript: String?, val source: Any)
 
     private val unobfuscator = Class.forName(UNOBFUSCATOR, true, feature.javaClass.classLoader)
     private val wrapper = Class.forName(MESSAGE, true, feature.javaClass.classLoader)
         .getConstructor(Any::class.java)
     private val rowId = wrapper.declaringClass.getMethod("getRowId")
+    private val mediaFile = wrapper.declaringClass.getMethod("getMediaFile")
 
     /** The field of the transcript, in the object that a voice message has in [media]. */
     private val transcript = (find("loadTranscriptionTextField") as Field).apply { isAccessible = true }
-    private val messageType = (find("loadTranscriptionRequestConstructor") as Constructor<*>).parameterTypes.first()
+    private val newRequest = (find("loadTranscriptionRequestConstructor") as Constructor<*>)
+        .apply { isAccessible = true }
+    private val messageType = newRequest.parameterTypes.first()
     private val media = generateSequence<Class<*>>(messageType) { it.superclass }
         .flatMap { it.declaredFields.asSequence() }
         .first { it.type == transcript.declaringClass }
         .apply { isAccessible = true }
+
+    // Found now because WhatsPosed can only search the code of WhatsApp while it starts. Not essential: the transcripts
+    // that are asked for in WhatsApp can be summarized anyway
+    private val queue = try {
+        Queue(find("loadTranscriptionEligibleMethod") as Method, find("loadTranscriptionEnqueueMethod") as Method)
+    } catch (e: Exception) {
+        Log.w(TAG, "Transcriptions cannot be started", e)
+        null
+    }
+
+    /** What transcribes voice messages in WhatsApp. */
+    private inner class Queue(private val isEligible: Method, private val enqueue: Method) {
+        @Volatile
+        private var instance: Any? = null
+
+        init {
+            isEligible.isAccessible = true
+            enqueue.isAccessible = true
+            enqueue.declaringClass.declaredConstructors.forEach { constructor ->
+                bridge.hook(constructor, isBefore = false) { created, _ -> instance = created }
+            }
+        }
+
+        fun add(message: Any): Boolean {
+            if (isEligible.invoke(newInstance(isEligible.declaringClass), message, true) != true) return false
+            val types = newRequest.parameterTypes
+            val arguments = Array(types.size) { index ->
+                when {
+                    index == 0 -> message
+                    // The last one tells that it is automatic
+                    types[index] == Boolean::class.javaPrimitiveType -> index == types.lastIndex
+                    types[index] == Int::class.javaPrimitiveType -> 0
+                    else -> null
+                }
+            }
+            enqueue.invoke(instance ?: newInstance(enqueue.declaringClass), newRequest.newInstance(*arguments))
+            return true
+        }
+
+        private fun newInstance(type: Class<*>): Any =
+            type.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+    }
+
+    /** The audio of [message], or null if it was not downloaded. Blocks. */
+    fun file(message: Message): File? =
+        (mediaFile.invoke(wrapper.newInstance(message.source)) as File?)?.takeIf { it.exists() }
+
+    /**
+     * Asks WhatsApp to transcribe [message], as WhatsPosed does for its automatic transcription. The transcript appears
+     * in the message later, see [transcriptOf]. Returns false if WhatsApp does not allow it. Blocks.
+     */
+    fun transcribe(message: Message): Boolean = queue?.add(message.source) == true
+
+    /** The transcript of a [source], if it has one now. */
+    fun transcriptOf(source: Any): String? =
+        media.get(source)?.let { transcript.get(it) as String? }?.trim()?.ifEmpty { null }
 
     /** Calls [onRows] on the main thread with the list or the row that WhatsApp has just filled. */
     fun observe(onRows: (ViewGroup) -> Unit) {
@@ -42,13 +106,11 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
         }
     }
 
-    /** The voice message in [row], if it is one with a transcript. */
+    /** The audio message in [row], if it is one. */
     fun of(row: ViewGroup): Message? {
         val message = getMessage(row)?.invoke(row) ?: return null
         if (!messageType.isInstance(message)) return null
-        val text = media.get(message)?.let { transcript.get(it) as String? }
-        if (text.isNullOrBlank()) return null
-        return Message(rowId.invoke(wrapper.newInstance(message)) as Long, text.trim())
+        return Message(rowId.invoke(wrapper.newInstance(message)) as Long, transcriptOf(message), message)
     }
 
     fun isRow(view: ViewGroup) = getMessage(view) != null
@@ -87,6 +149,33 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
             }
             return null
         }
+
+        /**
+         * What WhatsApp writes below [transcript], such as the question if it was useful: the texts with links, and
+         * those with words that come after it. The time of the message has numbers.
+         */
+        fun findNotes(row: ViewGroup, transcript: TextView): List<TextView> {
+            val notes = mutableListOf<TextView>()
+            var isAfter = false
+            fun isNote(view: TextView) = view.isShown && words.containsMatchIn(view.text) &&
+                view.text.none { it.isDigit() } && (isAfter || hasLinks(view.text))
+
+            fun visit(view: View) {
+                when {
+                    view === transcript -> isAfter = true
+                    view is SummaryPanel -> return
+                    view is ViewGroup -> for (i in 0 until view.childCount) visit(view.getChildAt(i))
+                    view is TextView && isNote(view) -> notes += view
+                }
+            }
+            visit(row)
+            return notes
+        }
+
+        private fun hasLinks(text: CharSequence) =
+            text is Spanned && text.getSpans(0, text.length, ClickableSpan::class.java).isNotEmpty()
+
+        private val words = Regex("\\p{L}{3}")
 
         private fun normalize(text: CharSequence) =
             text.toString().trim().trimStart('"', '“').replace(Regex("\\s+"), " ")

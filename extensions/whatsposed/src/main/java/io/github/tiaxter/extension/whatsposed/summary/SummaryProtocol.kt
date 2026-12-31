@@ -7,6 +7,9 @@ internal object SummaryProtocol {
     const val SUMMARIZE = 1
     const val CANCEL = 2
 
+    /** Loads the model, if it is there, for a summary that comes soon. It has no answers. */
+    const val PRELOAD = 3
+
     /** The number that WhatsApp gave to the request, in every message. */
     const val REQUEST = "request"
     const val MODEL = "model"
@@ -29,7 +32,7 @@ internal object SummaryProtocol {
     /** The beginning of the summary, in [TEXT]. */
     const val WRITING = 13
 
-    /** * The whole summary, in [TEXT]. */
+    /** * The whole summary, in [TEXT], with [IS_ON_GPU], [LOADING_MS] and [TOTAL_MS]. */
     const val DONE = 14
 
     /** * [TEXT] is the name of a string, and [DETAIL] is for the log. */
@@ -39,4 +42,9 @@ internal object SummaryProtocol {
     const val PERCENT = "percent"
     const val LOW_MEMORY = "low_memory"
     const val DETAIL = "detail"
+    const val IS_ON_GPU = "is_on_gpu"
+
+    /** How long the request waited for the model, which is part of [TOTAL_MS]. Downloads do not count. */
+    const val LOADING_MS = "loading_ms"
+    const val TOTAL_MS = "total_ms"
 }

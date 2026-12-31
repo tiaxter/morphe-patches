@@ -5,10 +5,15 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 
 /** A line icon on a 24x24 grid, drawn here because the extension has no resources of its own. */
-internal class Icon(private val size: Int, color: Int, private val path: Path) : Drawable() {
+internal class Icon(
+    private val size: Int, color: Int, private val path: Path, private val isSlashed: Boolean = false
+) : Drawable() {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
@@ -18,11 +23,18 @@ internal class Icon(private val size: Int, color: Int, private val path: Path) :
         strokeJoin = Paint.Join.ROUND
     }
 
+    private val eraser = Paint(paint).apply {
+        strokeWidth = 5.5f
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    }
+
     override fun draw(canvas: Canvas) {
-        canvas.save()
+        // The space around the slash is erased from the icon only, not from what is behind it
+        if (isSlashed) canvas.saveLayer(RectF(bounds), null) else canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.scale(bounds.width() / GRID, bounds.height() / GRID)
         canvas.drawPath(path, paint)
+        if (isSlashed) for (line in listOf(eraser, paint)) canvas.drawLine(3f, 3f, 21f, 21f, line)
         canvas.restore()
     }
 
@@ -62,6 +74,39 @@ internal class Icon(private val size: Int, color: Int, private val path: Path) :
             quadTo(3f, 16f, 3f, 13f)
             lineTo(3f, 8f)
             quadTo(3f, 4f, 7f, 4f)
+            close()
+        }
+
+        /** An exclamation mark in a circle. */
+        fun warning() = Path().apply {
+            addCircle(12f, 12f, 9f, Path.Direction.CW)
+            moveTo(12f, 7.5f)
+            lineTo(12f, 12.5f)
+            moveTo(12f, 16f)
+            lineTo(12f, 16.1f)
+        }
+
+        /** Lines of text. */
+        fun transcript() = Path().apply {
+            for ((y, end) in listOf(6f to 20f, 10f to 20f, 14f to 20f, 18f to 13f)) {
+                moveTo(4f, y)
+                lineTo(end, y)
+            }
+        }
+
+        /** A large and a small star. */
+        fun sparkles() = Path().apply {
+            star(10f, 13f, 7.5f)
+            star(18.5f, 5.5f, 3f)
+        }
+
+        private fun Path.star(x: Float, y: Float, radius: Float) {
+            val inner = radius * 0.2f
+            moveTo(x, y - radius)
+            quadTo(x + inner, y - inner, x + radius, y)
+            quadTo(x + inner, y + inner, x, y + radius)
+            quadTo(x - inner, y + inner, x - radius, y)
+            quadTo(x - inner, y - inner, x, y - radius)
             close()
         }
 

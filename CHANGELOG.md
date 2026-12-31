@@ -1,3 +1,57 @@
+## [1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Run Gemma 4 on the GPU for voice message summaries ([#21](https://github.com/tiaxter/morphe-patches/issues/21)) ([cdb11a9](https://github.com/tiaxter/morphe-patches/commit/cdb11a90306bd0c3a6c46d25d5df572b775a18bf))
+
+## [1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Start voice message summaries sooner ([#20](https://github.com/tiaxter/morphe-patches/issues/20)) ([0c998f7](https://github.com/tiaxter/morphe-patches/commit/0c998f72cc03bef274fa253e98b65f0b9ffdf9a9))
+
+## [1.11.0-dev.7](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Add Gemma 4 E4B for voice message summaries ([#19](https://github.com/tiaxter/morphe-patches/issues/19)) ([7022b0f](https://github.com/tiaxter/morphe-patches/commit/7022b0fdaeeff52575597ea30e24ee804c9fa1b4))
+
+## [1.11.0-dev.6](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.5...v1.11.0-dev.6) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Write voice message summaries in the third person, and hide the question about the transcript ([#18](https://github.com/tiaxter/morphe-patches/issues/18)) ([dc0c5cc](https://github.com/tiaxter/morphe-patches/commit/dc0c5ccb75ed348860fa468bb0f91aaca6a76977))
+
+## [1.11.0-dev.5](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Keep the details in the voice message summaries ([#16](https://github.com/tiaxter/morphe-patches/issues/16)) ([63b96fd](https://github.com/tiaxter/morphe-patches/commit/63b96fd1a4084a2a5e74d481be08f01da24543a8))
+
+## [1.11.0-dev.4](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Improve the prompt of the voice message summaries ([#15](https://github.com/tiaxter/morphe-patches/issues/15)) ([c5996ff](https://github.com/tiaxter/morphe-patches/commit/c5996ff2917737c5ba6b3e81b3184c262e731eec))
+
+## [1.11.0-dev.3](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show or hide the transcript and the summary of voice messages ([#14](https://github.com/tiaxter/morphe-patches/issues/14)) ([cce0f02](https://github.com/tiaxter/morphe-patches/commit/cce0f028197ff335d7845d20ddcfe4a57e094e6a))
+
+## [1.11.0-dev.2](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Show only the summary, and match the voice message buttons to the theme ([#13](https://github.com/tiaxter/morphe-patches/issues/13)) ([eb370ac](https://github.com/tiaxter/morphe-patches/commit/eb370ac209911eba05ef3eb7375246a26ce9e90e))
+
+## [1.11.0-dev.1](https://github.com/tiaxter/morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Buttons to transcribe and summarize next to voice messages ([#11](https://github.com/tiaxter/morphe-patches/issues/11)) ([2a3c08f](https://github.com/tiaxter/morphe-patches/commit/2a3c08f88ebecdf0b38d92e91dbf3e4d1a2576b0))
+
 ## [1.10.0](https://github.com/tiaxter/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-31)
 
 ### ✨ New Features

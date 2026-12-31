@@ -13,7 +13,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.0](https://github.com/tiaxter/morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.9)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -174,24 +174,36 @@ stable release.
 
 ## WhatsPosed: voice message summary
 
-Adds a "Summarize" button below the transcript of long voice messages (400 characters or more, about half a minute). The
-summary is written on the device by the model chosen in the WhatsPosed settings, below the transcription provider. It
+Adds two round buttons at the right of the bubble of voice messages, or at its left in those that you sent: the first
+transcribes, the second summarizes, and transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize"
+button is shown below long transcripts instead. The summary is written on the device by the model chosen in the
+WhatsPosed settings, below the transcription provider. It
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
-- No model is chosen at first, so the button is not shown. After choosing one, restart WhatsApp.
+- No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
-- Tap the button while it works to stop it. Hold a finished summary to copy it. Summaries are not saved.
+- The model is loaded while the message is transcribed, and closed about a minute after the last summary.
+- Tap the second button again while it works to stop it. Hold a finished summary to copy it.
+- The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
+  second the summary. The icon of what is shown is crossed out.
+  Summaries are not saved.
+- The "Summary details" setting shows below each summary the model, the processor and the time it took.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 
 | Part | Role |
 | --- | --- |
 | `SummaryModel` | The list of models: files, hashes and chat formats |
 | `SummaryPrompt` | What the model is asked |
-| `VoiceSummary`, `VoiceMessages` | The button, in WhatsApp |
+| `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
+| `SummaryEngine`, `LlamaEngine`, `LiteRtEngine` | How a model runs: with llama.cpp on the processor, or with LiteRT-LM on the GPU |
+| `GpuState` | Remembers if the GPU does not work on this phone, to use the processor instead |
 | `ModelFiles` | Downloads and checks the models |
 | `native/summary` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its JNI bridge |
+
+[LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) by Google (Apache 2.0) runs the models for the GPU.
+`native/fetch-litert.sh` downloads its libraries.
 
 The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
 To add a model, add it to `SummaryModel.kt` and to `summary/values/arrays.xml`. To update llama.cpp, change the commit
