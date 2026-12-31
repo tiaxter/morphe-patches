@@ -258,7 +258,7 @@ class SummaryService : Service() {
         private val CALLERS = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         private const val DEFAULT_THREADS = 4
-        private const val MAX_TOKENS = 384
+        private const val MAX_TOKENS = 512
 
         // About half an hour of speech
         private const val MAX_CONTEXT = 8192
