@@ -210,9 +210,9 @@ works with every transcription provider and needs the "tinyasr transcription" pa
   second the summary. The icon of what is shown is crossed out.
   The latest 1000 summaries are saved in the private files of WhatsApp, not in its backups. Choose another model to
   summarize a message again.
-- On the GPU, a small model that comes with the main one drafts the words, and the main one checks them: the summary is
-  as good, but written faster. If this does not work on a phone, it is turned off by itself.
-  The "Accelerated GPU" setting turns it off too.
+- With the "Accelerated GPU" setting, a small model that comes with the main one drafts the words, and the main one checks
+  them: the summary is as good, and written faster on some phones but slower on others. So it is off at first. If it does
+  not work on a phone, it is turned off by itself.
 - The "Summary details" setting shows below each summary the model, the processor and the time it took.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 

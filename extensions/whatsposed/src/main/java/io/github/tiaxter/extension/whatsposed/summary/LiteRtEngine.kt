@@ -56,10 +56,10 @@ internal class LiteRtEngine(
                 maxNumTokens = SummaryEngine.MAX_CONTEXT,
                 // What is compiled for the graphics processor is kept there, so the next time it starts sooner
                 cacheDir = context.cacheDir.path,
-                // The summary is as good as without it. The adaptive mode would stop using it for a while in the middle
-                // of the first summary, to measure it
+                // The summary is as good as without it. It is not faster on every phone, so this mode measures it, and
+                // stops using it if it is slower
                 speculativeDecodingConfig =
-                    if (hasDrafter) SpeculativeDecodingConfig(SpeculativeDecodingMode.ON) else null
+                    if (hasDrafter) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null
             )
         )
         engine.initialize()

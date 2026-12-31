@@ -469,7 +469,7 @@ internal class VoiceSummary private constructor(
     /** How the summary was written: "Gemma 4 E2B · CPU · 6.2 s (2.1 s to load)". */
     private fun details(context: Context, model: SummaryModel, data: Bundle): String {
         val processor = when {
-            data.getBoolean(SummaryProtocol.HAS_DRAFTER) -> context.text("summary_drafter")
+            data.getBoolean(SummaryProtocol.HAS_DRAFTER) -> context.text("summary_details_drafter")
             data.getBoolean(SummaryProtocol.IS_ON_GPU) -> "GPU"
             model.usesGpu -> context.text("summary_details_no_gpu")
             else -> "CPU"

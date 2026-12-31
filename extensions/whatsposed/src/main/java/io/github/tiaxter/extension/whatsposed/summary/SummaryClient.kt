@@ -177,11 +177,11 @@ internal class SummaryClient private constructor(private val context: Context, p
             SummaryClient(it, it.resources.getResourcePackageName(knownStringId))
         }.also { instance = it }
 
-        private var mayDraft = true
+        private var mayDraft = false
 
         /** Reads the settings that are the same for all the summaries. */
         fun configure(preferences: SharedPreferences) {
-            mayDraft = preferences.getBoolean("summary_drafter", true)
+            mayDraft = preferences.getBoolean("summary_drafter", false)
         }
 
         private const val TAG = "VoiceSummary"

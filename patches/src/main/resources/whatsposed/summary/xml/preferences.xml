@@ -13,7 +13,7 @@
         app:title="@string/summary_model" />
 
     <rikka.material.preference.MaterialSwitchPreference
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:dependency="audio_transcription"
         app:key="summary_drafter"
         app:summary="@string/summary_drafter_sum"
