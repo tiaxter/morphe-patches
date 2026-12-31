@@ -13,13 +13,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.9)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.11)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Hinge**](PATCHES.md#hinge-cohingeapp) | 4 | `10.16.0` | [`co.hinge.app`](https://play.google.com/store/apps/details?id=co.hinge.app) |
-| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 3 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
-| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 3 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
+| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 4 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
+| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 4 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
 <!-- PATCHES_END -->
 
 ## WhatsPosed: tinyasr transcription
@@ -83,6 +83,27 @@ How it works, in `extensions/whatsposed/.../live/`:
 | `TinyAsrLive` | `native/live_jni.cpp`, built into `libtinyasr_jni.so` by `native/build.sh` |
 
 The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.
+
+## WhatsPosed: unread messages summary
+
+Select a chat that shows the number of unread messages in the list of WhatsApp, then ⋮ and "Summarize unread messages".
+The summary appears in a window above the list. It uses the model chosen for the voice message summaries.
+
+- The chat is not opened, and its messages are only read from the database of WhatsApp: they stay unread.
+- The item is only there if one chat is selected. Chats marked as unread by hand have no number, so they are left out.
+- Only text is read for now, with the captions. The window tells how many voice messages and others were left out.
+- If there is more text than the model can read at once, it is summarized in parts, and then the parts together.
+
+How it works, in `extensions/whatsposed/.../unread/`:
+
+| Part | Depends on |
+| --- | --- |
+| `ChatMenu` | The ids `action_mode_bar` and `action_mode_close_button`, and the names of the activities with the list |
+| `ChatSelection` | A set of the selected chats that can be reached from the menu, and their method `getRawString` |
+| `UnreadMessages` | The tables `chat`, `message`, `jid` and `jid_map` of `msgstore.db` |
+| `Contacts` | `WaContactWpp` of WhatsPosed; the patch checks that it exists |
+
+Errors are in the log with the tag `UnreadSummary`, with the path to the selection the first time it is found.
 
 ## Hinge: profile history
 

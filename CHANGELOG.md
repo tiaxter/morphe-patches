@@ -1,3 +1,15 @@
+## [1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.10...v1.11.0-dev.11) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Summarize the unread messages of a chat from the list ([#17](https://github.com/tiaxter/morphe-patches/issues/17)) ([ca6fd81](https://github.com/tiaxter/morphe-patches/commit/ca6fd81512a7c865c0b9547c5531ad6d94178bcb))
+
+## [1.11.0-dev.10](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.9...v1.11.0-dev.10) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show how a voice message summary was written ([#22](https://github.com/tiaxter/morphe-patches/issues/22)) ([47ca540](https://github.com/tiaxter/morphe-patches/commit/47ca5407b72e5205ffba56eee82a25504596b705))
+
 ## [1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-31)
 
 ### ✨ New Features
