@@ -1,3 +1,9 @@
+## [1.11.0-dev.16](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.15...v1.11.0-dev.16) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show the summary of the unread messages in a card of its own ([#27](https://github.com/tiaxter/morphe-patches/issues/27)) ([01c1d7c](https://github.com/tiaxter/morphe-patches/commit/01c1d7c3754886bdfd3faa729f43488cfe49a511))
+
 ## [1.11.0-dev.15](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.14...v1.11.0-dev.15) (2026-12-31)
 
 ### ✨ New Features
