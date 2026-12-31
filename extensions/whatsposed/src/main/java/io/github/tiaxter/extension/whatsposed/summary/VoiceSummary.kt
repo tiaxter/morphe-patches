@@ -56,7 +56,7 @@ internal class VoiceSummary private constructor(
 
     private val main = Handler(Looper.getMainLooper())
 
-    // Everything below is used on the main thread. Summaries are forgotten when WhatsApp is closed
+    // Everything below is used on the main thread
     private val states = LruCache<Long, State>(MAX_SUMMARIES)
     private val requests = HashMap<Long, Long>()
     private val transcriptions = HashMap<Long, Transcription>()
@@ -69,6 +69,7 @@ internal class VoiceSummary private constructor(
     private val hidden = WeakHashMap<ViewGroup, List<HiddenView>>()
     private val changed = LinkedHashSet<ViewGroup>()
     private var client: SummaryClient? = null
+    private var saved: SavedSummaries? = null
     private var isLayoutReported = false
 
     private fun observe() {
@@ -107,6 +108,7 @@ internal class VoiceSummary private constructor(
             return
         }
         rows[row] = message
+        restore(row.context, message)
         val buttons = MessageButtons.find(row) ?: addButtons(row)
         // Without the buttons there is no way to see the transcript again
         val isTranscriptShown = buttons == null || isTranscriptShown(message)
@@ -121,6 +123,27 @@ internal class VoiceSummary private constructor(
             }
         }
     }
+
+    private fun restore(context: Context, message: VoiceMessages.Message) {
+        val saved = saved ?: SavedSummaries(context.applicationContext) {
+            rows.keys.filter { it.isAttachedToWindow }.forEach { guard { update(it) } }
+        }.also { saved = it }
+        if (states[message.id] != null) return
+        val model = selectedModel() ?: return
+        val transcript = message.transcript ?: return
+        val summary = saved.find(message.id, source(model, transcript)) ?: return
+        states.put(message.id, State.Done(summary.text, summary.details))
+        if (message.id !in choices) {
+            choices[message.id] = Shown.entries.firstOrNull { it.name == summary.shown } ?: Shown.SUMMARY
+        }
+    }
+
+    /**
+     * What a summary depends on: with another model or other instructions, a new one can be made. The transcript is there
+     * also because WhatsApp can give the same id to another message, after a backup is restored.
+     */
+    private fun source(model: SummaryModel, transcript: String) =
+        listOf(model.id, SummaryPrompt.instructions(language()), transcript).hashCode()
 
     private fun shown(id: Long) = choices[id] ?: Shown.TRANSCRIPT
 
@@ -278,6 +301,7 @@ internal class VoiceSummary private constructor(
 
     private fun choose(id: Long, shown: Shown) {
         choices[id] = shown
+        saved?.setShown(id, shown.name)
         refresh(id)
     }
 
@@ -421,7 +445,13 @@ internal class VoiceSummary private constructor(
             SummaryProtocol.WRITING -> set(message.id, State.Writing(text))
             SummaryProtocol.DONE -> {
                 choices[message.id] = Shown.SUMMARY
-                set(message.id, State.Done(text, details(context, model, data)))
+                val details = details(context, model, data)
+                message.transcript?.let {
+                    saved?.save(
+                        message.id, SavedSummaries.Saved(source(model, it), text, details, Shown.SUMMARY.name)
+                    )
+                }
+                set(message.id, State.Done(text, details))
             }
 
             SummaryProtocol.FAILED -> {
