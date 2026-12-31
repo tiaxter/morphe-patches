@@ -37,7 +37,7 @@ class SummaryService : Service() {
 
     // Changed on the worker, and also read on the main thread to cancel
     private val lock = Any()
-    private var handle = 0L
+    private var engine: SummaryEngine? = null
     private var loaded: SummaryModel? = null
     private var running: Request? = null
 
@@ -87,7 +87,7 @@ class SummaryService : Service() {
     private fun cancel(request: Request) {
         synchronized(lock) {
             request.isCancelled = true
-            if (running === request && handle != 0L) SummaryNative.setCancelled(handle, true)
+            if (running === request) engine?.setCancelled(true)
         }
     }
 
@@ -104,6 +104,8 @@ class SummaryService : Service() {
             fail(request, e.string, e.message)
         } catch (e: Throwable) {
             Log.e(TAG, "No summary", e)
+            // It may not work anymore
+            unload()
             fail(request, "summary_failed", e.toString())
         } finally {
             Handler(Looper.getMainLooper()).post { requests -= request }
@@ -120,19 +122,19 @@ class SummaryService : Service() {
         if (!files.isInstalled(model) && !fetch(request, model)) return
 
         send(request, SummaryProtocol.PREPARING)
-        load(model)
-        use(request) { write(request, model) }
+        val engine = load(model)
+        use(request, engine) { write(request, model, engine) }
     }
 
     private fun preload(request: Request) {
         val model = SummaryModel.find(request.data.getString(SummaryProtocol.MODEL)) ?: return
         if (!SummaryNative.isSupported || !files.isInstalled(model)) return
-        load(model)
-        use(request) { SummaryNative.prepare(handle, instructions(request, model)) }
+        val engine = load(model)
+        use(request, engine) { engine.prepare(instructions(request, model)) }
     }
 
-    /** Runs [action] on the loaded model, so that cancelling [request] stops it. */
-    private fun use(request: Request, action: () -> Unit) {
+    /** Runs [action], which uses [engine], so that cancelling [request] stops it. */
+    private fun use(request: Request, engine: SummaryEngine, action: () -> Unit) {
         synchronized(lock) {
             if (request.isCancelled) return
             running = request
@@ -142,7 +144,7 @@ class SummaryService : Service() {
         } finally {
             synchronized(lock) {
                 running = null
-                SummaryNative.setCancelled(handle, false)
+                engine.setCancelled(false)
             }
         }
     }
@@ -150,39 +152,35 @@ class SummaryService : Service() {
     private fun language(request: Request) =
         request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
 
-    private fun instructions(request: Request, model: SummaryModel) =
-        model.before(SummaryPrompt.instructions(request.data.getInt(SummaryProtocol.KIND), language(request))).toByteArray()
+    private fun kind(request: Request) = request.data.getInt(SummaryProtocol.KIND)
 
-    private fun write(request: Request, model: SummaryModel) {
+    private fun instructions(request: Request, model: SummaryModel) =
+        model.before(SummaryPrompt.instructions(kind(request), language(request)))
+
+    private fun write(request: Request, model: SummaryModel, engine: SummaryEngine) {
         val language = language(request)
         val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
-        val kind = request.data.getInt(SummaryProtocol.KIND)
-        val opening = SummaryPrompt.opening(kind, language, text)
-        val listener = object : SummaryNative.Listener {
-            private var lastSent = 0L
-
-            override fun onText(text: ByteArray) {
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastSent < UPDATE_MS) return
+        val opening = SummaryPrompt.opening(kind(request), language, text)
+        var lastSent = 0L
+        val onText = { written: String ->
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastSent >= UPDATE_MS) {
                 lastSent = now
-                val summary = SummaryPrompt.clean(opening + text.decodeToString())
+                val summary = SummaryPrompt.clean(opening + written)
                 if (summary.isNotEmpty()) send(request, SummaryProtocol.WRITING) {
                     putString(SummaryProtocol.TEXT, summary)
                 }
             }
         }
         val answer = try {
-            SummaryNative.summarize(
-                handle,
-                instructions(request, model),
-                text.toByteArray(),
-                (SummaryPrompt.reminder(kind, language, text) + model.after() + opening).toByteArray(),
-                MAX_TOKENS, MAX_CONTEXT, listener
+            engine.summarize(
+                instructions(request, model), text,
+                SummaryPrompt.reminder(kind(request), language, text) + model.after() + opening, onText
             )
-        } catch (e: IllegalArgumentException) {
+        } catch (e: SummaryEngine.TextTooLong) {
             throw Failure("summary_too_long", e.message)
         } ?: return
-        val summary = SummaryPrompt.clean(opening + answer.decodeToString())
+        val summary = SummaryPrompt.clean(opening + answer)
         if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
         send(request, SummaryProtocol.DONE) { putString(SummaryProtocol.TEXT, summary) }
     }
@@ -226,19 +224,21 @@ class SummaryService : Service() {
         return true
     }
 
-    private fun load(model: SummaryModel) {
-        if (loaded === model) return
+    private fun load(model: SummaryModel): SummaryEngine {
+        engine?.let { if (loaded === model) return it }
         unload()
-        val new = SummaryNative.load(files.file(model).path.toByteArray(), bigCores())
+        val file = files.file(model)
+        val new = if (model.usesGpu) LiteRtEngine(this, file, bigCores()) else LlamaEngine(file, bigCores())
         synchronized(lock) {
-            handle = new
+            engine = new
             loaded = model
         }
+        return new
     }
 
     private fun unload() {
-        val old = synchronized(lock) { handle.also { handle = 0L; loaded = null } }
-        if (old != 0L) SummaryNative.free(old)
+        val old = synchronized(lock) { engine.also { engine = null; loaded = null } }
+        old?.close()
     }
 
     /** The slow cores would only make the others wait. */
@@ -288,10 +288,6 @@ class SummaryService : Service() {
         private val CALLERS = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         private const val DEFAULT_THREADS = 4
-        private const val MAX_TOKENS = 512
-
-        // About half an hour of speech
-        private const val MAX_CONTEXT = 8192
         private const val UPDATE_MS = 150L
         private const val POLLING_MS = 1000L
         private const val UNLOAD_DELAY_SECONDS = 60L

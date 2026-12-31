@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.8** (`dev`) · **10 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.9** (`dev`) · **10 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -22,7 +22,7 @@
 | Patch | Details |
 |---|---|
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
-| **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 3.1 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
+| **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 5 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
 | **tinyasr transcription** | Adds tinyasr as a transcription provider: voice messages are transcribed on the device, with no API key and without sending the audio anywhere. |
 
 ---
@@ -32,7 +32,7 @@
 | Patch | Details |
 |---|---|
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
-| **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 3.1 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
+| **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 5 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
 | **tinyasr transcription** | Adds tinyasr as a transcription provider: voice messages are transcribed on the device, with no API key and without sending the audio anywhere. |
 
 ---

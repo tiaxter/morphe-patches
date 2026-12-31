@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T14:41:04",
-  "description": "## [1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Start voice message summaries sooner ([#20](https://github.com/tiaxter/morphe-patches/issues/20)) ([0c998f7](https://github.com/tiaxter/morphe-patches/commit/0c998f72cc03bef274fa253e98b65f0b9ffdf9a9))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.8/patches-1.11.0-dev.8.mpp",
+  "created_at": "2026-12-31T15:01:33",
+  "description": "## [1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Run Gemma 4 on the GPU for voice message summaries ([#21](https://github.com/tiaxter/morphe-patches/issues/21)) ([cdb11a9](https://github.com/tiaxter/morphe-patches/commit/cdb11a90306bd0c3a6c46d25d5df572b775a18bf))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.9/patches-1.11.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.8"
+  "version": "1.11.0-dev.9"
 }

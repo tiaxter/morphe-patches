@@ -1,3 +1,9 @@
+## [1.11.0-dev.9](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Run Gemma 4 on the GPU for voice message summaries ([#21](https://github.com/tiaxter/morphe-patches/issues/21)) ([cdb11a9](https://github.com/tiaxter/morphe-patches/commit/cdb11a90306bd0c3a6c46d25d5df572b775a18bf))
+
 ## [1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-31)
 
 ### ✨ New Features

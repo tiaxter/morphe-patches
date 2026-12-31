@@ -13,7 +13,9 @@ internal class SummaryModel(
     val megabytes: Int,
     /** With less memory than this, the phone may close the other apps or not load the model at all. */
     val minimumMemoryGb: Int,
-    private val format: Format
+    private val format: Format,
+    /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
+    val usesGpu: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -47,6 +49,20 @@ internal class SummaryModel(
                 "gemma-4-E4B-it-Q4_K_M.gguf",
                 "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
                 megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
+            ),
+            SummaryModel(
+                "gemma-4-e4b-gpu", "Gemma 4 E4B (GPU)",
+                "litert-community/gemma-4-E4B-it-litert-lm", "f254b5ba6e36f7d89cc7892e268e9877bc20f0a0",
+                "gemma-4-E4B-it.litertlm",
+                "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
+                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true
+            ),
+            SummaryModel(
+                "gemma-4-e2b-gpu", "Gemma 4 E2B (GPU)",
+                "litert-community/gemma-4-E2B-it-litert-lm", "2d74ac41a33d7da82f39f7d5720a04c68514a103",
+                "gemma-4-E2B-it.litertlm",
+                "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+                megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true
             ),
             SummaryModel(
                 "qwen3.5-4b", "Qwen3.5 4B",
