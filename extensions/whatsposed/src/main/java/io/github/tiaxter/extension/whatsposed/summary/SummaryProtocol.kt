@@ -1,0 +1,42 @@
+package io.github.tiaxter.extension.whatsposed.summary
+
+/** The messages between WhatsApp and [SummaryService], which run in different apps. */
+internal object SummaryProtocol {
+
+    // Requests
+    const val SUMMARIZE = 1
+    const val CANCEL = 2
+
+    /** The number that WhatsApp gave to the request, in every message. */
+    const val REQUEST = "request"
+    const val MODEL = "model"
+    const val LANGUAGE = "language"
+    const val DOWNLOAD_TITLE = "download_title"
+
+    /** Whether the user agreed to download the model. */
+    const val MAY_DOWNLOAD = "may_download"
+
+    // Answers. After those marked with *, there are no others for the same request
+    /** * The model is not there: ask again with [MAY_DOWNLOAD]. [LOW_MEMORY] tells if the phone may be too small. */
+    const val NEEDS_DOWNLOAD = 10
+
+    /** [PERCENT] of the download, or -1 while it waits for Wi-Fi. */
+    const val DOWNLOADING = 11
+
+    /** Checking the download or loading the model. */
+    const val PREPARING = 12
+
+    /** The beginning of the summary, in [TEXT]. */
+    const val WRITING = 13
+
+    /** * The whole summary, in [TEXT]. */
+    const val DONE = 14
+
+    /** * [TEXT] is the name of a string, and [DETAIL] is for the log. */
+    const val FAILED = 15
+
+    const val TEXT = "text"
+    const val PERCENT = "percent"
+    const val LOW_MEMORY = "low_memory"
+    const val DETAIL = "detail"
+}

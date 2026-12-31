@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added below the transcription provider. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <ListPreference
+        android:defaultValue="none"
+        android:dependency="audio_transcription"
+        android:entries="@array/summary_model_entries"
+        android:entryValues="@array/summary_model_values"
+        app:key="summary_model"
+        app:summary="@string/summary_model_sum"
+        app:title="@string/summary_model" />
+</PreferenceScreen>

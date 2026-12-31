@@ -1,0 +1,69 @@
+package io.github.tiaxter.extension.whatsposed.summary
+
+/** A model that can be chosen in the settings, where [id] is its value in "summary_model_values". */
+internal class SummaryModel(
+    val id: String,
+    val name: String,
+    repository: String,
+    commit: String,
+    val file: String,
+    /** Of the whole file: a download that does not match is not used. */
+    val sha256: String,
+    /** Rounded up: only to tell the user, and to check the free space. */
+    val megabytes: Int,
+    /** With less memory than this, the phone may close the other apps or not load the model at all. */
+    val minimumMemoryGb: Int,
+    private val format: Format
+) {
+    val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
+
+    /** What comes before and after the text of the user, see the chat templates of the models. */
+    enum class Format(val system: String, val user: String, val answer: String) {
+        GEMMA("<|turn>system\n", "<turn|>\n<|turn>user\n", "<turn|>\n<|turn>model\n"),
+        // The empty thoughts make the model answer at once
+        QWEN(CHATML_SYSTEM, CHATML_USER, "$CHATML_ANSWER<think>\n\n</think>\n\n"),
+        LFM(CHATML_SYSTEM, CHATML_USER, "$CHATML_ANSWER<think></think>")
+    }
+
+    fun before(instructions: String) = format.system + instructions + format.user
+    fun after() = format.answer
+
+    companion object {
+        private const val CHATML_SYSTEM = "<|im_start|>system\n"
+        private const val CHATML_USER = "<|im_end|>\n<|im_start|>user\n"
+        private const val CHATML_ANSWER = "<|im_end|>\n<|im_start|>assistant\n"
+
+        val all = listOf(
+            SummaryModel(
+                "gemma-4-e2b", "Gemma 4 E2B",
+                "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
+                "gemma-4-E2B-it-Q4_K_M.gguf",
+                "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+                megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA
+            ),
+            SummaryModel(
+                "qwen3.5-2b", "Qwen3.5 2B",
+                "unsloth/Qwen3.5-2B-GGUF", "802854bfd388ed92748de119df31327962811548",
+                "Qwen3.5-2B-Q4_K_M.gguf",
+                "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+                megabytes = 1280, minimumMemoryGb = 6, Format.QWEN
+            ),
+            SummaryModel(
+                "lfm3-1.7b", "LFM3 1.7B",
+                "LiquidAI/LFM3-1.7B-GGUF", "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf",
+                "LFM3-1.7B-Q4_K_M.gguf",
+                "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+                megabytes = 1100, minimumMemoryGb = 6, Format.LFM
+            ),
+            SummaryModel(
+                "qwen3.5-0.8b", "Qwen3.5 0.8B",
+                "unsloth/Qwen3.5-0.8B-GGUF", "ed4bdcdbcce9f095bb49e8759176c64e45fa294b",
+                "Qwen3.5-0.8B-Q4_K_M.gguf",
+                "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+                megabytes = 533, minimumMemoryGb = 4, Format.QWEN
+            )
+        )
+
+        fun find(id: String?): SummaryModel? = all.firstOrNull { it.id == id }
+    }
+}

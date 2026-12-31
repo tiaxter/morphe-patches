@@ -34,6 +34,18 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Libraries that are not in git. They must be there before any Gradle build.
+      - name: Restore native libraries
+        uses: actions/cache@v5
+        id: native
+        with:
+          path: patches/src/main/resources/whatsposed/summary/lib
+          key: summary-${{ hashFiles('native/build-summary.sh', 'native/summary/**') }}
+
+      - name: Build native libraries
+        if: steps.native.outputs.cache-hit != 'true'
+        run: native/build-summary.sh
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
