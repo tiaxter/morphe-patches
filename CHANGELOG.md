@@ -1,3 +1,9 @@
+## [1.11.0-dev.7](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Add Gemma 4 E4B for voice message summaries ([#19](https://github.com/tiaxter/morphe-patches/issues/19)) ([7022b0f](https://github.com/tiaxter/morphe-patches/commit/7022b0fdaeeff52575597ea30e24ee804c9fa1b4))
+
 ## [1.11.0-dev.6](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.5...v1.11.0-dev.6) (2026-12-31)
 
 ### 🐛 Bug Fixes
