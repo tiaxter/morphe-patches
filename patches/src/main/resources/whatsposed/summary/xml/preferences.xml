@@ -11,4 +11,11 @@
         app:key="summary_model"
         app:summary="@string/summary_model_sum"
         app:title="@string/summary_model" />
+
+    <rikka.material.preference.MaterialSwitchPreference
+        android:defaultValue="false"
+        android:dependency="audio_transcription"
+        app:key="summary_details"
+        app:summary="@string/summary_details_sum"
+        app:title="@string/summary_details" />
 </PreferenceScreen>

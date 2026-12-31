@@ -11,6 +11,10 @@
     <string name="summary_model_qwen">Qwen3.5 2B: balanced (1.3 GB)</string>
     <string name="summary_model_lfm">LFM3 1.7B: experimental (1.1 GB)</string>
     <string name="summary_model_qwen_small">Qwen3.5 0.8B: light, less accurate (0.5 GB)</string>
+    <string name="summary_details">Summary details</string>
+    <string name="summary_details_sum">Shows below each summary the model, whether it ran on the GPU, and how long it took. Restart WhatsApp after changing it.</string>
+    <string name="summary_details_no_gpu">CPU (the GPU does not work)</string>
+    <string name="summary_details_time">%1$s s (%2$s s to load)</string>
     <string name="summary_button">Summarize</string>
     <string name="summary_title">Summary</string>
     <string name="summary_preparing">Preparing the model…</string>
