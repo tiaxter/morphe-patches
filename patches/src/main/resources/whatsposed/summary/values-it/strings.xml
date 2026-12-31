@@ -23,4 +23,8 @@
     <string name="summary_download_failed">Download non riuscito. Tocca per riprovare</string>
     <string name="summary_no_memory">Il modello è stato chiuso, forse per poca memoria. Tocca per riprovare</string>
     <string name="summary_no_service">WhatsPosed non risponde. Aprilo una volta e riprova</string>
+    <string name="summary_transcribe">Trascrivi</string>
+    <string name="summary_transcribing">Trascrivo…</string>
+    <string name="summary_no_audio">Prima scarica il messaggio vocale</string>
+    <string name="summary_transcription_failed">Trascrizione non riuscita</string>
 </resources>

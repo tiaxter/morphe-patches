@@ -60,7 +60,7 @@ private val voiceSummaryResourcePatch = resourcePatch {
 @Suppress("unused")
 val voiceSummaryPatch = patch(
     name = "Voice message summary",
-    description = "Adds a button below the transcript of long voice messages that summarizes it on the device. " +
+    description = "Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. " +
         "The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 3.1 GB). " +
         "Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model.",
     default = true
@@ -80,6 +80,13 @@ val voiceSummaryPatch = patch(
             UNOBFUSCATOR, "loadTranscriptionRequestConstructor", listOf(CLASS_LOADER),
             "Ljava/lang/reflect/Constructor;"
         )
+        checkMethod(
+            UNOBFUSCATOR, "loadTranscriptionEligibleMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
+        )
+        checkMethod(
+            UNOBFUSCATOR, "loadTranscriptionEnqueueMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
+        )
+        checkMethod(MESSAGE, "getMediaFile", listOf(), "Ljava/io/File;")
         checkMethod(MESSAGE, "<init>", listOf("Ljava/lang/Object;"))
         checkMethod(MESSAGE, "getRowId", listOf(), "J")
 

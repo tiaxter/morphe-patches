@@ -174,21 +174,22 @@ stable release.
 
 ## WhatsPosed: voice message summary
 
-Adds a "Summarize" button below the transcript of long voice messages (400 characters or more, about half a minute). The
-summary is written on the device by the model chosen in the WhatsPosed settings, below the transcription provider. It
+Adds two round buttons at the right of the player of voice messages: the first transcribes, the second summarizes, and
+transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize" button is shown below long transcripts
+instead. The summary is written on the device by the model chosen in the WhatsPosed settings, below the transcription provider. It
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
-- No model is chosen at first, so the button is not shown. After choosing one, restart WhatsApp.
+- No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
-- Tap the button while it works to stop it. Hold a finished summary to copy it. Summaries are not saved.
+- Tap the second button again while it works to stop it. Hold a finished summary to copy it. Summaries are not saved.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 
 | Part | Role |
 | --- | --- |
 | `SummaryModel` | The list of models: files, hashes and chat formats |
 | `SummaryPrompt` | What the model is asked |
-| `VoiceSummary`, `VoiceMessages` | The button, in WhatsApp |
+| `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
 | `ModelFiles` | Downloads and checks the models |
 | `native/summary` | [llama.cpp](https://github.com/ggml-org/llama.cpp) and its JNI bridge |
