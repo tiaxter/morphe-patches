@@ -10,6 +10,8 @@ import com.google.ai.edge.litertlm.ResponseCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.Session
 import com.google.ai.edge.litertlm.SessionConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingConfig
+import com.google.ai.edge.litertlm.SpeculativeDecodingMode
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
@@ -27,6 +29,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
 
     override var isOnGpu = gpu.isUsable
         private set
+    override val hasDrafter get() = isOnGpu && gpu.isDrafterUsable
     private var engine = open()
 
     /** Has read [readInstructions]. The summaries use copies of it. */
@@ -34,7 +37,7 @@ internal class LiteRtEngine(private val context: Context, private val file: File
     private var readInstructions: String? = null
 
     private fun open(): Engine {
-        if (isOnGpu) {
+        while (isOnGpu) {
             try {
                 return gpu.use { start(Backend.GPU()) }
             } catch (e: Exception) {
@@ -51,7 +54,10 @@ internal class LiteRtEngine(private val context: Context, private val file: File
                 backend = backend,
                 maxNumTokens = SummaryEngine.MAX_CONTEXT,
                 // What is compiled for the graphics processor is kept there, so the next time it starts sooner
-                cacheDir = context.cacheDir.path
+                cacheDir = context.cacheDir.path,
+                // The summary is as good as without it. It is used only while it is measured to be faster
+                speculativeDecodingConfig =
+                    if (hasDrafter) SpeculativeDecodingConfig(SpeculativeDecodingMode.ADAPTIVE) else null
             )
         )
         engine.initialize()
@@ -59,23 +65,24 @@ internal class LiteRtEngine(private val context: Context, private val file: File
     }
 
     private fun giveUpGpu(cause: Exception) {
-        Log.w(TAG, "The model does not work on the GPU", cause)
-        gpu.isUsable = false
-        isOnGpu = false
+        Log.w(TAG, "The model does not work on the GPU" + if (hasDrafter) " with the drafter" else "", cause)
+        gpu.giveUp()
+        isOnGpu = gpu.isUsable
     }
 
-    /** Repeats [action] on the processor if it fails on the GPU. */
+    /** Repeats [action] if it fails on the GPU: there without the drafter first, and then on the processor. */
     private fun <T> onGpuOrCpu(action: () -> T): T {
-        if (!isOnGpu) return action()
-        try {
-            return gpu.use(action)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            giveUpGpu(e)
+        while (isOnGpu) {
+            try {
+                return gpu.use(action)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                giveUpGpu(e)
+            }
+            close()
+            engine = open()
         }
-        close()
-        engine = open()
         return action()
     }
 
