@@ -174,9 +174,10 @@ stable release.
 
 ## WhatsPosed: voice message summary
 
-Adds two round buttons at the right of the player of voice messages: the first transcribes, the second summarizes, and
-transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize" button is shown below long transcripts
-instead. The summary is written on the device by the model chosen in the WhatsPosed settings, below the transcription provider. It
+Adds two round buttons at the right of the bubble of voice messages, or at its left in those that you sent: the first
+transcribes, the second summarizes, and transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize"
+button is shown below long transcripts instead. The summary is written on the device by the model chosen in the
+WhatsPosed settings, below the transcription provider. It
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
