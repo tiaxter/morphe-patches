@@ -1,3 +1,9 @@
+## [1.11.0-dev.13](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.12...v1.11.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Put the item to summarize the unread messages in the menu ⋮ ([#25](https://github.com/tiaxter/morphe-patches/issues/25)) ([2f5187c](https://github.com/tiaxter/morphe-patches/commit/2f5187cbc5fffb482cacd4dac945da4d53cde79a))
+
 ## [1.11.0-dev.12](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.11...v1.11.0-dev.12) (2026-12-31)
 
 ### 🐛 Bug Fixes
