@@ -1,3 +1,9 @@
+## [1.11.0-dev.17](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.16...v1.11.0-dev.17) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Turn the accelerated GPU off at first, with a setting, and show the words steadily ([#28](https://github.com/tiaxter/morphe-patches/issues/28)) ([88c2e7c](https://github.com/tiaxter/morphe-patches/commit/88c2e7cf36f74c1ba1bc92174c83e068cfdfd119))
+
 ## [1.11.0-dev.16](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.15...v1.11.0-dev.16) (2026-12-31)
 
 ### ✨ New Features
