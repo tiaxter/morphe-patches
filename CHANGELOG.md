@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/tiaxter/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-31)
+
+### ✨ New Features
+
+* Add on-device summaries of voice messages to WhatsPosed ([#10](https://github.com/tiaxter/morphe-patches/issues/10)) ([cfcdfdb](https://github.com/tiaxter/morphe-patches/commit/cfcdfdb5137b031a4a950f53410ff52d94738c79))
+
 ## [1.9.0](https://github.com/tiaxter/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-30)
 
 ### ✨ New Features
