@@ -209,6 +209,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.
   Summaries are not saved.
+- The "Summary details" setting shows below each summary the model, the processor and the time it took.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 
 | Part | Role |

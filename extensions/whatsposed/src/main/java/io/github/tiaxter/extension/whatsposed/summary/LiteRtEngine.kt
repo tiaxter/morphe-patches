@@ -25,7 +25,8 @@ internal class LiteRtEngine(private val context: Context, private val file: File
     private var running: Session? = null
     private var isCancelled = false
 
-    private var isOnGpu = gpu.isUsable
+    override var isOnGpu = gpu.isUsable
+        private set
     private var engine = open()
 
     /** Has read [readInstructions]. The summaries use copies of it. */

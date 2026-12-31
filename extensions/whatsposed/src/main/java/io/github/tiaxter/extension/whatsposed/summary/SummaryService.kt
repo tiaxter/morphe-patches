@@ -27,6 +27,10 @@ class SummaryService : Service() {
     private class Request(val id: Long, val data: Bundle, val client: Messenger?) {
         @Volatile
         var isCancelled = false
+
+        // Used on the worker, after it is created
+        var start = SystemClock.elapsedRealtime()
+        var loadingMs = 0L
     }
 
     private class Failure(val string: String, detail: String? = null) : Exception(detail ?: string)
@@ -119,10 +123,14 @@ class SummaryService : Service() {
         val data = request.data
         val model = SummaryModel.find(data.getString(SummaryProtocol.MODEL)) ?: throw Failure("summary_failed")
         if (!SummaryNative.isSupported) throw Failure("summary_unsupported")
-        if (!files.isInstalled(model) && !fetch(request, model)) return
+        if (!files.isInstalled(model)) {
+            if (!fetch(request, model)) return
+            request.start = SystemClock.elapsedRealtime()
+        }
 
         send(request, SummaryProtocol.PREPARING)
         val engine = load(model)
+        request.loadingMs = SystemClock.elapsedRealtime() - request.start
         use(request, engine) { write(request, model, engine) }
     }
 
@@ -182,7 +190,12 @@ class SummaryService : Service() {
         } ?: return
         val summary = SummaryPrompt.clean(opening + answer)
         if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
-        send(request, SummaryProtocol.DONE) { putString(SummaryProtocol.TEXT, summary) }
+        send(request, SummaryProtocol.DONE) {
+            putString(SummaryProtocol.TEXT, summary)
+            putBoolean(SummaryProtocol.IS_ON_GPU, engine.isOnGpu)
+            putLong(SummaryProtocol.LOADING_MS, request.loadingMs)
+            putLong(SummaryProtocol.TOTAL_MS, SystemClock.elapsedRealtime() - request.start)
+        }
     }
 
     /** Returns whether the model is there now. */

@@ -7,6 +7,9 @@ internal interface SummaryEngine : AutoCloseable {
 
     class TextTooLong(message: String?) : Exception(message)
 
+    /** Whether the model runs on the graphics processor now, and not on the main one. */
+    val isOnGpu: Boolean
+
     /** Stops the other calls, from any thread, until it is set to false. */
     fun setCancelled(cancelled: Boolean)
 
@@ -30,6 +33,7 @@ internal interface SummaryEngine : AutoCloseable {
 /** llama.cpp, on the processor. */
 internal class LlamaEngine(file: File, threads: Int) : SummaryEngine {
 
+    override val isOnGpu = false
     private val handle = SummaryNative.load(file.path.toByteArray(), threads)
 
     override fun setCancelled(cancelled: Boolean) = SummaryNative.setCancelled(handle, cancelled)

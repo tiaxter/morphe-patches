@@ -38,7 +38,7 @@ internal object SummaryProtocol {
     /** The beginning of the summary, in [TEXT]. */
     const val WRITING = 13
 
-    /** * The whole summary, in [TEXT]. */
+    /** * The whole summary, in [TEXT], with [IS_ON_GPU], [LOADING_MS] and [TOTAL_MS]. */
     const val DONE = 14
 
     /** * [TEXT] is the name of a string, and [DETAIL] is for the log. */
@@ -48,4 +48,9 @@ internal object SummaryProtocol {
     const val PERCENT = "percent"
     const val LOW_MEMORY = "low_memory"
     const val DETAIL = "detail"
+    const val IS_ON_GPU = "is_on_gpu"
+
+    /** How long the request waited for the model, which is part of [TOTAL_MS]. Downloads do not count. */
+    const val LOADING_MS = "loading_ms"
+    const val TOTAL_MS = "total_ms"
 }
