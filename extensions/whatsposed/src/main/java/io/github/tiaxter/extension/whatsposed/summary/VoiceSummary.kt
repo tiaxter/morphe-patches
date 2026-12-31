@@ -62,8 +62,10 @@ internal class VoiceSummary private constructor(
     private val transcriptions = HashMap<Long, Transcription>()
     private val rows = WeakHashMap<ViewGroup, VoiceMessages.Message>()
 
-    /** Who has a summary, but wants to see the transcript now. */
-    private val transcriptsShown = HashSet<Long>()
+    /** What was chosen with the buttons. At first the transcript is shown, as WhatsApp does. */
+    private enum class Shown { TRANSCRIPT, SUMMARY, NOTHING }
+
+    private val choices = HashMap<Long, Shown>()
     private val hidden = WeakHashMap<ViewGroup, HiddenView>()
     private val changed = LinkedHashSet<ViewGroup>()
     private var client: SummaryClient? = null
@@ -107,16 +109,29 @@ internal class VoiceSummary private constructor(
         rows[row] = message
         val buttons = MessageButtons.find(row) ?: addButtons(row)
         // Without the buttons there is no way to see the transcript again
-        val isOnlySummary = buttons != null && hasSummary(message.id) && message.id !in transcriptsShown
-        buttons?.show(
-            canTranscribe = message.transcript == null || isOnlySummary,
-            canSummarize = states[message.id] !is State.Done || !isOnlySummary
-        )
+        val isTranscriptShown = buttons == null || isTranscriptShown(message)
+        buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
         updatePanel(row, message, buttons)
-        if (isOnlySummary) {
+        if (!isTranscriptShown) {
             message.transcript?.let { VoiceMessages.findTranscript(row, it) }
                 ?.let { hidden[row] = HiddenView(transcriptBlock(it, row)) }
         }
+    }
+
+    private fun shown(id: Long) = choices[id] ?: Shown.TRANSCRIPT
+
+    private fun isTranscriptShown(message: VoiceMessages.Message) = message.transcript != null &&
+        when (shown(message.id)) {
+            Shown.TRANSCRIPT -> true
+            Shown.SUMMARY -> !hasSummary(message.id)
+            Shown.NOTHING -> false
+        }
+
+    private fun isPanelShown(id: Long) = when (states[id] ?: State.Idle) {
+        is State.Idle -> false
+        is State.Working, is State.Writing -> true
+        is State.Done -> shown(id) == Shown.SUMMARY
+        is State.Failed -> shown(id) != Shown.NOTHING
     }
 
     /** If the summary of [id] is there or on its way, and not only its transcript. */
@@ -153,9 +168,7 @@ internal class VoiceSummary private constructor(
         // Rows are used again for other messages
         val old = row.findViewWithTag<SummaryPanel>(PANEL)
         val transcript = message.transcript?.let { VoiceMessages.findTranscript(row, it) }
-        val isIdle = (states[message.id] ?: State.Idle) is State.Idle
-        val isTranscriptWanted = states[message.id] is State.Done && message.id in transcriptsShown
-        val isNeeded = (!isIdle && !isTranscriptWanted) ||
+        val isNeeded = isPanelShown(message.id) ||
             (buttons == null && (message.transcript?.length ?: 0) >= MIN_LENGTH)
         val position = if (isNeeded) transcript?.let { position(it, row) } ?: buttons?.below() else null
         if (position == null) {
@@ -210,8 +223,10 @@ internal class VoiceSummary private constructor(
             tag = PANEL
             setOnClickListener {
                 guard {
-                    // While it only transcribes, a tap here does not ask for a summary
-                    messages.of(row)?.takeIf { transcriptions[it.id]?.isForSummary != false }
+                    // While it only transcribes, a tap here does not ask for a summary,
+                    // and a tap on the summary does not hide it
+                    messages.of(row)
+                        ?.takeIf { transcriptions[it.id]?.isForSummary != false && states[it.id] !is State.Done }
                         ?.let { onSummarize(context, it) }
                 }
             }
@@ -246,7 +261,7 @@ internal class VoiceSummary private constructor(
 
     private fun set(id: Long, state: State) {
         val old = states.put(id, state)
-        for ((row, message) in shown(id)) {
+        for ((row, message) in rowsOf(id)) {
             val panel = row.findViewWithTag<SummaryPanel>(PANEL)
             // The words arrive quickly, and only the text changes
             if (panel != null && old is State.Writing && state is State.Writing) render(panel, row, message)
@@ -254,27 +269,29 @@ internal class VoiceSummary private constructor(
         }
     }
 
-    private fun refresh(id: Long) = shown(id).forEach { (row, _) -> guard { update(row) } }
+    private fun choose(id: Long, shown: Shown) {
+        choices[id] = shown
+        refresh(id)
+    }
 
-    private fun shown(id: Long) = rows.entries
+    private fun refresh(id: Long) = rowsOf(id).forEach { (row, _) -> guard { update(row) } }
+
+    private fun rowsOf(id: Long) = rows.entries
         .filter { (row, message) -> message.id == id && row.isAttachedToWindow }
         .map { it.key to it.value }
 
     private fun onTranscribe(context: Context, message: VoiceMessages.Message) {
         if (message.transcript == null) {
             if (message.id !in transcriptions) transcribe(context, message, isForSummary = false)
-        } else if (hasSummary(message.id)) {
-            transcriptsShown += message.id
-            refresh(message.id)
+        } else {
+            choose(message.id, if (isTranscriptShown(message)) Shown.NOTHING else Shown.TRANSCRIPT)
         }
     }
 
     private fun onSummarize(context: Context, message: VoiceMessages.Message) {
         val transcription = transcriptions[message.id]
-        if (transcriptsShown.remove(message.id) && hasSummary(message.id)) {
-            refresh(message.id)
-            return
-        }
+        val wasShown = shown(message.id) == Shown.SUMMARY
+        choices[message.id] = Shown.SUMMARY
         when {
             // Only the transcript was asked for until now
             transcription != null && !transcription.isForSummary -> {
@@ -283,10 +300,15 @@ internal class VoiceSummary private constructor(
                 refresh(message.id)
             }
 
-            states[message.id] is State.Done -> return
+            states[message.id] is State.Done ->
+                choose(message.id, if (wasShown) Shown.NOTHING else Shown.SUMMARY)
+
+            // The transcript was chosen in the meantime
+            hasSummary(message.id) && !wasShown -> refresh(message.id)
             states[message.id] is State.Working || states[message.id] is State.Writing -> {
                 transcriptions.remove(message.id)
                 requests.remove(message.id)?.let { client?.cancel(it) }
+                choices.remove(message.id)
                 set(message.id, State.Idle)
             }
 
@@ -381,7 +403,11 @@ internal class VoiceSummary private constructor(
 
             SummaryProtocol.PREPARING -> set(message.id, State.Working(context.text("summary_preparing")))
             SummaryProtocol.WRITING -> set(message.id, State.Writing(text))
-            SummaryProtocol.DONE -> set(message.id, State.Done(text))
+            SummaryProtocol.DONE -> {
+                choices[message.id] = Shown.SUMMARY
+                set(message.id, State.Done(text))
+            }
+
             SummaryProtocol.FAILED -> {
                 Log.w(TAG, "No summary: $text ${data.getString(SummaryProtocol.DETAIL)}")
                 set(message.id, State.Failed(context.text(text)))

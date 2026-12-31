@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -18,14 +19,11 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
     /** The colour of the circles. */
     private var background = 0
 
-    fun show(canTranscribe: Boolean, canSummarize: Boolean) {
+    /** The icon of what is shown is crossed out, because a tap hides it. */
+    fun show(isTranscriptShown: Boolean, isSummaryShown: Boolean) {
         column.visibility = View.VISIBLE
-        listOf(canTranscribe, canSummarize).forEachIndexed { index, isEnabled ->
-            val button = column.getChildAt(index) as ImageView
-            button.isEnabled = isEnabled
-            // The circle stays opaque, because the wallpaper is behind it
-            button.imageAlpha = if (isEnabled) 255 else 90
-        }
+        column.getChildAt(0).isSelected = isTranscriptShown
+        column.getChildAt(1).isSelected = isSummaryShown
     }
 
     /** The place right below the player, in the bubble. */
@@ -110,7 +108,11 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
             }
             val ripple = ColorStateList.valueOf(iconColor and 0xFFFFFF or (0x55 shl 24))
             button.background = RippleDrawable(ripple, circle, null)
-            button.setImageDrawable(Icon(row.dp(ICON_SIZE), iconColor, icon))
+            button.setImageDrawable(StateListDrawable().apply {
+                val size = row.dp(ICON_SIZE)
+                addState(intArrayOf(android.R.attr.state_selected), Icon(size, iconColor, icon, isSlashed = true))
+                addState(intArrayOf(), Icon(size, iconColor, icon))
+            })
         }
     }
 

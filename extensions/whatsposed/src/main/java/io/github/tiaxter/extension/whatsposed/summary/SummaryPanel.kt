@@ -35,7 +35,7 @@ internal class SummaryPanel(context: Context, textColor: Int) : LinearLayout(con
         addView(title, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(body, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(7) })
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-            .apply { setMargins(dp(4), dp(6), dp(4), dp(6)) }
+            .apply { setMargins(dp(10), dp(6), dp(10), dp(6)) }
     }
 
     /** Without a [text] there is only the [label]. */
