@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T15:13:49",
-  "description": "## [1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.10...v1.11.0-dev.11) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Summarize the unread messages of a chat from the list ([#17](https://github.com/tiaxter/morphe-patches/issues/17)) ([ca6fd81](https://github.com/tiaxter/morphe-patches/commit/ca6fd81512a7c865c0b9547c5531ad6d94178bcb))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.11/patches-1.11.0-dev.11.mpp",
+  "created_at": "2026-12-31T15:44:02",
+  "description": "## [1.11.0-dev.12](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.11...v1.11.0-dev.12) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **WhatsPosed:** Show the item to summarize the unread messages of a chat ([#24](https://github.com/tiaxter/morphe-patches/issues/24)) ([cbbf51c](https://github.com/tiaxter/morphe-patches/commit/cbbf51ca678fcb8b6f07414a842257f11dd678c0))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.12/patches-1.11.0-dev.12.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.11"
+  "version": "1.11.0-dev.12"
 }
