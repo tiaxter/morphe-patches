@@ -98,7 +98,7 @@ How it works, in `extensions/whatsposed/.../unread/`:
 
 | Part | Depends on |
 | --- | --- |
-| `ChatMenu` | The ids `action_mode_bar` and `action_mode_close_button`, and the names of the activities with the list |
+| `ChatMenu` | The ids `action_mode_bar` and `action_mode_close_button`, and the names of the activities with the list. A hook of `setShowAsAction` keeps the item out of the bar |
 | `ChatSelection` | The field with the selected chats in `ConversationsFragment`, found by following the objects from the menu, because most names change with every version |
 | `UnreadMessages` | The tables `chat`, `message`, `jid` and `jid_map` of `msgstore.db` |
 | `Contacts` | `WaContactWpp` of WhatsPosed; the patch checks that it exists |
