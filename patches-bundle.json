@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T13:40:07",
-  "description": "## [1.11.0-dev.3](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Show or hide the transcript and the summary of voice messages ([#14](https://github.com/tiaxter/morphe-patches/issues/14)) ([cce0f02](https://github.com/tiaxter/morphe-patches/commit/cce0f028197ff335d7845d20ddcfe4a57e094e6a))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.3/patches-1.11.0-dev.3.mpp",
+  "created_at": "2026-12-31T13:49:32",
+  "description": "## [1.11.0-dev.4](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **WhatsPosed:** Improve the prompt of the voice message summaries ([#15](https://github.com/tiaxter/morphe-patches/issues/15)) ([c5996ff](https://github.com/tiaxter/morphe-patches/commit/c5996ff2917737c5ba6b3e81b3184c262e731eec))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.4/patches-1.11.0-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.3"
+  "version": "1.11.0-dev.4"
 }
