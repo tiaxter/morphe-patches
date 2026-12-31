@@ -42,7 +42,7 @@ internal class VoiceSummary private constructor(
         object Idle : State
         class Working(val label: String) : State
         class Writing(val text: String) : State
-        class Done(val text: String) : State
+        class Done(val text: String, val details: String) : State
         class Failed(val label: String) : State
     }
 
@@ -258,7 +258,10 @@ internal class VoiceSummary private constructor(
             is State.Idle -> panel.show(context.text("summary_button"), null, accent, isError = false)
             is State.Working -> panel.show(state.label, null, accent, isError = false)
             is State.Writing -> panel.show(title, "${state.text}…", accent, isError = false)
-            is State.Done -> panel.show(title, state.text, accent, isError = false)
+            is State.Done -> panel.show(
+                title, state.text, accent, isError = false,
+                note = state.details.takeIf { preferences.getBoolean(PREF_DETAILS, false) }
+            )
             is State.Failed -> panel.show(state.label, null, accent, isError = true)
         }
     }
@@ -418,7 +421,7 @@ internal class VoiceSummary private constructor(
             SummaryProtocol.WRITING -> set(message.id, State.Writing(text))
             SummaryProtocol.DONE -> {
                 choices[message.id] = Shown.SUMMARY
-                set(message.id, State.Done(text))
+                set(message.id, State.Done(text, details(context, model, data)))
             }
 
             SummaryProtocol.FAILED -> {
@@ -426,6 +429,20 @@ internal class VoiceSummary private constructor(
                 set(message.id, State.Failed(context.text(text)))
             }
         }
+    }
+
+    /** How the summary was written: "Gemma 4 E2B · CPU · 6.2 s (2.1 s to load)". */
+    private fun details(context: Context, model: SummaryModel, data: Bundle): String {
+        val processor = when {
+            data.getBoolean(SummaryProtocol.IS_ON_GPU) -> "GPU"
+            model.usesGpu -> context.text("summary_details_no_gpu")
+            else -> "CPU"
+        }
+        fun seconds(key: String) = String.format(Locale.getDefault(), "%.1f", data.getLong(key) / 1000f)
+        val time = context.text(
+            "summary_details_time", seconds(SummaryProtocol.TOTAL_MS), seconds(SummaryProtocol.LOADING_MS)
+        )
+        return "${model.name.removeSuffix(" (GPU)")} · $processor · $time"
     }
 
     private fun askToDownload(
@@ -473,6 +490,7 @@ internal class VoiceSummary private constructor(
         private const val PANEL = "VoiceSummaryPanel"
         const val BUTTONS = "VoiceSummaryButtons"
         private const val PREF_MODEL = "summary_model"
+        private const val PREF_DETAILS = "summary_details"
         private const val MAX_SUMMARIES = 200
 
         // Only for the button below the transcript: less is read faster than it is summarized
