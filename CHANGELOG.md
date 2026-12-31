@@ -1,3 +1,9 @@
+## [1.11.0-dev.6](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.5...v1.11.0-dev.6) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Write voice message summaries in the third person, and hide the question about the transcript ([#18](https://github.com/tiaxter/morphe-patches/issues/18)) ([dc0c5cc](https://github.com/tiaxter/morphe-patches/commit/dc0c5ccb75ed348860fa468bb0f91aaca6a76977))
+
 ## [1.11.0-dev.5](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-31)
 
 ### 🐛 Bug Fixes
