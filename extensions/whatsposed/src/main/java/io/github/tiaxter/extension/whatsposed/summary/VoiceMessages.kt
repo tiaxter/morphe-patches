@@ -3,6 +3,7 @@ package io.github.tiaxter.extension.whatsposed.summary
 import android.text.Spanned
 import android.text.style.ClickableSpan
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
@@ -149,21 +150,32 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
             return null
         }
 
-        /** The question of WhatsApp below a transcript, if it was useful: the only text with two links in it. */
-        fun findFeedback(row: ViewGroup, transcript: TextView): TextView? {
-            val views = ArrayDeque<ViewGroup>().apply { add(row) }
-            while (views.isNotEmpty()) {
-                val group = views.removeFirst()
-                for (i in 0 until group.childCount) {
-                    val child = group.getChildAt(i)
-                    if (child is ViewGroup) views += child
-                    if (child !is TextView || child === transcript || !child.isShown) continue
-                    val text = child.text as? Spanned ?: continue
-                    if (text.getSpans(0, text.length, ClickableSpan::class.java).size == 2) return child
+        /**
+         * What WhatsApp writes below [transcript], such as the question if it was useful: the texts with links, and
+         * those with words that come after it. The time of the message has numbers.
+         */
+        fun findNotes(row: ViewGroup, transcript: TextView): List<TextView> {
+            val notes = mutableListOf<TextView>()
+            var isAfter = false
+            fun isNote(view: TextView) = view.isShown && words.containsMatchIn(view.text) &&
+                view.text.none { it.isDigit() } && (isAfter || hasLinks(view.text))
+
+            fun visit(view: View) {
+                when {
+                    view === transcript -> isAfter = true
+                    view is SummaryPanel -> return
+                    view is ViewGroup -> for (i in 0 until view.childCount) visit(view.getChildAt(i))
+                    view is TextView && isNote(view) -> notes += view
                 }
             }
-            return null
+            visit(row)
+            return notes
         }
+
+        private fun hasLinks(text: CharSequence) =
+            text is Spanned && text.getSpans(0, text.length, ClickableSpan::class.java).isNotEmpty()
+
+        private val words = Regex("\\p{L}{3}")
 
         private fun normalize(text: CharSequence) =
             text.toString().trim().trimStart('"', '“').replace(Regex("\\s+"), " ")
