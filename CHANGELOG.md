@@ -1,3 +1,9 @@
+## [1.11.0-dev.15](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.14...v1.11.0-dev.15) (2026-12-31)
+
+### ✨ New Features
+
+* **WhatsPosed:** Save the voice message summaries and write them faster on the GPU ([#23](https://github.com/tiaxter/morphe-patches/issues/23)) ([d787282](https://github.com/tiaxter/morphe-patches/commit/d7872827965734e527a0fec5f11cbea617576eae))
+
 ## [1.11.0-dev.14](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.13...v1.11.0-dev.14) (2026-12-31)
 
 ### 🐛 Bug Fixes
