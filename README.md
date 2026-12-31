@@ -183,7 +183,9 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
   the new one is ready, or when the settings are opened with summaries turned off.
-- Tap the second button again while it works to stop it. Hold a finished summary to copy it. Summaries are not saved.
+- Tap the second button again while it works to stop it. Hold a finished summary to copy it.
+- The summary takes the place of the transcript. The first button shows the transcript again, the second the summary.
+  Summaries are not saved.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 
 | Part | Role |

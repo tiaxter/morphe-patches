@@ -65,6 +65,15 @@ internal class Icon(private val size: Int, color: Int, private val path: Path) :
             close()
         }
 
+        /** An exclamation mark in a circle. */
+        fun warning() = Path().apply {
+            addCircle(12f, 12f, 9f, Path.Direction.CW)
+            moveTo(12f, 7.5f)
+            lineTo(12f, 12.5f)
+            moveTo(12f, 16f)
+            lineTo(12f, 16.1f)
+        }
+
         /** Lines of text. */
         fun transcript() = Path().apply {
             for ((y, end) in listOf(6f to 20f, 10f to 20f, 14f to 20f, 18f to 13f)) {
