@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T16:28:27",
-  "description": "## [1.11.0-dev.16](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.15...v1.11.0-dev.16) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Show the summary of the unread messages in a card of its own ([#27](https://github.com/tiaxter/morphe-patches/issues/27)) ([01c1d7c](https://github.com/tiaxter/morphe-patches/commit/01c1d7c3754886bdfd3faa729f43488cfe49a511))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.16/patches-1.11.0-dev.16.mpp",
+  "created_at": "2026-12-31T16:43:42",
+  "description": "## [1.11.0-dev.17](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.16...v1.11.0-dev.17) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* **WhatsPosed:** Turn the accelerated GPU off at first, with a setting, and show the words steadily ([#28](https://github.com/tiaxter/morphe-patches/issues/28)) ([88c2e7c](https://github.com/tiaxter/morphe-patches/commit/88c2e7cf36f74c1ba1bc92174c83e068cfdfd119))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.17/patches-1.11.0-dev.17.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.16"
+  "version": "1.11.0-dev.17"
 }
