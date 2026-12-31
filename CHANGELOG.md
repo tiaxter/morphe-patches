@@ -1,3 +1,9 @@
+## [1.11.0-dev.2](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Show only the summary, and match the voice message buttons to the theme ([#13](https://github.com/tiaxter/morphe-patches/issues/13)) ([eb370ac](https://github.com/tiaxter/morphe-patches/commit/eb370ac209911eba05ef3eb7375246a26ce9e90e))
+
 ## [1.11.0-dev.1](https://github.com/tiaxter/morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-31)
 
 ### ✨ New Features
