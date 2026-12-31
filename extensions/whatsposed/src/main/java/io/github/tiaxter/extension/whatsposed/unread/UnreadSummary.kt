@@ -52,7 +52,7 @@ internal class UnreadSummary private constructor(
     private fun open(name: String?, conversation: Conversation) {
         if (activity.isFinishing || activity.isDestroyed) return
         val dialog = UnreadDialog(
-            activity, WindowColors.overList(activity, accent(activity)), text("summary_title"), name
+            activity, WindowColors.overList(activity, accent(activity)), name ?: text("summary_title")
         ) {
             isClosed = true
             request?.let(client::cancel)
@@ -60,7 +60,11 @@ internal class UnreadSummary private constructor(
         this.dialog = dialog
         dialog.setNote(
             listOfNotNull(
-                text("unread_read", conversation.lines.size),
+                when (val count = conversation.lines.size) {
+                    0 -> null
+                    1 -> text("unread_read_one")
+                    else -> text("unread_read", count)
+                },
                 conversation.voices.takeIf { it > 0 }?.let { text("unread_voices", it) },
                 conversation.others.takeIf { it > 0 }?.let { text("unread_others", it) }
             ).joinToString("\n")

@@ -135,6 +135,12 @@ internal class Icon(
             lineTo(6f, 18f)
         }
 
+        fun check() = Path().apply {
+            moveTo(5f, 12.5f)
+            lineTo(10f, 17.5f)
+            lineTo(19f, 7f)
+        }
+
         fun chevronUp() = Path().apply {
             moveTo(6f, 15f)
             lineTo(12f, 9f)

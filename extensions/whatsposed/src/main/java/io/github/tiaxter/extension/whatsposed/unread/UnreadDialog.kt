@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -29,9 +30,7 @@ import kotlin.math.min
 internal class UnreadDialog(
     private val activity: Activity,
     private val colors: WindowColors,
-    label: String,
-    /** The name of the chat, if known. */
-    name: String?,
+    title: String,
     onClosed: () -> Unit
 ) {
     private val screen = activity.resources.displayMetrics
@@ -52,33 +51,30 @@ internal class UnreadDialog(
         isVerticalFadingEdgeEnabled = true
         addView(body, ViewGroup.LayoutParams(MATCH, WRAP))
     }
-    private val buttonIcon = ImageView(activity)
-    private val buttonLabel = text(16f, WindowColors.textOn(colors.accent), isMedium = true)
-    private val button = LinearLayout(activity).apply {
+
+    /** Only there with the result. */
+    private val copy = icon(Icon.copy(), colors.accent, android.R.string.copy) { copyText() }.apply {
+        visibility = View.GONE
+    }
+    private val button = text(16f, WindowColors.textOn(colors.accent), isMedium = true).apply {
         gravity = Gravity.CENTER
         background = RippleDrawable(
-            ColorStateList.valueOf(buttonLabel.currentTextColor and 0xFFFFFF or (0x33 shl 24)),
-            rounded(colors.accent, 24), null
+            ColorStateList.valueOf(currentTextColor and 0xFFFFFF or (0x33 shl 24)), rounded(colors.accent, 24), null
         )
-        addView(buttonIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(8) })
-        addView(buttonLabel)
     }
 
     private val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar)
 
     init {
-        val outline = colors.text and 0xFFFFFF or (0x1A shl 24)
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(20))
-            background = rounded(colors.surface, 28).apply {
-                setStroke(dp(1), outline)
-            }
-            addView(header(label, name))
-            add(status, 18)
+            setPadding(dp(20), dp(18), dp(10), dp(22))
+            background = rounded(colors.surface, 28)
+            // The icons have a margin of their own, for the touch
+            addView(header(title))
+            add(status, 14)
             add(bar, 4)
-            add(scroll, 16)
-            add(note, 14)
+            add(scroll, 14)
             add(button, 20, dp(48))
         }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -98,34 +94,28 @@ internal class UnreadDialog(
         dialog.show()
     }
 
-    private fun header(label: String, name: String?) = LinearLayout(activity).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        addView(ImageView(activity).apply {
-            scaleType = ImageView.ScaleType.CENTER
-            background = rounded(translucentAccent, 22)
-            setImageDrawable(Icon(dp(24), colors.accent, Icon.sparkles()))
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+    private fun header(title: String) = LinearLayout(activity).apply {
+        gravity = Gravity.TOP
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(text(19f, colors.text, isMedium = true).apply {
-                text = name ?: label
+                text = title
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             })
-            if (name != null) addView(text(13f, colors.secondaryText).apply { text = label })
-        }, LinearLayout.LayoutParams(0, WRAP, 1f).apply {
-            marginStart = dp(14)
-            marginEnd = dp(8)
-        })
-        addView(ImageView(activity).apply {
-            scaleType = ImageView.ScaleType.CENTER
-            background = RippleDrawable(
-                ColorStateList.valueOf(translucentAccent), null, rounded(Color.WHITE, 22)
-            )
-            setImageDrawable(Icon(dp(22), colors.secondaryText, Icon.close()))
-            contentDescription = activity.getText(android.R.string.cancel)
-            setOnClickListener { dialog.dismiss() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+            addView(note)
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        addView(copy, LinearLayout.LayoutParams(dp(44), dp(44)))
+        addView(icon(Icon.close(), colors.secondaryText, android.R.string.cancel) { dialog.dismiss() },
+            LinearLayout.LayoutParams(dp(44), dp(44)))
+    }
+
+    private fun icon(path: Path, color: Int, description: Int, onClick: () -> Unit) = ImageView(activity).apply {
+        scaleType = ImageView.ScaleType.CENTER
+        background = RippleDrawable(ColorStateList.valueOf(translucentAccent), null, rounded(Color.WHITE, 22))
+        setImageDrawable(Icon(dp(22), color, path))
+        contentDescription = activity.getText(description)
+        setOnClickListener { onClick() }
     }
 
     /** What was read and what was not. */
@@ -138,30 +128,33 @@ internal class UnreadDialog(
         this.status.change(status)
         if (bar.isIndeterminate != (percent == null)) bar.isIndeterminate = percent == null
         if (percent != null) bar.progress = percent
-        show(isWorking = true, written, null, null)
+        show(isWorking = true, written, null)
     }
 
     /** [action] is a button with its label. */
     fun showMessage(text: String, action: Pair<CharSequence, () -> Unit>? = null) =
-        show(isWorking = false, text, action, null)
+        show(isWorking = false, text, action)
 
     fun showResult(text: String) {
         body.setTextIsSelectable(true)
-        show(isWorking = false, text, activity.getText(android.R.string.copy) to {
-            activity.getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText(null, text))
-        }, Icon(dp(20), buttonLabel.currentTextColor, Icon.copy()))
+        show(isWorking = false, text, null)
+        copy.visibility = View.VISIBLE
     }
 
-    private fun show(isWorking: Boolean, text: String, action: Pair<CharSequence, () -> Unit>?, icon: Icon?) {
+    private fun copyText() {
+        activity.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText(null, body.text.toString()))
+        copy.setImageDrawable(Icon(dp(22), colors.accent, Icon.check()))
+        copy.postDelayed({ copy.setImageDrawable(Icon(dp(22), colors.accent, Icon.copy())) }, COPIED_MS)
+    }
+
+    private fun show(isWorking: Boolean, text: String, action: Pair<CharSequence, () -> Unit>?) {
         status.showIf(isWorking)
         bar.showIf(isWorking)
         body.change(text)
         scroll.showIf(text.isNotEmpty())
         button.showIf(action != null)
-        buttonIcon.showIf(icon != null)
-        buttonIcon.setImageDrawable(icon)
-        buttonLabel.text = action?.first
+        button.text = action?.first
         button.setOnClickListener { action?.second?.invoke() }
     }
 
@@ -174,7 +167,10 @@ internal class UnreadDialog(
     }
 
     private fun LinearLayout.add(view: View, top: Int, height: Int = WRAP) =
-        addView(view, LinearLayout.LayoutParams(MATCH, height).apply { topMargin = dp(top) })
+        addView(view, LinearLayout.LayoutParams(MATCH, height).apply {
+            topMargin = dp(top)
+            marginEnd = dp(10)
+        })
 
     private fun text(size: Float, color: Int, isMedium: Boolean = false) = TextView(activity).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
@@ -192,5 +188,6 @@ internal class UnreadDialog(
     private companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        private const val COPIED_MS = 1500L
     }
 }

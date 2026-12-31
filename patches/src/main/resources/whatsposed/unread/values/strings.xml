@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="unread_summarize">Summarize unread messages</string>
-    <string name="unread_read">Text messages summarized: %1$d</string>
+    <string name="unread_read">Summary of %1$d messages</string>
+    <string name="unread_read_one">Summary of 1 message</string>
     <string name="unread_voices">Voice messages left out: %1$d</string>
     <string name="unread_others">Other messages without text left out: %1$d</string>
     <string name="unread_nothing">There is no text to summarize in the unread messages</string>
