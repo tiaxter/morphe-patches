@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unread_summarize">Riassumi messaggi non letti</string>
+    <string name="unread_read">Messaggi di testo letti: %1$d</string>
+    <string name="unread_voices">Vocali esclusi: %1$d</string>
+    <string name="unread_others">Altri messaggi senza testo esclusi: %1$d</string>
+    <string name="unread_nothing">Nei messaggi non letti non c\'è testo da riassumere</string>
+    <string name="unread_part">Parte %1$d di %2$d</string>
+    <string name="unread_retry">Riprova</string>
+</resources>

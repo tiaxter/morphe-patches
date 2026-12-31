@@ -369,14 +369,14 @@ internal class VoiceSummary private constructor(
         val model = selectedModel() ?: return
         val transcript = message.transcript ?: return
         val application = context.applicationContext
-        val client = client ?: SummaryClient(
-            application, application.resources.getResourcePackageName(knownStringId)
-        ).also { client = it }
+        val client = client ?: SummaryClient.get(application, knownStringId).also { client = it }
         val language = Resources.getSystem().configuration.locales[0].getDisplayLanguage(Locale.ENGLISH)
         val title = if (mayDownload) application.text("summary_download_title", model.name) else null
 
         set(message.id, State.Working(application.text("summary_preparing")))
-        requests[message.id] = client.summarize(model, transcript, language, title) { what, data ->
+        requests[message.id] = client.summarize(
+            model, transcript, language, title, SummaryProtocol.KIND_VOICE
+        ) { what, data ->
             guard { onAnswer(context, message, model, what, data) }
         }
     }

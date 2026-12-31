@@ -128,6 +128,7 @@ class SummaryService : Service() {
     private fun write(request: Request, model: SummaryModel) {
         val language = request.data.getString(SummaryProtocol.LANGUAGE) ?: "the language of the transcript"
         val text = request.data.getString(SummaryProtocol.TEXT).orEmpty()
+        val kind = request.data.getInt(SummaryProtocol.KIND)
         val listener = object : SummaryNative.Listener {
             private var lastSent = 0L
 
@@ -144,9 +145,9 @@ class SummaryService : Service() {
         val answer = try {
             SummaryNative.summarize(
                 handle,
-                model.before(SummaryPrompt.instructions(language, text)).toByteArray(),
+                model.before(SummaryPrompt.instructions(kind, language, text)).toByteArray(),
                 text.toByteArray(),
-                (SummaryPrompt.reminder(language, text) + model.after()).toByteArray(),
+                (SummaryPrompt.reminder(kind, language, text) + model.after()).toByteArray(),
                 MAX_TOKENS, MAX_CONTEXT, listener
             )
         } catch (e: IllegalArgumentException) {
