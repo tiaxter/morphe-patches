@@ -19,8 +19,11 @@
     <string name="summary_unload">When to remove the model from memory</string>
     <string name="summary_unload_sum">While it is loaded, the next summary starts at once, but less memory is left for other apps. Restart WhatsApp after changing it.\n\nSelected: %s</string>
     <string name="summary_unload_summary">Right after the summary</string>
+    <string name="summary_unload_unused">5 minutes after the last summary</string>
     <string name="summary_unload_closing">5 minutes after leaving WhatsApp</string>
     <string name="summary_unload_never">Never, until WhatsApp is closed</string>
+    <string name="summary_save_battery">Save battery</string>
+    <string name="summary_save_battery_sum">Does not load the model early if the battery is below 20% and not charging, or in battery saver mode. Restart WhatsApp after changing it.</string>
     <string name="summary_drafter">Accelerated GPU (experimental)</string>
     <string name="summary_drafter_sum">A small model that comes with Gemma drafts the words, and Gemma checks them. On some phones it writes faster, on others slower. Only for the models on the GPU. Restart WhatsApp after changing it.</string>
     <string name="summary_details">Summary details</string>

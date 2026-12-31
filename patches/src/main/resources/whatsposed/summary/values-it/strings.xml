@@ -19,8 +19,11 @@
     <string name="summary_unload">Quando togliere il modello dalla memoria</string>
     <string name="summary_unload_sum">Finché è caricato il riassunto successivo parte subito, ma resta meno memoria per le altre app. Riavvia WhatsApp dopo averlo cambiato.\n\nScelto: %s</string>
     <string name="summary_unload_summary">Subito dopo il riassunto</string>
+    <string name="summary_unload_unused">5 minuti dopo l\'ultimo riassunto</string>
     <string name="summary_unload_closing">5 minuti dopo essere uscito da WhatsApp</string>
     <string name="summary_unload_never">Mai, finché WhatsApp non viene chiuso</string>
+    <string name="summary_save_battery">Risparmia batteria</string>
+    <string name="summary_save_battery_sum">Non carica il modello in anticipo se la batteria è sotto il 20% e non è in carica, o se è attivo il risparmio energetico. Riavvia WhatsApp dopo averlo cambiato.</string>
     <string name="summary_drafter">GPU accelerata (sperimentale)</string>
     <string name="summary_drafter_sum">Un modellino incluso in Gemma propone le parole e Gemma le controlla. Su alcuni telefoni scrive più in fretta, su altri più lentamente. Solo per i modelli sulla GPU. Riavvia WhatsApp dopo averlo cambiato.</string>
     <string name="summary_details">Dettagli del riassunto</string>

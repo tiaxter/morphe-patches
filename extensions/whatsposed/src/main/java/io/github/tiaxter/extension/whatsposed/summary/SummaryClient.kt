@@ -39,7 +39,13 @@ internal class SummaryClient private constructor(private val context: Context, p
     private var notAheadUntil = 0L
 
     init {
-        screen?.onChange { if (isBound && listeners.isEmpty()) unbindLater() }
+        screen?.onChange {
+            // The others do not depend on the screen
+            val depends = memory?.unload == ModelMemory.Unload.AFTER_CLOSING || lastUse == Use.AHEAD
+            if (depends && memory?.unload != ModelMemory.Unload.WHEN_UNUSED && isBound && listeners.isEmpty()) {
+                unbindLater()
+            }
+        }
     }
 
     private val answers = Messenger(object : Handler(Looper.getMainLooper()) {
@@ -112,6 +118,7 @@ internal class SummaryClient private constructor(private val context: Context, p
     fun loadAhead(model: SummaryModel, language: String): Boolean {
         if (isBound) return true
         if (screen?.isOn != true || SystemClock.elapsedRealtime() < notAheadUntil) return false
+        if (memory?.mayWorkAhead(context) != true) return false
         preload(model, language, Use.AHEAD)
         return true
     }
@@ -186,6 +193,7 @@ internal class SummaryClient private constructor(private val context: Context, p
         val delay = when (memory?.unload) {
             ModelMemory.Unload.NEVER -> return
             ModelMemory.Unload.AFTER_CLOSING -> if (isOnScreen) return else AFTER_CLOSING_MS
+            ModelMemory.Unload.WHEN_UNUSED -> WHEN_UNUSED_MS
             else -> when (lastUse) {
                 Use.SUMMARY -> AFTER_SUMMARY_MS
                 Use.SOON -> UNUSED_MS
@@ -251,6 +259,7 @@ internal class SummaryClient private constructor(private val context: Context, p
         /** If no summary is asked for in the end. */
         private const val UNUSED_MS = 60_000L
         private const val AFTER_CLOSING_MS = 5 * 60_000L
+        private const val WHEN_UNUSED_MS = 5 * 60_000L
         private const val NOT_AHEAD_MS = 10 * 60_000L
     }
 }

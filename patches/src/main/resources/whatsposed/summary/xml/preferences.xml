@@ -31,6 +31,13 @@
         app:title="@string/summary_unload" />
 
     <rikka.material.preference.MaterialSwitchPreference
+        android:defaultValue="true"
+        android:dependency="audio_transcription"
+        app:key="summary_save_battery"
+        app:summary="@string/summary_save_battery_sum"
+        app:title="@string/summary_save_battery" />
+
+    <rikka.material.preference.MaterialSwitchPreference
         android:defaultValue="false"
         android:dependency="audio_transcription"
         app:key="summary_drafter"

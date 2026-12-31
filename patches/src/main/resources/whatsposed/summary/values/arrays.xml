@@ -35,11 +35,13 @@
     </string-array>
     <string-array name="summary_unload_entries">
         <item>@string/summary_unload_summary</item>
+        <item>@string/summary_unload_unused</item>
         <item>@string/summary_unload_closing</item>
         <item>@string/summary_unload_never</item>
     </string-array>
     <string-array name="summary_unload_values">
         <item>summary</item>
+        <item>unused</item>
         <item>closing</item>
         <item>never</item>
     </string-array>

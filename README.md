@@ -206,8 +206,9 @@ works with every transcription provider and needs the "tinyasr transcription" pa
   the new one is ready, or when the settings are opened with summaries turned off.
 - Two settings choose when the model is loaded and when it leaves the memory. It is loaded when a summary is asked for
   (at first), when WhatsApp opens, or when a chat shows a voice message without a summary. It is closed right after the
-  summary (at first, 10 seconds later, to ask for another one), 5 minutes after leaving WhatsApp, or never, until the
+  summary (at first, 10 seconds later, to ask for another one), 5 minutes after it, 5 minutes after leaving WhatsApp, or never, until the
   process of WhatsApp ends. Android can always close it when it needs memory.
+  With "Save battery", it is not loaded early if the battery is low.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.
