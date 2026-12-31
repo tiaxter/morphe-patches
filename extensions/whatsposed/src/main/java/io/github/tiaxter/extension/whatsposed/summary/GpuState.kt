@@ -20,11 +20,23 @@ internal class GpuState(private val context: Context) {
             state.edit().putString(KEY_BROKEN, if (value) null else VERSION).commit()
         }
 
+    /** Whether the small model that comes with the main one, to write faster, works too. */
+    var isDrafterUsable: Boolean
+        get() = state.getString(KEY_DRAFTER_BROKEN, null) != VERSION
+        private set(value) {
+            state.edit().putString(KEY_DRAFTER_BROKEN, if (value) null else VERSION).commit()
+        }
+
     init {
         if (state.getBoolean(KEY_RUNNING, false)) {
-            if (hasCrashed()) isUsable = false
+            if (hasCrashed()) giveUp()
             state.edit().remove(KEY_RUNNING).commit()
         }
+    }
+
+    /** After a failure: the next attempt is without the drafter, and the one after that without the GPU. */
+    fun giveUp() {
+        if (isDrafterUsable) isDrafterUsable = false else isUsable = false
     }
 
     fun <T> use(action: () -> T): T {
@@ -47,6 +59,7 @@ internal class GpuState(private val context: Context) {
 
     private companion object {
         private const val KEY_BROKEN = "broken"
+        private const val KEY_DRAFTER_BROKEN = "drafter_broken"
         private const val KEY_RUNNING = "running"
 
         /** The one of the patch that adds the service. */
