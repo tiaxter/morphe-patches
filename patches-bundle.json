@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T14:21:14",
-  "description": "## [1.11.0-dev.7](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Add Gemma 4 E4B for voice message summaries ([#19](https://github.com/tiaxter/morphe-patches/issues/19)) ([7022b0f](https://github.com/tiaxter/morphe-patches/commit/7022b0fdaeeff52575597ea30e24ee804c9fa1b4))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.7/patches-1.11.0-dev.7.mpp",
+  "created_at": "2026-12-31T14:41:04",
+  "description": "## [1.11.0-dev.8](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Start voice message summaries sooner ([#20](https://github.com/tiaxter/morphe-patches/issues/20)) ([0c998f7](https://github.com/tiaxter/morphe-patches/commit/0c998f72cc03bef274fa253e98b65f0b9ffdf9a9))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.8/patches-1.11.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.7"
+  "version": "1.11.0-dev.8"
 }
