@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -40,6 +41,8 @@ abstract class FullScreenDialog extends Dialog {
     final Typeface titleFont;
     final Typeface bodyFont;
     final Typeface labelFont;
+    /** Set it before {@link #setUp} to have the button of the backup, if that patch was applied. */
+    boolean hasBackup;
 
     FullScreenDialog(Activity activity) {
         super(activity, android.R.style.Theme_DeviceDefault_Light_NoActionBar);
@@ -66,11 +69,7 @@ abstract class FullScreenDialog extends Dialog {
      * one below both and as wide as the screen. They can be null.
      */
     final void setUp(String title, View below, View notes, View content) {
-        ImageView back = new ImageView(activity);
-        back.setImageDrawable(Shapes.back(TEXT));
-        back.setPadding(dp(14), dp(14), dp(14), dp(14));
-        back.setBackground(new RippleDrawable(ColorStateList.valueOf(PLACEHOLDER), null, null));
-        back.setContentDescription(strings.back);
+        ImageView back = button(Shapes.back(TEXT), strings.back);
         back.setOnClickListener(view -> dismiss());
 
         LinearLayout titles = new LinearLayout(activity);
@@ -95,6 +94,12 @@ abstract class FullScreenDialog extends Dialog {
         bar.setPadding(dp(4), title == null ? 0 : dp(8), dp(16), title == null ? 0 : dp(12));
         bar.addView(back, new LinearLayout.LayoutParams(dp(52), dp(52)));
         bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (hasBackup && HingeBridge.isBackupEnabled()) {
+            ImageView backup = button(Shapes.backup(TEXT), Backup.Texts.get(activity).title);
+            backup.setOnClickListener(view -> Backup.open(activity, this));
+            bar.addView(backup, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            bar.setPadding(dp(4), bar.getPaddingTop(), dp(4), bar.getPaddingBottom());
+        }
 
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.VERTICAL);
@@ -129,6 +134,15 @@ abstract class FullScreenDialog extends Dialog {
                 | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         getWindow().getInsetsController().setSystemBarsAppearance(lightBars, lightBars);
         getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private ImageView button(Drawable icon, String label) {
+        ImageView button = new ImageView(activity);
+        button.setImageDrawable(icon);
+        button.setPadding(dp(14), dp(14), dp(14), dp(14));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(PLACEHOLDER), null, null));
+        button.setContentDescription(label);
+        return button;
     }
 
     final TextView text(String text, int size) {

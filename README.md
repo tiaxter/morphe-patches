@@ -93,7 +93,7 @@ liked. If a message was written with the like, it is shown too, with the photo o
 - Hinge verifies on its servers that the app is the original one, and may limit the account that uses a modified app.
 - Patch the app with its splits (`.apkm`, `.apks`): Hinge does not start with the base APK alone.
 - The history starts empty, and only has profiles shown by the patched app. It is in a database of its own on the
-  device, never in a backup, and is deleted on logout.
+  device and is deleted on logout. The backup patch below keeps a copy.
 - Messages are saved from the version of the patch that added them: older likes have none. Those written with a like
   outside Discover are shown if the person is in the history.
 - Photos are loaded again from Hinge. If one is no longer there, the initial of the name is shown.
@@ -151,11 +151,30 @@ how many of the people you wrote to replied, and which of your photos and prompt
 - A reply is a message received after the first one that you sent. Until a chat is opened, Hinge may only have its last
   message: it is not counted if that is not enough to know.
 - Only ids, dates and your own photos and prompts are saved: no names and no messages. They are in a database of their own
-  on the device, never in a backup, and are deleted on logout.
+  on the device and are deleted on logout. The backup patch below keeps a copy.
 - As above, Hinge may limit the account that uses a modified app.
 
 `HingeDatabase` reads the database of Hinge, `StatsStore` keeps what it finds, `Stats` counts and `StatsDialog` shows it.
 `StatsCheck` checks the counts. Errors are in the log with the tag `HingeStats`.
+
+## Hinge: back up history and statistics
+
+Saves what the two patches above collect in `Download/Hinge`, where it stays if Hinge is uninstalled. A button at the top
+of both screens exports it, restores it, and turns the automatic backup off.
+
+- The automatic backup is made when you leave Hinge, at most once a minute. There is one file, `Hinge_backup_*.zip`: the
+  old one is deleted when the new one is complete. Those exported by hand, `Hinge_export_*.zip`, are never deleted.
+- After Hinge is installed again, tap the button and "Restore", and choose the file. Android does not let an app read the
+  files of an earlier installation on its own, so this cannot be automatic.
+- A restore adds to what is there and never deletes: the same file can be restored twice, or after new profiles were seen.
+- On logout a last backup is made, and it is kept when the history and the statistics are deleted. The next one is a new
+  file, so a new login does not replace it.
+- The photos are not in the backup, only their addresses. If one is no longer on the servers of Hinge, it is not shown.
+- The file is not encrypted. It has names, answers and the messages sent with likes, and other apps with access to the
+  files of the device can read it.
+- As above, Hinge may limit the account that uses a modified app.
+
+`BackupFile` writes and reads the file, and `Backup` does the rest. Errors are in the log with the tag `HingeBackup`.
 
 ## 🛠️ Building locally
 

@@ -230,7 +230,11 @@ final class ObjectCodec {
 
     private Class<?> modelClass(String name) throws ClassNotFoundException {
         Class<?> model = models.get(name);
-        return model != null ? model : Class.forName(name, true, loader);
+        if (model != null) return model;
+        Class<?> type = Class.forName(name, false, loader);
+        // Never written, and the bytes can be of a file that the user chose
+        if (isPlatform(type)) throw new ClassNotFoundException(name);
+        return type;
     }
 
     private String describe(Class<?>[] types) {

@@ -65,6 +65,7 @@ public final class StatsPatch {
         // Until the database is empty
         pausedUntil = SystemClock.elapsedRealtime() + LOGOUT_PAUSE;
         EXECUTOR.execute(() -> {
+            Backup.beforeLogout();
             try {
                 if (store != null) store.clear();
             } catch (RuntimeException e) {
@@ -91,6 +92,11 @@ public final class StatsPatch {
 
     // endregion
 
+    /** Null if the "Profile statistics" patch was not applied. */
+    static StatsStore getStore() {
+        return store;
+    }
+
     /** Main thread only. */
     static void open() {
         Activity current = activity.get();
@@ -111,7 +117,7 @@ public final class StatsPatch {
     }
 
     /** The statistics must never make Hinge crash, so errors are only logged. */
-    private static void collect() {
+    static void collect() {
         if (store == null || SystemClock.elapsedRealtime() < pausedUntil) return;
         try {
             store.collect();
