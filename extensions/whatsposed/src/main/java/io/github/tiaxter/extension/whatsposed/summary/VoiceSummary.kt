@@ -114,12 +114,10 @@ internal class VoiceSummary private constructor(
         updatePanel(row, message, buttons)
         if (!isTranscriptShown) {
             message.transcript?.let { VoiceMessages.findTranscript(row, it) }?.let { transcript ->
-                val feedback = VoiceMessages.findFeedback(row, transcript)
-                hidden[row] = listOfNotNull(
-                    HiddenView(transcriptBlock(transcript, row)),
-                    // The time of the message can be next to it
-                    feedback?.let { HiddenView(it, keepsSpace = true) }
-                )
+                // Before the transcript is hidden, and with their space, because the time can be next to them
+                val notes = VoiceMessages.findNotes(row, transcript)
+                hidden[row] = notes.map { HiddenView(it, keepsSpace = true) } +
+                    HiddenView(transcriptBlock(transcript, row))
             }
         }
     }

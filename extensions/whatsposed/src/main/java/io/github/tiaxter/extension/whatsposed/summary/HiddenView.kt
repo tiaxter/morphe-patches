@@ -14,15 +14,19 @@ internal class HiddenView(private val view: View, private val keepsSpace: Boolea
     private val margins = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { it.topMargin to it.bottomMargin }
 
     private val wasEnabled = view.isEnabled
+    private val alpha = view.alpha
 
     init {
         view.clipBounds = Rect()
+        // Not every version of Android respects empty bounds
+        view.alpha = 0f
         // No taps on links that are not seen
         if (keepsSpace) view.isEnabled = false else change(0, margins?.let { 0 to 0 })
     }
 
     fun show() {
         view.clipBounds = null
+        view.alpha = alpha
         if (keepsSpace) view.isEnabled = wasEnabled
         // Unless WhatsApp gave it another height
         else if (view.layoutParams.height == 0) change(height, margins)
