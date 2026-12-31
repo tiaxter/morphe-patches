@@ -68,7 +68,8 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         private const val BUBBLE = "main_layout"
         private const val PICTURE = "conversation_row_voice_note_profile_avatar"
 
-        private const val SIZE = 32
+        private const val SIZE = 26
+        private const val ICON_SIZE = 15
         private const val GAP = 6
         private var isLayoutReported = false
 
@@ -97,7 +98,7 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
                 }
                 background = RippleDrawable(ColorStateList.valueOf(accent and 0xFFFFFF or (0x55 shl 24)), circle, null)
                 scaleType = ImageView.ScaleType.CENTER
-                setImageDrawable(Icon(dp(18), accent, icon))
+                setImageDrawable(Icon(dp(ICON_SIZE), accent, icon))
                 contentDescription = description
                 setOnClickListener { onClick() }
             }
