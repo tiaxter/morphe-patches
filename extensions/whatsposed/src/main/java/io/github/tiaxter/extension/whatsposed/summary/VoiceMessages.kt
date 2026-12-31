@@ -1,5 +1,7 @@
 package io.github.tiaxter.extension.whatsposed.summary
 
+import android.text.Spanned
+import android.text.style.ClickableSpan
 import android.util.Log
 import android.view.ViewGroup
 import android.widget.TextView
@@ -142,6 +144,22 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
                     val child = group.getChildAt(i)
                     if (child is TextView && child.isShown && normalize(child.text).startsWith(start)) return child
                     if (child is ViewGroup) views += child
+                }
+            }
+            return null
+        }
+
+        /** The question of WhatsApp below a transcript, if it was useful: the only text with two links in it. */
+        fun findFeedback(row: ViewGroup, transcript: TextView): TextView? {
+            val views = ArrayDeque<ViewGroup>().apply { add(row) }
+            while (views.isNotEmpty()) {
+                val group = views.removeFirst()
+                for (i in 0 until group.childCount) {
+                    val child = group.getChildAt(i)
+                    if (child is ViewGroup) views += child
+                    if (child !is TextView || child === transcript || !child.isShown) continue
+                    val text = child.text as? Spanned ?: continue
+                    if (text.getSpans(0, text.length, ClickableSpan::class.java).size == 2) return child
                 }
             }
             return null
