@@ -1,3 +1,9 @@
+## [1.11.0-dev.4](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Improve the prompt of the voice message summaries ([#15](https://github.com/tiaxter/morphe-patches/issues/15)) ([c5996ff](https://github.com/tiaxter/morphe-patches/commit/c5996ff2917737c5ba6b3e81b3184c262e731eec))
+
 ## [1.11.0-dev.3](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-31)
 
 ### ✨ New Features
