@@ -141,6 +141,7 @@ internal class UnreadSummary private constructor(
                     Log.i(TAG, "No model is selected for the summaries")
                     return
                 }
+                SummaryClient.configure(preferences)
                 val contacts = Contacts(feature)
                 // The context is only known with the first activity
                 var messages: UnreadMessages? = null

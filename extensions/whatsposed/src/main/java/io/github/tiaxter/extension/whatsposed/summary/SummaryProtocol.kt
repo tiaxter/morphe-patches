@@ -45,6 +45,9 @@ internal object SummaryProtocol {
     const val FAILED = 15
 
     const val TEXT = "text"
+
+    /** Whether a model can use its drafter, if it has one. */
+    const val MAY_DRAFT = "may_draft"
     const val PERCENT = "percent"
     const val LOW_MEMORY = "low_memory"
     const val DETAIL = "detail"

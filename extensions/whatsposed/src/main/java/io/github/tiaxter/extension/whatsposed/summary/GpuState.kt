@@ -29,18 +29,18 @@ internal class GpuState(private val context: Context) {
 
     init {
         if (state.getBoolean(KEY_RUNNING, false)) {
-            if (hasCrashed()) giveUp()
+            if (hasCrashed()) giveUp(state.getBoolean(KEY_DRAFTING, false))
             state.edit().remove(KEY_RUNNING).commit()
         }
     }
 
-    /** After a failure: the next attempt is without the drafter, and the one after that without the GPU. */
-    fun giveUp() {
-        if (isDrafterUsable) isDrafterUsable = false else isUsable = false
+    /** After a failure: if it was [withDrafter], the next attempt is without it, or else without the GPU. */
+    fun giveUp(withDrafter: Boolean) {
+        if (withDrafter) isDrafterUsable = false else isUsable = false
     }
 
-    fun <T> use(action: () -> T): T {
-        state.edit().putBoolean(KEY_RUNNING, true).commit()
+    fun <T> use(withDrafter: Boolean, action: () -> T): T {
+        state.edit().putBoolean(KEY_RUNNING, true).putBoolean(KEY_DRAFTING, withDrafter).commit()
         try {
             return action()
         } finally {
@@ -61,6 +61,7 @@ internal class GpuState(private val context: Context) {
         private const val KEY_BROKEN = "broken"
         private const val KEY_DRAFTER_BROKEN = "drafter_broken"
         private const val KEY_RUNNING = "running"
+        private const val KEY_DRAFTING = "drafting"
 
         /** The one of the patch that adds the service. */
         private const val PROCESS = ":summary"

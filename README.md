@@ -212,6 +212,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
   summarize a message again.
 - On the GPU, a small model that comes with the main one drafts the words, and the main one checks them: the summary is
   as good, but written faster. If this does not work on a phone, it is turned off by itself.
+  The "Accelerated GPU" setting turns it off too.
 - The "Summary details" setting shows below each summary the model, the processor and the time it took.
 - Only for arm64 processors with dot product instructions (most phones since 2019).
 
@@ -220,6 +221,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 | `SummaryModel` | The list of models: files, hashes and chat formats |
 | `SummaryPrompt` | What the model is asked |
 | `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
+| `Typewriter` | Shows the words at a steady pace, because they arrive in bursts |
 | `SavedSummaries` | The latest summaries, to show them again when WhatsApp is restarted |
 | `SummaryClient`, `SummaryService` | The model runs in a process of its own of the WhatsPosed app |
 | `SummaryEngine`, `LlamaEngine`, `LiteRtEngine` | How a model runs: with llama.cpp on the processor, or with LiteRT-LM on the GPU |
