@@ -136,11 +136,16 @@ internal class UnreadSummary private constructor(
         @JvmStatic
         fun install(feature: Any, loader: ClassLoader, preferences: SharedPreferences, knownStringId: Int) {
             try {
-                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null)) ?: return
+                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null))
+                if (model == null) {
+                    Log.i(TAG, "No model is selected for the summaries")
+                    return
+                }
                 val contacts = Contacts(feature)
                 // The context is only known with the first activity
                 var messages: UnreadMessages? = null
                 ChatMenu(
+                    WhatsPosedBridge(feature),
                     title = { activity ->
                         activity.string(knownStringId, "unread_summarize") ?: "Summarize unread messages"
                     },
@@ -151,7 +156,7 @@ internal class UnreadSummary private constructor(
                     onClick = { activity, chat ->
                         messages?.let { UnreadSummary(activity, chat, contacts, it, model, knownStringId).start() }
                     }
-                ).observe(WhatsPosedBridge(feature))
+                ).observe()
             } catch (e: Throwable) {
                 // The rest of WhatsPosed must work anyway
                 Log.e(TAG, "Summaries of unread messages are not available", e)

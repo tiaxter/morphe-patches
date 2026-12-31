@@ -13,7 +13,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.11)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.14](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.14)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -98,8 +98,8 @@ How it works, in `extensions/whatsposed/.../unread/`:
 
 | Part | Depends on |
 | --- | --- |
-| `ChatMenu` | The ids `action_mode_bar` and `action_mode_close_button`, and the names of the activities with the list |
-| `ChatSelection` | A set of the selected chats that can be reached from the menu, and their method `getRawString` |
+| `ChatMenu` | The ids `action_mode_bar` and `action_mode_close_button`, and the names of the activities with the list. A hook of `setShowAsAction` keeps the item out of the bar |
+| `ChatSelection` | The field with the selected chats in `ConversationsFragment`, found by following the objects from the menu, because most names change with every version |
 | `UnreadMessages` | The tables `chat`, `message`, `jid` and `jid_map` of `msgstore.db` |
 | `Contacts` | `WaContactWpp` of WhatsPosed; the patch checks that it exists |
 

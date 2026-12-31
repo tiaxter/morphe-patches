@@ -1,3 +1,21 @@
+## [1.11.0-dev.14](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.13...v1.11.0-dev.14) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Keep the item to summarize the unread messages out of the bar ([#26](https://github.com/tiaxter/morphe-patches/issues/26)) ([017f3bd](https://github.com/tiaxter/morphe-patches/commit/017f3bdc36b3ed733e57b07369a248d30ed3602a))
+
+## [1.11.0-dev.13](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.12...v1.11.0-dev.13) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Put the item to summarize the unread messages in the menu ⋮ ([#25](https://github.com/tiaxter/morphe-patches/issues/25)) ([2f5187c](https://github.com/tiaxter/morphe-patches/commit/2f5187cbc5fffb482cacd4dac945da4d53cde79a))
+
+## [1.11.0-dev.12](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.11...v1.11.0-dev.12) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **WhatsPosed:** Show the item to summarize the unread messages of a chat ([#24](https://github.com/tiaxter/morphe-patches/issues/24)) ([cbbf51c](https://github.com/tiaxter/morphe-patches/commit/cbbf51ca678fcb8b6f07414a842257f11dd678c0))
+
 ## [1.11.0-dev.11](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.10...v1.11.0-dev.11) (2026-12-31)
 
 ### ✨ New Features
