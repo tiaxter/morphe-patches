@@ -14,11 +14,13 @@ import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.live.Icon
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
 import java.lang.ref.WeakReference
+import java.lang.reflect.Method
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 
 /** Adds an item to the menu ⋮ of the selected chat, only if [isOffered] for it. */
 internal class ChatMenu(
+    private val bridge: WhatsPosedBridge,
     private val title: (Activity) -> String,
     /** Called on a thread of its own. */
     private val isOffered: (activity: Activity, chat: String) -> Boolean,
@@ -27,6 +29,7 @@ internal class ChatMenu(
     /** What the menu was prepared for: with the same count in the same menu, the selection did not change. */
     private class Prepared(val menu: WeakReference<Menu>, val title: String) {
         var hasItem = false
+        var isCorrected = false
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -35,8 +38,9 @@ internal class ChatMenu(
     // Used on the main thread
     private val observed = WeakHashMap<Activity, Unit>()
     private val prepared = WeakHashMap<Activity, Prepared>()
+    private val kept = HashSet<Method>()
 
-    fun observe(bridge: WhatsPosedBridge) {
+    fun observe() {
         bridge.hook(Activity::class.java.getDeclaredMethod("onResume"), isBefore = false) { activity, _ ->
             if (activity is Activity && activity.javaClass.simpleName in ACTIVITIES) observe(activity)
         }
@@ -62,7 +66,14 @@ internal class ChatMenu(
         val old = prepared[activity]
         if (old != null && old.menu.get() === menu && old.title == title &&
             old.hasItem == (menu.findItem(ITEM) != null)
-        ) return
+        ) {
+            if (old.hasItem && !old.isCorrected && bar.findViewById<View>(ITEM) != null) {
+                old.isCorrected = true
+                Log.w(TAG, "WhatsApp put the item in the bar")
+                menu.findItem(ITEM).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            }
+            return
+        }
 
         val new = Prepared(WeakReference(menu), title)
         prepared[activity] = new
@@ -85,7 +96,6 @@ internal class ChatMenu(
         prepared.hasItem = true
         if (menu.findItem(ITEM) != null) return
         val item = menu.add(Menu.NONE, ITEM, Menu.NONE, title(activity))
-        // The menu of WhatsApp puts new items in the bar by default, and its text would hide the ⋮
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         // WhatsApp gives it the colour of the other icons when the menu opens
         val size = (ICON_SIZE * activity.resources.displayMetrics.density).toInt()
@@ -101,6 +111,21 @@ internal class ChatMenu(
                 }
             }
             true
+        }
+        keepInMenu(item)
+    }
+
+    /**
+     * When ⋮ is tapped, just before its menu opens, WhatsApp moves to the bar every item with an id that it does not
+     * know. This puts back only the one of this class. The method is of Android, so its name does not change.
+     */
+    private fun keepInMenu(item: MenuItem) {
+        val method = item.javaClass.getMethod("setShowAsAction", Int::class.java)
+        if (!kept.add(method)) return
+        bridge.hook(method, isBefore = false) { changed, arguments ->
+            if (changed is MenuItem && changed.itemId == ITEM && arguments[0] != MenuItem.SHOW_AS_ACTION_NEVER) {
+                changed.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            }
         }
     }
 
