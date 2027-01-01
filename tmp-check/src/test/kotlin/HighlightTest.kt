@@ -32,7 +32,7 @@ class HighlightTest {
     @Test fun plainTextIsReplacedOnceAndLayoutIsTheSame() {
         val a = Robolectric.setupActivity(Activity::class.java)
         val t = "Ciao Giulia, ci vediamo a Roccasecca dopo cena."
-        val v = TextView(a).apply { text = t; measure(900 or (1 shl 30), 0) }
+        val v = TextView(a).apply { layoutParams = ViewGroup.LayoutParams(900, -2); text = t; measure(900 or (1 shl 30), 0) }
         val height = v.measuredHeight
         highlight(v, places(t, "Giulia,", "Roccasecca"), t)
         assertEquals(listOf("Giulia", "Roccasecca"), marks(v)); assertEquals(t, v.text.toString())
