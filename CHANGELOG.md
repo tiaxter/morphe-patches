@@ -1,3 +1,9 @@
+## [1.11.0-dev.28](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.27...v1.11.0-dev.28) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Play only the sentence of the transcript that is tapped ([#44](https://github.com/tiaxter/morphe-patches/issues/44)) ([3108bd0](https://github.com/tiaxter/morphe-patches/commit/3108bd01cde2d0ca40aa3ebbcaeb1da2e8558337))
+
 ## [1.11.0-dev.27](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.26...v1.11.0-dev.27) (2027-01-01)
 
 ### ✨ New Features

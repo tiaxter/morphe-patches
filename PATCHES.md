@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.27** (`dev`) · **18 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.28** (`dev`) · **18 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -21,7 +21,7 @@
 
 | Patch | Details |
 |---|---|
-| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays the message from there. Works with every transcription provider, for the messages transcribed after adding it. |
+| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays that sentence. Works with every transcription provider, for the messages transcribed after adding it. |
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
 | **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Underline uncertain words** | Underlines the words in the transcript of a voice message that may be wrong. Works with tinyasr, Parakeet and AssemblyAI, for the messages transcribed after adding it. |
@@ -35,7 +35,7 @@
 
 | Patch | Details |
 |---|---|
-| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays the message from there. Works with every transcription provider, for the messages transcribed after adding it. |
+| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays that sentence. Works with every transcription provider, for the messages transcribed after adding it. |
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
 | **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Underline uncertain words** | Underlines the words in the transcript of a voice message that may be wrong. Works with tinyasr, Parakeet and AssemblyAI, for the messages transcribed after adding it. |
