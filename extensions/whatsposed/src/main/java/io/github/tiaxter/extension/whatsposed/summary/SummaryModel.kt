@@ -17,7 +17,9 @@ internal class SummaryModel(
     /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
     val usesGpu: Boolean = false,
     /** It writes what the example in [SummaryPrompt] says as if it were in the transcript. */
-    val copiesExample: Boolean = false
+    val copiesExample: Boolean = false,
+    /** It can tell which messages of a chat are only jokes. The others take serious messages for jokes too. */
+    val findsJokes: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -50,14 +52,15 @@ internal class SummaryModel(
                 "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
                 "gemma-4-E4B-it-Q4_K_M.gguf",
                 "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
+                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA, findsJokes = true
             ),
             SummaryModel(
                 "gemma-4-e4b-gpu", "Gemma 4 E4B (GPU)",
                 "litert-community/gemma-4-E4B-it-litert-lm", "f254b5ba6e36f7d89cc7892e268e9877bc20f0a0",
                 "gemma-4-E4B-it.litertlm",
                 "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
-                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true
+                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true,
+                findsJokes = true
             ),
             SummaryModel(
                 "gemma-4-e2b-gpu", "Gemma 4 E2B (GPU)",

@@ -2,10 +2,7 @@ package io.github.tiaxter.extension.whatsposed.unread
 
 import io.github.tiaxter.extension.whatsposed.summary.SummaryPrompt
 
-/**
- * The messages as the model reads them: one line for all those that a person wrote in a row, after the name. A reply
- * starts a new line, with what it answers.
- */
+/** The messages as the model reads them. */
 internal class Conversation(messages: List<UnreadMessages.Message>, chatName: String?, name: (jid: String) -> String?) {
 
     private val names = HashMap<String, String>()
@@ -20,7 +17,10 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
     /** Photos without a caption, stickers and so on. */
     val others = messages.size - texts - voices
 
-    val lines: List<String>
+    private class Turn(val sender: String, val text: String, val quote: Quote?)
+    private class Quote(val sender: String, val isMine: Boolean, val text: String)
+
+    private val turns: List<Turn>
 
     init {
         val people = messages.flatMap { listOf(it.sender, it.quote?.sender) }.filterNotNull().distinct().map(::nameOf)
@@ -32,8 +32,7 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
 
         fun nameIn(sender: String?) = sender?.let(::nameOf)?.let(::short) ?: chatName ?: "Sender"
 
-        val turns = mutableListOf<Pair<String, StringBuilder>>()
-        for (message in messages) {
+        turns = messages.mapNotNull { message ->
             val media = when (message.type) {
                 UnreadMessages.TYPE_VOICE -> "[voice message]"
                 UnreadMessages.TYPE_FILE -> "[file]"
@@ -41,24 +40,52 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
                 else -> null
             }
             val text = listOfNotNull(media, message.text?.let(::clean)?.ifEmpty { null }).joinToString(" ")
-            if (text.isEmpty()) continue
-            val sender = nameIn(message.sender)
-            val quote = message.quote
+            if (text.isEmpty()) null
+            else Turn(nameIn(message.sender), text, message.quote?.let { Quote(nameIn(it.sender), it.isMine, clean(it.text)) })
+        }
+    }
+
+    /** One line for each message, with its number, to find the [jokes]. */
+    fun numbered(): List<String> = turns.mapIndexed { index, turn ->
+        val answered = turn.quote?.let { quote ->
+            val number = turns.subList(0, index).indexOfLast {
+                !quote.isMine && it.sender == quote.sender && it.text == quote.text
+            } + 1
+            if (number > 0) "$number" else "\"${short(quote.text)}\""
+        }
+        "${index + 1}. ${turn.sender}${if (answered != null) " (answering $answered)" else ""}: ${turn.text}"
+    }
+
+    /** Whether there is something else than the messages with the numbers in [jokes]. */
+    fun isSerious(jokes: Set<Int>) = without(jokes).any { turn -> turn.text.any(Char::isLetterOrDigit) }
+
+    private fun without(jokes: Set<Int>) =
+        turns.filterIndexed { index, turn -> index + 1 !in jokes && !laugh.matches(turn.text) }
+
+    /**
+     * One line for all the messages that a person wrote in a row, after the name, without those with the numbers in
+     * [jokes]. A reply starts a new line, with what it answers.
+     */
+    fun lines(jokes: Set<Int> = emptySet()): List<String> {
+        val lines = mutableListOf<Pair<String, StringBuilder>>()
+        for (turn in without(jokes).ifEmpty { turns }) {
+            val quote = turn.quote
             if (quote != null) {
-                val quoted = clean(quote.text).let { if (it.length > MAX_QUOTE) it.take(MAX_QUOTE) + "…" else it }
-                turns += sender to if (quote.isMine) {
-                    StringBuilder("${SummaryPrompt.READER}: $quoted\n$sender: $text")
+                lines += turn.sender to if (quote.isMine) {
+                    StringBuilder("${SummaryPrompt.READER}: ${short(quote.text)}\n${turn.sender}: ${turn.text}")
                 } else {
-                    StringBuilder("$sender (answering ${nameIn(quote.sender)}: \"$quoted\"): $text")
+                    StringBuilder("${turn.sender} (answering ${quote.sender}: \"${short(quote.text)}\"): ${turn.text}")
                 }
-            } else if (turns.lastOrNull()?.first == sender) {
-                turns.last().second.append(" / ").append(text)
+            } else if (lines.lastOrNull()?.first == turn.sender) {
+                lines.last().second.append(" / ").append(turn.text)
             } else {
-                turns += sender to StringBuilder("$sender: $text")
+                lines += turn.sender to StringBuilder("${turn.sender}: ${turn.text}")
             }
         }
-        lines = turns.map { it.second.toString() }
+        return lines.map { it.second.toString() }
     }
+
+    private fun short(text: String) = if (text.length > MAX_QUOTE) text.take(MAX_QUOTE) + "…" else text
 
     private fun clean(text: String) =
         text.replace(spaces, " ").trim().replace(mention) { "@" + mentioned(it.groupValues[1]) }
@@ -70,6 +97,7 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
 
     companion object {
         private val spaces = Regex("\\s+")
+        private val laugh = Regex("([😂🤣😅😆\\s!.]|[ah]{2,})+", RegexOption.IGNORE_CASE)
         private val mention = Regex("@(\\d{6,})")
 
         private const val MAX_QUOTE = 120

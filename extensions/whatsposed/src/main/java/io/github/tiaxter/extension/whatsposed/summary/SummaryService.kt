@@ -172,7 +172,7 @@ class SummaryService : Service() {
             val now = SystemClock.elapsedRealtime()
             if (now - lastSent >= UPDATE_MS) {
                 lastSent = now
-                val summary = SummaryPrompt.summary(kind(request), opening + written)
+                val summary = SummaryPrompt.clean(opening + written)
                 if (summary.isNotEmpty()) send(request, SummaryProtocol.WRITING) {
                     putString(SummaryProtocol.TEXT, summary)
                 }
@@ -186,7 +186,7 @@ class SummaryService : Service() {
         } catch (e: SummaryEngine.TextTooLong) {
             throw Failure("summary_too_long", e.message)
         } ?: return
-        val summary = SummaryPrompt.summary(kind(request), opening + answer)
+        val summary = SummaryPrompt.clean(opening + answer)
         if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
         send(request, SummaryProtocol.DONE) {
             putString(SummaryProtocol.TEXT, summary)

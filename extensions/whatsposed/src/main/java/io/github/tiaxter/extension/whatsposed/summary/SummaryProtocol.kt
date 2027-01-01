@@ -27,6 +27,12 @@ internal object SummaryProtocol {
     const val KIND_CHAT = 1
     const val KIND_PARTS = 2
 
+    /** The answer has the numbers of the messages that are only jokes. */
+    const val KIND_JOKES = 3
+
+    /** A chat with nothing but jokes. */
+    const val KIND_FUN = 4
+
     /** Whether the user agreed to download the model. */
     const val MAY_DOWNLOAD = "may_download"
 
