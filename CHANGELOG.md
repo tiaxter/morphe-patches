@@ -1,3 +1,9 @@
+## [1.11.0-dev.22](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.21...v1.11.0-dev.22) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Correct the live transcription with Parakeet ([#37](https://github.com/tiaxter/morphe-patches/issues/37)) ([660ba64](https://github.com/tiaxter/morphe-patches/commit/660ba6459dfdc5436d4efd3187c5f530fae8c98f))
+
 ## [1.11.0-dev.21](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.20...v1.11.0-dev.21) (2027-01-01)
 
 ### ✨ New Features
