@@ -21,6 +21,9 @@ internal object TinyAsrNative {
     ): String?
 
     external fun openFile(model: Long, language: String): Long
+
+    /** Makes the rare words of these texts easier to recognize. In UTF-8 and before the audio. */
+    external fun setContext(file: Long, title: ByteArray?, description: ByteArray?)
     external fun push(file: Long, pcm: FloatArray, length: Int)
     external fun finish(file: Long)
 

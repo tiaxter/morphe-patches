@@ -2,6 +2,7 @@ package io.github.tiaxter.patches.whatsposed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -9,6 +10,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.addMethod
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/TinyAsrPatch;"
@@ -48,6 +50,8 @@ val tinyAsrPatch = patch(
             field
         }
 
+        addModelName()
+
         requireMethod(UTILS_CLASS, "getApplication", "Landroid/app/Application;")
         TranscribeAudioFingerprint.method.addInstructions(
             0,
@@ -68,6 +72,30 @@ val tinyAsrPatch = patch(
         )
 
         addLanguagesSetting(knownStringId)
+    }
+}
+
+/** Shows the model below the transcripts of the providers of WhatsPosed. The extension does it for the other ones. */
+private fun addModelName() {
+    val method = TranscribeAudioFingerprint.method
+    val returns = method.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        .map { it.index to (it.value as OneRegisterInstruction).registerA }
+    if (returns.isEmpty()) throw PatchException("$method returns nothing")
+    // From the last one, because what is added moves those after it. The return is replaced to keep the jumps to it
+    for ((index, register) in returns.asReversed()) {
+        method.replaceInstruction(
+            index,
+            "invoke-static/range { v$register .. v$register }, " +
+                "$EXTENSION_CLASS->addModel(Lorg/json/JSONObject;)Lorg/json/JSONObject;"
+        )
+        method.addInstructions(
+            index + 1,
+            """
+                move-result-object v$register
+                return-object v$register
+            """
+        )
     }
 }
 

@@ -13,13 +13,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.19](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.19)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.20](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.20)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Hinge**](PATCHES.md#hinge-cohingeapp) | 4 | `10.16.0` | [`co.hinge.app`](https://play.google.com/store/apps/details?id=co.hinge.app) |
-| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 4 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
-| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 4 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
+| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 5 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
+| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 5 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
 <!-- PATCHES_END -->
 
 ## WhatsPosed: tinyasr transcription
@@ -30,7 +30,10 @@ transcription provider that works on the device. It is the patch version of
 
 - A patched APK has a different signature: uninstall the official WhatsPosed first (back up its settings), then
   enable the patched one in LSPosed again. For the same reason, update by patching the new official APK.
-- Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings.
+- Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings, and tinyasr is
+  told the name of the chat and of who sent the message, so that it recognizes them when they are said.
+- The "Show the transcription model" setting writes below each new transcript which model made it, with any provider. The
+  summaries do not read that line.
 
 ### When WhatsPosed is updated
 
@@ -50,10 +53,50 @@ and next to it. If WhatsPosed merges tinyasr, the patch says that it is no longe
 
 | Fork (`app/src/main/`) | This repo |
 |---|---|
-| `java/com/wmods/wppenhacer/xposed/utils/tinyasr/*.kt` | `extensions/whatsposed/src/main/java/`, same package, unmodified |
-| `cpp/tinyasr/` | `native/tinyasr/`, unmodified; then run `native/build.sh` |
+| `java/com/wmods/wppenhacer/xposed/utils/tinyasr/*.kt` | `extensions/whatsposed/src/main/java/`, same package. Only the `context` of `TinyAsr.kt` and `TinyAsrNative.kt` is added |
+| `cpp/tinyasr/` | `native/tinyasr/`, with `setContext` added to the bridge; then run `native/build.sh` |
 | `tinyasr_*` strings | `patches/src/main/resources/whatsposed/tinyasr/values*/` |
 | Changes to `AudioTranscript.kt` and `MediaFragment.kt` | `TinyAsrPatch.kt` of the extension |
+
+### When tinyasr is updated
+
+The "Update tinyasr" workflow looks for new code every week. It builds the libraries, compares the mistakes of the old
+and of the new version on Italian voice messages, and opens a pull request to `dev`: merging it publishes a pre-release.
+GitHub only runs it once it is in `main`. If it fails, the way to use tinyasr has changed.
+
+To do it by hand, run `native/update-tinyasr.py` and then `native/build.sh`. New models do not need any of this: WhatsPosed
+downloads them by itself.
+
+## WhatsPosed: Parakeet transcription
+
+Adds [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA as another transcription
+provider that works on the device. It makes about half the mistakes of tinyasr, but takes 4-5 times as long and its model
+is larger (670 MB). On 60 Italian sentences of [FLEURS](https://huggingface.co/datasets/google/fleurs), compressed like
+voice messages, these are the wrong words:
+
+| | Parakeet | tinyasr |
+| --- | --- | --- |
+| Clean | 1.9% | 4.7% |
+| Faster, with noise | 5.6% | 9.7% |
+| Joined into long messages | 2.3% | 5.0% |
+
+- Choose it as the transcription provider. The model is downloaded over Wi-Fi at the first voice message, and deleted when
+  the settings are opened after choosing another provider.
+- Until the model is there, or if it does not work, tinyasr transcribes instead. So it needs the "tinyasr transcription"
+  patch. The live transcription while recording always uses tinyasr.
+- It knows 25 European languages and finds out by itself which one is spoken. If the languages chosen for tinyasr include
+  another one, tinyasr is used. A message that mixes languages may lose some sentences.
+- Only for arm64. While it transcribes it takes about 1 GB of memory, which is freed a minute later.
+
+| Part | Role |
+| --- | --- |
+| `Parakeet` | When it can be used, called by `TinyAsrPatch` |
+| `ParakeetClient`, `ParakeetService` | The model runs in a process of its own of the WhatsPosed app. WhatsApp decodes the audio and sends it |
+| `ParakeetFiles` | Downloads and checks the model |
+| `native/parakeet` | The bridge to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which runs the model with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) |
+
+The libraries are not in git. Run `native/build-parakeet.sh` before building the patches; the release workflow does it.
+The model is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted by the authors of sherpa-onnx.
 
 ## WhatsPosed: live transcription while recording
 
@@ -191,7 +234,8 @@ stable release.
 
 ## 📜 License
 
-[GNU General Public License v3.0](LICENSE), see also [NOTICE](NOTICE). tinyasr is GPL-3.0-or-later.
+[GNU General Public License v3.0](LICENSE), see also [NOTICE](NOTICE). tinyasr is under the license in
+[its folder](native/tinyasr/rust/LICENSE).
 
 ## WhatsPosed: voice message summary
 

@@ -12,12 +12,14 @@ import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.AudioPcmDecoder
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsr
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
+import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.lang.ref.WeakReference
 import java.text.Collator
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 
 /** What the "tinyasr transcription" patch calls from the code of WhatsPosed. */
@@ -29,7 +31,7 @@ object TinyAsrPatch {
     private const val PREF_PROVIDER = "transcription_provider"
     private const val PREF_LANGUAGES = "tinyasr_languages"
     private const val PREF_UPDATES = "tinyasr_updates"
-    private const val PROVIDER = "tinyasr"
+    internal const val PROVIDER = "tinyasr"
 
     private const val BYTES_IN_MEGABYTE = 1_000_000L
 
@@ -40,17 +42,33 @@ object TinyAsrPatch {
     @Volatile
     var onFailure: ((File) -> Unit)? = null
 
+    /** Each reason for not using Parakeet is told once, until WhatsApp is restarted. */
+    private val toldReasons = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    private var preferences: SharedPreferences? = null
+
     private var languagesPreference = WeakReference<Any>(null)
 
     // region Transcription, in the WhatsApp process
 
-    /** Replaces the check that turns transcription off without an API key, which tinyasr does not need. */
+    /** Replaces the check that turns transcription off without an API key, which tinyasr and Parakeet do not need. */
     @JvmStatic
-    fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean =
-        missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
+    fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean {
+        this.preferences = preferences
+        return missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
+    }
+
+    /** Adds the name of the model to the [result] of the providers of WhatsPosed. */
+    @JvmStatic
+    fun addModel(result: JSONObject?): JSONObject? {
+        val preferences = preferences
+        if (result == null || preferences == null) return result
+        return TranscriptModel.add(result, TranscriptModel.nameOf(preferences.getString(PREF_PROVIDER, null)), preferences)
+    }
 
     @JvmStatic
-    fun isSelected(provider: String?): Boolean = provider == PROVIDER
+    fun isSelected(provider: String?): Boolean = provider == PROVIDER || provider == Parakeet.PROVIDER
 
     /**
      * Transcribes [file] and returns the result in the format of AssemblyAI, the one that WhatsPosed expects
@@ -69,6 +87,16 @@ object TinyAsrPatch {
             preferences.getStringSet(PREF_LANGUAGES, null),
             Resources.getSystem().configuration.locales[0]
         )
+        var reason: Parakeet.Unavailable? = null
+        if (preferences.getString(PREF_PROVIDER, null) == Parakeet.PROVIDER) {
+            try {
+                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId)
+                if (result.getString("text").isBlank()) onFailure?.invoke(file)
+                return TranscriptModel.add(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
+            } catch (e: Parakeet.Unavailable) {
+                reason = e
+            }
+        }
         val updates = TinyAsr.Updates(
             isAllowed = {
                 val manager = application.getSystemService(ConnectivityManager::class.java)
@@ -97,6 +125,7 @@ object TinyAsrPatch {
                         }
                     },
                     updates = updates,
+                    context = ChatNames.of(file, application),
                     decode = { onAudio -> AudioPcmDecoder.decode(file, TinyAsr.SAMPLE_RATE, onAudio) }
                 )
             }).get()
@@ -105,8 +134,13 @@ object TinyAsrPatch {
             // WhatsPosed chooses its error message by the type of the exception
             throw e.cause ?: e
         }
+        if (reason != null && toldReasons.add(reason.message)) {
+            application.string(knownStringId, reason.message, *reason.arguments)?.let {
+                toast(application, it, Toast.LENGTH_LONG)
+            }
+        }
         if (result.getString("text").isBlank()) onFailure?.invoke(file)
-        return toMilliseconds(result)
+        return TranscriptModel.add(toMilliseconds(result), TranscriptModel.TINYASR, preferences)
     }
 
     private fun toMilliseconds(result: JSONObject): JSONObject {

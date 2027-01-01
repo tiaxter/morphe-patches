@@ -14,7 +14,7 @@ object TinyAsrModels {
      * The commit vendored in app/src/main/cpp/tinyasr. Its models are certain to work with the library;
      * [TinyAsrStore] can replace the recognition models with newer ones.
      */
-    const val COMMIT = "39021c5372df3d311c9968583c60331e03ab097b"
+    const val COMMIT = "82df8aaa266baacd80f54f80459028dd24e55b31"
 
     val voiceDetector =
         TinyAsrFile("silero_vad.onnx", 1936861, "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13")

@@ -14,12 +14,13 @@ import java.util.concurrent.TimeUnit
  * Live transcription on the device.
  *
  * [selected] are the languages chosen in the settings, which decide the model; [language] is the spoken one, or
- * null to detect it among them.
+ * null to detect it among them. [chatName] may block.
  */
 internal class TinyAsrLive(
     filesDir: File,
     private val selected: List<String>,
     private val language: String?,
+    private val chatName: () -> String?,
     private val listener: LiveTranscriber.Listener
 ) : LiveTranscriber {
 
@@ -128,6 +129,7 @@ internal class TinyAsrLive(
             store.remove(model.file.name)
             TinyAsrLiveNative.open(Models.load(fetch(model.file), vad), spoken)
         }
+        chatName()?.let { TinyAsrLiveNative.setContext(opened, it.toByteArray()) }
         session = opened
         Models.acquire()
         if (!closed) listener.onReady()

@@ -14,4 +14,11 @@
         app:key="tinyasr_updates"
         app:summary="@string/tinyasr_updates_sum"
         app:title="@string/tinyasr_updates" />
+
+    <rikka.material.preference.MaterialSwitchPreference
+        android:defaultValue="false"
+        android:dependency="audio_transcription"
+        app:key="transcription_model"
+        app:summary="@string/transcription_model_sum"
+        app:title="@string/transcription_model" />
 </PreferenceScreen>

@@ -1,3 +1,9 @@
+## [1.11.0-dev.20](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.19...v1.11.0-dev.20) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Add Parakeet as a transcription provider ([#35](https://github.com/tiaxter/morphe-patches/issues/35)) ([b71289f](https://github.com/tiaxter/morphe-patches/commit/b71289f142badc4cda7ef16aafc9363ab1f38856))
+
 ## [1.11.0-dev.19](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.18...v1.11.0-dev.19) (2027-01-01)
 
 ### ✨ New Features

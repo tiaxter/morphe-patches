@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.19** (`dev`) · **12 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.20** (`dev`) · **14 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -22,6 +22,7 @@
 | Patch | Details |
 |---|---|
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
+| **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Unread messages summary** | Adds "Summarize unread messages" to the menu of a chat selected in the list of WhatsApp, if it shows the number of unread messages. The text messages are summarized on the device, without opening the chat, by the model chosen for the voice message summaries. |
 | **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 5 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
 | **tinyasr transcription** | Adds tinyasr as a transcription provider: voice messages are transcribed on the device, with no API key and without sending the audio anywhere. |
@@ -33,6 +34,7 @@
 | Patch | Details |
 |---|---|
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
+| **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Unread messages summary** | Adds "Summarize unread messages" to the menu of a chat selected in the list of WhatsApp, if it shows the number of unread messages. The text messages are summarized on the device, without opening the chat, by the model chosen for the voice message summaries. |
 | **Voice message summary** | Adds two buttons next to voice messages, to transcribe them and to summarize them on the device. The model is chosen in the settings of WhatsPosed and downloaded the first time (0.5 to 5 GB). Needs a 64-bit phone with at least 4 GB of memory, or 8 GB for the best model. |
 | **tinyasr transcription** | Adds tinyasr as a transcription provider: voice messages are transcribed on the device, with no API key and without sending the audio anywhere. |
