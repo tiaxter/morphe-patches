@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.23** (`dev`) · **14 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.24** (`dev`) · **16 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -21,6 +21,7 @@
 
 | Patch | Details |
 |---|---|
+| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays the message from there. Works with every transcription provider, for the messages transcribed after adding it. |
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
 | **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Unread messages summary** | Adds "Summarize unread messages" to the menu of a chat selected in the list of WhatsApp, if it shows the number of unread messages. The text messages are summarized on the device, without opening the chat, by the model chosen for the voice message summaries. |
@@ -33,6 +34,7 @@
 
 | Patch | Details |
 |---|---|
+| **Listen from the transcript** | A tap on a sentence in the transcript of a voice message plays the message from there. Works with every transcription provider, for the messages transcribed after adding it. |
 | **Live transcription while recording** | While a voice message is being recorded in WhatsApp, shows its text in a small window, with buttons to send it as text instead and to choose the language. It uses the transcription provider selected in WhatsPosed. |
 | **Parakeet transcription** | Adds Parakeet by NVIDIA as a transcription provider: it works on the device like tinyasr, and makes fewer mistakes, but its model is larger (670 MB, downloaded after choosing it). Knows 25 European languages. Needs a 64-bit phone. |
 | **Unread messages summary** | Adds "Summarize unread messages" to the menu of a chat selected in the list of WhatsApp, if it shows the number of unread messages. The text messages are summarized on the device, without opening the chat, by the model chosen for the voice message summaries. |

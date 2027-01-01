@@ -1,3 +1,9 @@
+## [1.11.0-dev.24](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.23...v1.11.0-dev.24) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Play a voice message from a sentence of its transcript ([#39](https://github.com/tiaxter/morphe-patches/issues/39)) ([4c01c66](https://github.com/tiaxter/morphe-patches/commit/4c01c663a6dde4cdc12e2e1417fe516cc5c97bf7))
+
 ## [1.11.0-dev.23](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.22...v1.11.0-dev.23) (2027-01-01)
 
 ### 🐛 Bug Fixes
