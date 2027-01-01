@@ -10,18 +10,29 @@ internal class WordTimes(private val places: IntArray, private val milliseconds:
 
     val isEmpty get() = places.isEmpty()
 
+    /** What is played from [start], in milliseconds. It is in [text] of the transcript. */
+    class Sentence(val start: Int, val text: IntRange)
+
     /**
-     * Where to start to hear the sentence of [transcript] that has the character at [index], in milliseconds. If it is
-     * long, it starts closer to what was tapped. Returns null if it is not known.
+     * The sentence of [transcript] that has the character at [index]. If it is long, it starts closer to what was tapped.
+     * Returns null if its time is not known.
      */
-    fun startOf(transcript: String, index: Int): Int? {
+    fun sentenceAt(transcript: String, index: Int): Sentence? {
         val tapped = lastWordAt(place(transcript, index.coerceIn(0, transcript.length)))
         if (tapped < 0) return null
-        var first = lastWordAt(place(transcript, sentenceStart(transcript, index))).coerceAtLeast(0)
+        val sentence = sentenceStart(transcript, index)
+        var first = lastWordAt(place(transcript, sentence)).coerceAtLeast(0)
         // Words without a time are not here: this one can be from the sentence before
-        if (places[first] < place(transcript, sentenceStart(transcript, index)) && first < tapped) first++
-        while (first < tapped && milliseconds[tapped] - milliseconds[first] > MAX_BEFORE_MS) first++
-        return (milliseconds[first] - MARGIN_MS).coerceAtLeast(0)
+        if (places[first] < place(transcript, sentence) && first < tapped) first++
+        var isCut = false
+        while (first < tapped && milliseconds[tapped] - milliseconds[first] > MAX_BEFORE_MS) {
+            first++
+            isCut = true
+        }
+        val start = if (isCut) indexOf(transcript, places[first]) else sentence
+        return Sentence(
+            (milliseconds[first] - MARGIN_MS).coerceAtLeast(0), start until sentenceEnd(transcript, index)
+        )
     }
 
     /** The word that is at [place] or before it, or -1. */
@@ -80,6 +91,20 @@ internal class WordTimes(private val places: IntArray, private val milliseconds:
 
         /** The characters before [index], without the spaces. */
         fun place(text: CharSequence, index: Int): Int = (0 until index).count { !text[it].isWhitespace() }
+
+        /** The opposite of [place]: the character that has [place] others before it, or the end. */
+        fun indexOf(text: CharSequence, place: Int): Int {
+            var left = place
+            for (i in text.indices) if (!text[i].isWhitespace() && left-- == 0) return i
+            return text.length
+        }
+
+        /** Where the sentence with the character at [index] ends, without the space after it. */
+        private fun sentenceEnd(text: String, index: Int): Int {
+            var end = index.coerceIn(0, text.length)
+            while (end < text.length && !isSentenceEnd(text, end)) end++
+            return end
+        }
 
         /** Where the sentence with the character at [index] starts. */
         fun sentenceStart(text: String, index: Int): Int {

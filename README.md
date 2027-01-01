@@ -140,6 +140,7 @@ can be turned off below the transcription provider, in the WhatsPosed settings.
 - It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
   saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
 - In a sentence longer than 10 seconds, it starts closer to the word that is tapped.
+- What is played lights up for two seconds, in the main colour of WhatsApp or of the theme of WhatsPosed.
 
 How it works, in `extensions/whatsposed/.../replay/`:
 
@@ -147,6 +148,7 @@ How it works, in `extensions/whatsposed/.../replay/`:
 | --- | --- |
 | `WordTimes`, `SavedWordTimes` | The "words" of the providers. They are in a database of their own, with the hash of the transcript and not its text |
 | `VoiceReplay` | `VoiceMessages` of the summaries, to find the transcript in a row. The id `action_mode_bar`, to know if messages are being selected |
+| `SentenceHighlight` | Nothing: it is drawn over the text, which is not changed |
 | `VoicePlayer` | The ids `control_btn` and `conversation_row_audio_player_view`, and a `SeekBar` in the player. They are touched like a finger would |
 
 Errors are in the log with the tag `VoiceReplay`.
