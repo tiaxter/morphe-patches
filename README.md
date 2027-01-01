@@ -310,6 +310,8 @@ works with every transcription provider and needs the "tinyasr transcription" pa
   when they are on the screen, one at a time.
 - "Transcribe" and "Transcribing…" of WhatsApp are hidden where the buttons and the panel already say it.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
+- The transcript is shown whole in a panel like the one of the summary, and the text of WhatsApp is hidden, so there is
+  nothing to expand. Links and phone numbers in it cannot be tapped.
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.
   The latest 1000 summaries are saved in the private files of WhatsApp, not in its backups. Choose another model to
