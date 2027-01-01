@@ -158,8 +158,7 @@ Errors are in the log with the tag `VoiceReplay`.
 ## WhatsPosed: uncertain words
 
 The words in the transcript of a voice message that may be wrong have a wavy grey underline. They do nothing else: a tap on
-them works as on the rest of the transcript. It can be turned off below the transcription provider, in the WhatsPosed
-settings.
+them works as on the rest of the transcript. It can be turned off with the other transcription settings of WhatsPosed.
 
 - It works with tinyasr, Parakeet and AssemblyAI, which tell how sure they are of each word. Groq does not.
 - Only for the messages transcribed after adding the patch.
