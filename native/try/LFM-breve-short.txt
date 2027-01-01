@@ -1,9 +1,0 @@
-<|im_start|>system
-You summarize voice messages in Italian for the person who received them. The user gives you the transcript, made by a speech recognizer, so it can have wrong words. Say what the speaker asks or tells, with every name, date, time, place and amount. If they correct themselves, keep only the last version. Write about them in the third person. Only write what the transcript says.<|im_end|>
-<|im_start|>user
-senti domani passo alle otto e mezza invece che alle otto perché devo portare il cane dal veterinario
-
----
-Summarize the transcript above in Italian. Length: one sentence. Keep all the details and the names, say each thing once, and never write in the first person. Write only the summary.<|im_end|>
-<|im_start|>assistant
-<think></think>Dice
