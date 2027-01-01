@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T20:25:17",
-  "description": "## [1.11.0-dev.19](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.18...v1.11.0-dev.19) (2027-01-01)\n\n### ✨ New Features\n\n* **WhatsPosed:** Move the buttons with the bubble, and add LFM2.5 8B ([#34](https://github.com/tiaxter/morphe-patches/issues/34)) ([17ab862](https://github.com/tiaxter/morphe-patches/commit/17ab8623f6e143523859d112da6d7cb1bf51bc4c))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.19/patches-1.11.0-dev.19.mpp",
+  "created_at": "2027-01-01T20:46:10",
+  "description": "## [1.11.0-dev.20](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.19...v1.11.0-dev.20) (2027-01-01)\n\n### ✨ New Features\n\n* **WhatsPosed:** Add Parakeet as a transcription provider ([#35](https://github.com/tiaxter/morphe-patches/issues/35)) ([b71289f](https://github.com/tiaxter/morphe-patches/commit/b71289f142badc4cda7ef16aafc9363ab1f38856))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.20/patches-1.11.0-dev.20.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.19"
+  "version": "1.11.0-dev.20"
 }
