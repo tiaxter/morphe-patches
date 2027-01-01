@@ -1,3 +1,9 @@
+## [1.11.0-dev.21](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.20...v1.11.0-dev.21) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Update tinyasr by itself, tell it the chat name and show the transcription model ([#36](https://github.com/tiaxter/morphe-patches/issues/36)) ([91482c5](https://github.com/tiaxter/morphe-patches/commit/91482c55637f25783bdb27775793d0c2446fd4af))
+
 ## [1.11.0-dev.20](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.19...v1.11.0-dev.20) (2027-01-01)
 
 ### ✨ New Features
