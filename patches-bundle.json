@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T17:01:40",
-  "description": "## [1.11.0-dev.18](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.17...v1.11.0-dev.18) (2026-12-31)\n\n### ✨ New Features\n\n* **WhatsPosed:** Choose when the summary model is loaded, summarize long messages by itself and ask again ([#29](https://github.com/tiaxter/morphe-patches/issues/29)) ([de69c95](https://github.com/tiaxter/morphe-patches/commit/de69c9536e8e75ae062ecf5bf9c8b491a85cbea4))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.18/patches-1.11.0-dev.18.mpp",
+  "created_at": "2027-01-01T20:25:17",
+  "description": "## [1.11.0-dev.19](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.18...v1.11.0-dev.19) (2027-01-01)\n\n### ✨ New Features\n\n* **WhatsPosed:** Move the buttons with the bubble, and add LFM2.5 8B ([#34](https://github.com/tiaxter/morphe-patches/issues/34)) ([17ab862](https://github.com/tiaxter/morphe-patches/commit/17ab8623f6e143523859d112da6d7cb1bf51bc4c))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.19/patches-1.11.0-dev.19.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.18"
+  "version": "1.11.0-dev.19"
 }
