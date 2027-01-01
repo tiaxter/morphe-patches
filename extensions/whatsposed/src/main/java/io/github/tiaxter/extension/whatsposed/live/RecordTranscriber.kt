@@ -10,6 +10,7 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
+import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
 import io.github.tiaxter.extension.whatsposed.string
 import java.io.IOException
 import java.text.Collator
@@ -354,7 +355,8 @@ internal class RecordTranscriber private constructor(
         automaticName: String
     ) {
         private val provider = preferences.getString("transcription_provider", null) ?: ASSEMBLY_AI
-        private val isLocal = provider == TINYASR
+        // Parakeet is too slow to write while someone speaks
+        private val isLocal = TinyAsrPatch.isSelected(provider)
         private val locale: Locale = Resources.getSystem().configuration.locales[0]
         private val automatic = TranscriptWindow.Language(null, automaticName)
         private val saved = context.getSharedPreferences("whatsposed_live_transcription", Context.MODE_PRIVATE)
@@ -385,10 +387,10 @@ internal class RecordTranscriber private constructor(
         fun createTranscriber(
             language: TranscriptWindow.Language,
             listener: LiveTranscriber.Listener
-        ): LiveTranscriber = when (provider) {
-            TINYASR -> TinyAsrLive(context.filesDir, selected, language.code, listener)
-            GROQ -> CloudLive(CloudProvider.Groq(secret("groq_api_key")), language.code, listener)
-            ASSEMBLY_AI -> CloudLive(CloudProvider.AssemblyAi(secret("assemblyai_key")), language.code, listener)
+        ): LiveTranscriber = when {
+            isLocal -> TinyAsrLive(context.filesDir, selected, language.code, listener)
+            provider == GROQ -> CloudLive(CloudProvider.Groq(secret("groq_api_key")), language.code, listener)
+            provider == ASSEMBLY_AI -> CloudLive(CloudProvider.AssemblyAi(secret("assemblyai_key")), language.code, listener)
             else -> throw IOException("Unknown provider: $provider")
         }
 
@@ -405,7 +407,6 @@ internal class RecordTranscriber private constructor(
     companion object {
         private const val TAG = "LiveTranscription"
 
-        private const val TINYASR = "tinyasr"
         private const val GROQ = "groq"
         private const val ASSEMBLY_AI = "assemblyai"
 

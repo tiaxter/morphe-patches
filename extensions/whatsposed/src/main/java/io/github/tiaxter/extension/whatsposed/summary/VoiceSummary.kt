@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
+import io.github.tiaxter.extension.whatsposed.contextOf
 import io.github.tiaxter.extension.whatsposed.live.ThemeColor
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
 import io.github.tiaxter.extension.whatsposed.string
@@ -701,11 +702,7 @@ internal class VoiceSummary private constructor(
             if (preference == null) return
             Thread({
                 try {
-                    val field = generateSequence<Class<*>>(preference.javaClass) { it.superclass }
-                        .flatMap { it.declaredFields.asSequence() }
-                        .first { it.type == Context::class.java }
-                        .apply { isAccessible = true }
-                    val application = (field.get(preference) as Context).applicationContext
+                    val application = contextOf(preference).applicationContext
                     val preferences = application.getSharedPreferences(
                         "${application.packageName}_preferences", Context.MODE_PRIVATE
                     )

@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
-import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.resourceXml
 
@@ -34,15 +33,7 @@ private val voiceSummaryResourcePatch = resourcePatch {
         if (ARCHITECTURE !in architectures) {
             throw PatchException("Summaries need an APK for $ARCHITECTURE, but this one is for $architectures")
         }
-        for (name in LIBRARIES) {
-            val path = "$RESOURCES/lib/$ARCHITECTURE/$name"
-            if (!hasBundled(path)) {
-                throw PatchException("$name is not in the patches file: run native/build-summary.sh before building it")
-            }
-            val library = resourceFile("lib/$ARCHITECTURE/$name", false)
-            library.parentFile.mkdirs()
-            bundled(path).use { input -> library.outputStream().use { input.copyTo(it) } }
-        }
+        addLibraries("$RESOURCES/lib/$ARCHITECTURE", ARCHITECTURE, LIBRARIES, "native/build-summary.sh")
 
         addStrings(RESOURCES)
         readXml(bundled("$RESOURCES/values/arrays.xml")).use { source ->
