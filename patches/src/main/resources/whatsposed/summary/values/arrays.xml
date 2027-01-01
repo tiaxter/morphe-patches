@@ -9,6 +9,7 @@
         <item>@string/summary_model_gemma_gpu</item>
         <item>@string/summary_model_qwen_large</item>
         <item>@string/summary_model_qwen</item>
+        <item>@string/summary_model_lfm_large</item>
         <item>@string/summary_model_lfm</item>
         <item>@string/summary_model_qwen_small</item>
     </string-array>
@@ -20,6 +21,7 @@
         <item>gemma-4-e2b-gpu</item>
         <item>qwen3.5-4b</item>
         <item>qwen3.5-2b</item>
+        <item>lfm2.5-8b-a1b</item>
         <item>lfm3-1.7b</item>
         <item>qwen3.5-0.8b</item>
     </string-array>

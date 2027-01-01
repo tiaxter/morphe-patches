@@ -9,6 +9,7 @@ import android.graphics.drawable.StateListDrawable
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.tiaxter.extension.whatsposed.live.Icon
@@ -18,6 +19,9 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
 
     /** The colour of the circles. */
     private var background = 0
+
+    /** Where the player was when the buttons were placed. */
+    private var playerX = 0f
 
     /** The icon of what is shown is crossed out, because a tap hides it. */
     fun show(isTranscriptShown: Boolean, isSummaryShown: Boolean) {
@@ -29,11 +33,35 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
     /** The place right below the player, in the bubble. */
     fun below(): Pair<LinearLayout, Int>? {
         val bubble = row.find(BUBBLE) as? LinearLayout ?: return null
-        val picture = row.find(PICTURE) ?: return null
         if (bubble.orientation != LinearLayout.VERTICAL) return null
-        val player = generateSequence(picture) { it.parent as? View }.firstOrNull { it.parent === bubble }
-            ?: return null
+        val player = player(bubble) ?: return null
         return bubble to bubble.indexOfChild(player) + 1
+    }
+
+    /** The part of [bubble] with the picture. */
+    private fun player(bubble: View): View? =
+        generateSequence(row.find(PICTURE)) { it.parent as? View }.firstOrNull { it.parent === bubble }
+
+    /**
+     * Moves the buttons with the bubble, when it is dragged to reply. WhatsApp moves only its own views, so this is done
+     * before each frame.
+     */
+    private fun follow() {
+        val player = row.find(BUBBLE)?.let(::player) ?: return
+        val distance = player.xInRow() - playerX
+        if (column.translationX != distance) column.translationX = distance
+    }
+
+    /** With what moves it while it is dragged, that is not in its bounds. */
+    private fun View.xInRow(): Float {
+        var x = 0f
+        var view = this
+        while (view !== row) {
+            val parent = view.parent as? View ?: break
+            x += view.x - parent.scrollX
+            view = parent
+        }
+        return x
     }
 
     /**
@@ -57,6 +85,8 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
         }
         val top = (player.boundsInRow().centerY() - height / 2).coerceAtMost(row.height - height).coerceAtLeast(0)
         column.layout(left, top, left + width, top + height)
+        // A layout during a drag can keep the distance, or not
+        playerX = player(bubble)?.let { it.boundsInRow().left.toFloat() } ?: 0f
     }
 
     /** The buttons look like small bubbles of the same message. */
@@ -183,6 +213,15 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
                     Log.e(TAG, "Cannot place the buttons", e)
                 }
             }
+            val follow = ViewTreeObserver.OnPreDrawListener {
+                if (column.visibility == View.VISIBLE) buttons.follow()
+                true
+            }
+            row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = view.viewTreeObserver.addOnPreDrawListener(follow)
+                override fun onViewDetachedFromWindow(view: View) = view.viewTreeObserver.removeOnPreDrawListener(follow)
+            })
+            if (row.isAttachedToWindow) row.viewTreeObserver.addOnPreDrawListener(follow)
             return buttons
         }
 

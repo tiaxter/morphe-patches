@@ -15,7 +15,9 @@ internal class SummaryModel(
     val minimumMemoryGb: Int,
     private val format: Format,
     /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
-    val usesGpu: Boolean = false
+    val usesGpu: Boolean = false,
+    /** It writes what the example in [SummaryPrompt] says as if it were in the transcript. */
+    val copiesExample: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -77,6 +79,14 @@ internal class SummaryModel(
                 "Qwen3.5-2B-Q4_K_M.gguf",
                 "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
                 megabytes = 1280, minimumMemoryGb = 6, Format.QWEN
+            ),
+            // A mixture of experts: it reads and writes with 1.5 of its 8.3 billion parameters at a time
+            SummaryModel(
+                "lfm2.5-8b-a1b", "LFM2.5 8B",
+                "LiquidAI/LFM2.5-8B-A1B-GGUF", "49c14831707011e64d70b2ebd8462ba08d608434",
+                "LFM2.5-8B-A1B-Q4_K_M.gguf",
+                "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
+                megabytes = 5160, minimumMemoryGb = 12, Format.LFM, copiesExample = true
             ),
             SummaryModel(
                 "lfm3-1.7b", "LFM3 1.7B",
