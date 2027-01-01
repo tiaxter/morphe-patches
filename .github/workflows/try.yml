@@ -1,0 +1,27 @@
+name: Try a model
+on:
+  push:
+    paths: ['native/try/**']
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: gemma-4-e2b, url: unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf}
+          - {id: gemma-4-e4b, url: unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          git init -q llama && cd llama
+          git fetch -q --depth 1 https://github.com/ggml-org/llama.cpp 7b923e60af99239b876f33c192b736623ab573cf
+          git checkout -q FETCH_HEAD
+          cmake -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_UI=OFF -DLLAMA_CURL=OFF > /dev/null
+          cmake --build ../build --target llama-server 2>&1 | tail -3
+      - name: Ask
+        run: |
+          curl -sfL "https://huggingface.co/${{ matrix.url }}" -o m.gguf
+          python3 native/try/run.py ${{ matrix.id }} m.gguf || tail -30 log
