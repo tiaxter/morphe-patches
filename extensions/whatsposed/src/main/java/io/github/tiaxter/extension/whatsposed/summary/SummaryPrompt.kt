@@ -235,8 +235,18 @@ internal object SummaryPrompt {
         Regex("<\\|channel>.*?(<channel\\|>|$)", RegexOption.DOT_MATCHES_ALL)
     )
 
-    /** The answer without the thoughts that a model can write anyway, even if they are not finished. */
-    fun clean(answer: String): String =
+    /**
+     * The summary in an answer, which may not be finished: without the thoughts that a model can write anyway and, for a
+     * chat, without the line of the jokes. Empty if the summary has not started.
+     */
+    fun summary(kind: Int, answer: String): String {
+        val text = clean(answer)
+        if (kind != SummaryProtocol.KIND_CHAT) return text
+        // Some models go on with the messages of an example or with the same summary
+        return text.substringAfter(SUMMARY, "").split(SUMMARY, "\n$JOKES", "\n$READER:").first().trim()
+    }
+
+    private fun clean(answer: String): String =
         thoughts.fold(answer) { text, thought -> thought.replace(text, "") }
             .replace("**", "").trim().replace(bullet, "• ")
 
