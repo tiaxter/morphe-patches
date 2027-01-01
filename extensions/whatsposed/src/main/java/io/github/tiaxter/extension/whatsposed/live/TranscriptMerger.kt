@@ -40,6 +40,17 @@ internal class TranscriptMerger {
         return append(text, after.drop(end), same + end == 0)
     }
 
+    /**
+     * Returns [text] with [transcript] instead of the one that is in it, or null if the user touched the words that
+     * change. Call [reset] before the next [merge].
+     */
+    fun correct(text: String, transcript: String): String? {
+        val replaced = merged.joinToString("")
+        // The space before it may be of the user
+        val old = listOf(replaced, replaced.trimStart()).firstOrNull(text::endsWith) ?: return null
+        return append(text.dropLast(old.length), split(transcript), true)
+    }
+
     /** With [isStart], [words] are the first of a transcript, which has no space before them. */
     private fun append(text: String, words: List<String>, isStart: Boolean): String {
         val added = words.joinToString("")

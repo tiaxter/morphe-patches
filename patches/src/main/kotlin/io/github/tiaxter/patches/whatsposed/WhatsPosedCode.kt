@@ -13,6 +13,9 @@ private const val PACKAGE_PARAM = "$YUKIHOOK/hook/param/PackageParam;"
 private const val CORE = "Lcom/wmods/wppenhacer/xposed/core/WppCore;"
 private const val COLORS = "Lcom/wmods/wppenhacer/utils/IColors;"
 private const val USER_JID = "Lcom/wmods/wppenhacer/xposed/core/components/FMessageWpp\$UserJid;"
+private const val UNOBFUSCATOR = "Lcom/wmods/wppenhacer/xposed/core/devkit/Unobfuscator;"
+private const val MESSAGE = "Lcom/wmods/wppenhacer/xposed/core/components/FMessageWpp;"
+private const val CLASS_LOADER = "Ljava/lang/ClassLoader;"
 
 /** Calls `install` of [extensionClass] when WhatsPosed sets up the transcription in WhatsApp. */
 internal fun installWithTranscription(extensionClass: String) {
@@ -61,6 +64,27 @@ internal fun checkReflection() {
 
     checkField(COLORS, "colors", "Ljava/util/HashMap;")
     checkMethod(COLORS, "getFromIntColor", listOf("I", "Ljava/util/HashMap;"), "I")
+}
+
+/** What VoiceMessages of the extension finds by name. */
+internal fun checkVoiceMessages() {
+    checkMethod(
+        UNOBFUSCATOR, "loadConversationAdapterGetViewMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
+    )
+    checkMethod(UNOBFUSCATOR, "loadTranscriptionTextField", listOf(CLASS_LOADER), "Ljava/lang/reflect/Field;")
+    checkMethod(
+        UNOBFUSCATOR, "loadTranscriptionRequestConstructor", listOf(CLASS_LOADER),
+        "Ljava/lang/reflect/Constructor;"
+    )
+    checkMethod(
+        UNOBFUSCATOR, "loadTranscriptionEligibleMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
+    )
+    checkMethod(
+        UNOBFUSCATOR, "loadTranscriptionEnqueueMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
+    )
+    checkMethod(MESSAGE, "getMediaFile", listOf(), "Ljava/io/File;")
+    checkMethod(MESSAGE, "<init>", listOf("Ljava/lang/Object;"))
+    checkMethod(MESSAGE, "getRowId", listOf(), "J")
 }
 
 internal fun checkMethod(type: String, name: String, parameters: List<String>, returnType: String? = null) {

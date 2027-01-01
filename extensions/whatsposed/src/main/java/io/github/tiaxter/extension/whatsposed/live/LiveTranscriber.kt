@@ -3,6 +3,9 @@ package io.github.tiaxter.extension.whatsposed.live
 /** Turns audio (mono, 16 kHz) into text while it is being recorded. No method blocks. */
 internal interface LiveTranscriber {
 
+    /** The language that was detected, once it is known. */
+    val spoken: String? get() = null
+
     fun push(audio: FloatArray)
 
     /** No more audio: [Listener.onFinished] follows with the final text, or [Listener.onError]. */

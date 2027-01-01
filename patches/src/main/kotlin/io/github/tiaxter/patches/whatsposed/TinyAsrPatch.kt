@@ -56,6 +56,9 @@ val tinyAsrPatch = patch(
         TranscribeAudioFingerprint.method.addInstructions(
             0,
             """
+                invoke-static { }, $UTILS_CLASS->getApplication()Landroid/app/Application;
+                move-result-object t0
+                invoke-static { t0 }, $EXTENSION_CLASS->setApplication(Landroid/app/Application;)V
                 invoke-static { p2 }, $EXTENSION_CLASS->isSelected(Ljava/lang/String;)Z
                 move-result t0
                 if-eqz t0, :other_provider

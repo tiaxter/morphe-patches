@@ -3,6 +3,6 @@
     <string name="parakeet_provider">Parakeet (sul dispositivo, più preciso, 670 MB)</string>
     <string name="parakeet_downloading">Parakeet è in download via Wi-Fi (%1$d%%). Nel frattempo viene usato tinyasr</string>
     <string name="parakeet_unavailable">Parakeet non ha funzionato: è stato usato tinyasr</string>
-    <string name="parakeet_language">Parakeet non conosce tutte le lingue scelte per tinyasr: è stato usato tinyasr</string>
+    <string name="parakeet_language">Parakeet non conosce la lingua di questo messaggio: è stato usato tinyasr</string>
     <string name="auto_transcription_sum">Trascrive ogni messaggio vocale appena viene scaricato o inviato. Ogni audio viene inviato al provider selezionato e consuma la tua quota API, tranne con tinyasr e Parakeet, che funzionano sul dispositivo</string>
 </resources>

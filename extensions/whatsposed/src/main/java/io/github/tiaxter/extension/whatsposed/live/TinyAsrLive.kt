@@ -34,6 +34,10 @@ internal class TinyAsrLive(
     @Volatile
     private var closed = false
 
+    @Volatile
+    override var spoken: String? = null
+        private set
+
     // The rest is only used on the thread of tinyasr
     private val text = LiveText()
     private var session = 0L
@@ -120,6 +124,7 @@ internal class TinyAsrLive(
     private fun open(spoken: String) {
         val model = TinyAsrModels.modelFor(spoken, selected)
             ?: throw IllegalStateException("Unsupported language: $spoken")
+        this.spoken = spoken
         val vad = fetch(TinyAsrModels.voiceDetector)
         val opened = try {
             TinyAsrLiveNative.open(Models.load(fetch(model.file), vad), spoken)

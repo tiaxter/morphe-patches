@@ -78,10 +78,11 @@ internal class ParakeetClient private constructor(private val context: Context, 
 
     /**
      * Transcribes the audio that [decode] hands out, mono at 16 kHz, and returns it like tinyasr: "text" and "words", each
-     * with its "text", "start" and "end" in seconds. Blocks, and only one goes on at a time. [title] is for the download.
+     * with its "text", "start" and "end" in seconds. Blocks, and only one goes on at a time. [title] is for the download,
+     * which does not start if it is null.
      */
     @Synchronized
-    fun transcribe(title: String, decode: (onAudio: (FloatArray) -> Unit) -> Unit): JSONObject {
+    fun transcribe(title: String?, decode: (onAudio: (FloatArray) -> Unit) -> Unit): JSONObject {
         main.removeCallbacks(unbind)
         try {
             val service = connect()
@@ -95,6 +96,7 @@ internal class ParakeetClient private constructor(private val context: Context, 
                 message.data = Bundle().apply {
                     putLong(ParakeetProtocol.REQUEST, request)
                     putString(ParakeetProtocol.TITLE, title)
+                    putBoolean(ParakeetProtocol.ONLY_IF_INSTALLED, title == null)
                     putParcelable(ParakeetProtocol.AUDIO, input)
                 }
                 try {

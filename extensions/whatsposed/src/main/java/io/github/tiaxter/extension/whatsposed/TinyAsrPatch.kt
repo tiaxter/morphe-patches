@@ -13,6 +13,8 @@ import com.wmods.wppenhacer.xposed.utils.tinyasr.AudioPcmDecoder
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsr
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
 import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
+import io.github.tiaxter.extension.whatsposed.replay.SavedWordTimes
+import io.github.tiaxter.extension.whatsposed.replay.WordTimes
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -48,6 +50,9 @@ object TinyAsrPatch {
     @Volatile
     private var preferences: SharedPreferences? = null
 
+    @Volatile
+    private var application: Application? = null
+
     private var languagesPreference = WeakReference<Any>(null)
 
     // region Transcription, in the WhatsApp process
@@ -59,12 +64,20 @@ object TinyAsrPatch {
         return missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
     }
 
-    /** Adds the name of the model to the [result] of the providers of WhatsPosed. */
+    /** Called before any transcription. */
+    @JvmStatic
+    fun setApplication(application: Application?) {
+        this.application = application
+    }
+
+    /** Saves the times of the words in the [result] of the providers of WhatsPosed, and adds the name of the model. */
     @JvmStatic
     fun addModel(result: JSONObject?): JSONObject? {
         val preferences = preferences
         if (result == null || preferences == null) return result
-        return TranscriptModel.add(result, TranscriptModel.nameOf(preferences.getString(PREF_PROVIDER, null)), preferences)
+        val model = TranscriptModel.nameOf(preferences.getString(PREF_PROVIDER, null))
+        // Groq gives seconds
+        return finish(result, model, preferences, unit = if (model == TranscriptModel.GROQ) 1000 else 1)
     }
 
     @JvmStatic
@@ -87,12 +100,20 @@ object TinyAsrPatch {
             preferences.getStringSet(PREF_LANGUAGES, null),
             Resources.getSystem().configuration.locales[0]
         )
+        val onDownload = { bytes: Long ->
+            if (bytes >= MIN_ANNOUNCED_DOWNLOAD) {
+                val megabytes = (bytes / BYTES_IN_MEGABYTE).toInt()
+                application.string(knownStringId, "tinyasr_downloading", megabytes)?.let {
+                    toast(application, it, Toast.LENGTH_LONG)
+                }
+            }
+        }
         var reason: Parakeet.Unavailable? = null
         if (preferences.getString(PREF_PROVIDER, null) == Parakeet.PROVIDER) {
             try {
-                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId)
+                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId, onDownload)
                 if (result.getString("text").isBlank()) onFailure?.invoke(file)
-                return TranscriptModel.add(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
+                return finish(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
             } catch (e: Parakeet.Unavailable) {
                 reason = e
             }
@@ -116,14 +137,7 @@ object TinyAsrPatch {
                 TinyAsr.transcribe(
                     filesDir = application.filesDir,
                     languages = languages,
-                    onDownload = { bytes ->
-                        if (bytes >= MIN_ANNOUNCED_DOWNLOAD) {
-                            val megabytes = (bytes / BYTES_IN_MEGABYTE).toInt()
-                            application.string(knownStringId, "tinyasr_downloading", megabytes)?.let {
-                                toast(application, it, Toast.LENGTH_LONG)
-                            }
-                        }
-                    },
+                    onDownload = onDownload,
                     updates = updates,
                     context = ChatNames.of(file, application),
                     decode = { onAudio -> AudioPcmDecoder.decode(file, TinyAsr.SAMPLE_RATE, onAudio) }
@@ -140,7 +154,19 @@ object TinyAsrPatch {
             }
         }
         if (result.getString("text").isBlank()) onFailure?.invoke(file)
-        return TranscriptModel.add(toMilliseconds(result), TranscriptModel.TINYASR, preferences)
+        return finish(toMilliseconds(result), TranscriptModel.TINYASR, preferences)
+    }
+
+    /** [unit] is how many milliseconds there are in a unit of the times of the words. */
+    private fun finish(
+        result: JSONObject, model: String, preferences: SharedPreferences, unit: Int = 1
+    ): JSONObject {
+        try {
+            application?.let { SavedWordTimes.save(it, result.optString("text").trim(), WordTimes.of(result, unit)) }
+        } catch (e: Exception) {
+            Log.w(TAG, "No times of the words", e)
+        }
+        return TranscriptModel.add(result, model, preferences)
     }
 
     private fun toMilliseconds(result: JSONObject): JSONObject {
