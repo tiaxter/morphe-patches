@@ -72,6 +72,7 @@ def summary(u,long,how,s):
     if 'lines' in how or 'topics' in how: L=L.replace('three to six lines, one for each topic and not for each message.','one short line for each topic and not for each message. Do not leave out a topic.')
     if 'plain' in how: rem='Summarize the messages above in Italian.'; op='Summary:'
     return ask(prompt(sy,f'{u}\n\n---\n{rem} Length: {L}'+('' if 'topics' in how else ' Write only the summary.'),op),s,400)
+FACTS=read('chat-'+('false' if 'lfm' in name else 'true'))
 if part=='pick':
     for how,f in dict(cur=cur,both=both,each=each).items():
         miss=wrong=0; rows=[]
