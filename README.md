@@ -83,9 +83,10 @@ voice messages, these are the wrong words:
 - Choose it as the transcription provider. The model is downloaded over Wi-Fi at the first voice message, and deleted when
   the settings are opened after choosing another provider.
 - Until the model is there, or if it does not work, tinyasr transcribes instead. So it needs the "tinyasr transcription"
-  patch. The live transcription while recording always uses tinyasr.
+  patch. The live transcription while recording uses tinyasr, and Parakeet to correct it: see below.
 - It knows 25 European languages and finds out by itself which one is spoken. If the languages chosen for tinyasr include
-  another one, tinyasr is used. A message that mixes languages may lose some sentences.
+  another one, tinyasr first finds out which one is spoken, and only transcribes those that Parakeet does not know. A
+  message that mixes languages may lose some sentences.
 - Only for arm64. While it transcribes it takes about 1 GB of memory, which is freed a minute later.
 
 | Part | Role |
@@ -113,6 +114,9 @@ uses the transcription provider selected in WhatsPosed, and needs the "tinyasr t
   languages chosen in the settings and the others of the same models.
 - tinyasr writes word by word. Groq and AssemblyAI only take whole files, so their text comes a sentence at a time, and
   the audio is sent to them while recording, even if it is then discarded.
+- If Parakeet is the provider and its model was already downloaded, it transcribes the recording again when it is paused and
+  before the text is sent. The text is replaced, unless the user edited it. If it takes too long (8 seconds and a fifth of
+  the recording), the text of tinyasr is sent.
 - It can be turned off below the transcription provider, in the WhatsPosed settings.
 
 How it works, in `extensions/whatsposed/.../live/`:
@@ -123,6 +127,7 @@ How it works, in `extensions/whatsposed/.../live/`:
 | `MicrophoneCapture` | Nothing: a second `AudioRecord`, because WhatsApp records with native code |
 | `TranscriptWindow` | The ids of the recording bar of WhatsApp, such as `voice_note_cancel_btn_v2` |
 | `WhatsPosedBridge` | Classes of WhatsPosed, by reflection; the patch checks that they exist |
+| `SecondPass` | `ParakeetClient` |
 | `TinyAsrLive` | `native/live_jni.cpp`, built into `libtinyasr_jni.so` by `native/build.sh` |
 
 The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.

@@ -68,6 +68,40 @@ object TinyAsr {
         }
     }
 
+    /**
+     * The one of [languages] that is spoken in the audio that [decode] hands out (mono, [SAMPLE_RATE]), or null when there
+     * is no speech. Call it on [executor]. [onDownload] is as in [transcribe].
+     */
+    fun detectLanguage(
+        filesDir: File,
+        languages: List<String>,
+        onDownload: (Long) -> Unit,
+        decode: (onAudio: (FloatArray) -> Unit) -> Unit
+    ): String? {
+        val store = TinyAsrStore(File(filesDir, MODELS_DIRECTORY))
+        fun fetch(file: TinyAsrFile): File {
+            if (!store.file(file.name).exists()) onDownload(file.downloadSize)
+            return store.ensure(file)
+        }
+        val audio = FloatArray(DETECTION_SAMPLES)
+        var size = 0
+        try {
+            decode { piece ->
+                val count = minOf(piece.size, audio.size - size)
+                piece.copyInto(audio, size, 0, count)
+                size += count
+                // The rest would be decoded for nothing
+                if (size == audio.size) throw EnoughAudio()
+            }
+        } catch (_: EnoughAudio) {
+        }
+        val vad = fetch(TinyAsrModels.voiceDetector)
+        val lid = fetch(TinyAsrModels.languageDetector)
+        return TinyAsrNative.detectLanguage(lid.path, vad.path, audio, size, languages.joinToString(","))
+    }
+
+    private class EnoughAudio : RuntimeException()
+
     /** The name of the chat counts more than what else is known about it. */
     class Context(val title: String?, val description: String?)
 

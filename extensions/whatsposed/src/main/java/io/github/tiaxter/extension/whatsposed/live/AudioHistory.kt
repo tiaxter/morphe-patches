@@ -24,7 +24,13 @@ internal class AudioHistory {
         size += audio.size
     }
 
-    fun pieces(): List<FloatArray> = pieces.map { piece -> FloatArray(piece.size) { piece[it] / 32768f } }
+    fun pieces(): List<FloatArray> = pieces.map(::toFloats)
+
+    /** The first [count] pieces, as they are now. They are converted one at a time. */
+    fun first(count: Int): Sequence<FloatArray> = pieces.take(count).asSequence().map(::toFloats)
+
+    /** How many samples the first [count] pieces have. */
+    fun samples(count: Int) = pieces.take(count).sumOf { it.size }
 
     fun removeFirst(count: Int) {
         val removed = pieces.subList(0, minOf(count, pieces.size))
@@ -38,6 +44,8 @@ internal class AudioHistory {
         size = 0
         isIncomplete = false
     }
+
+    private fun toFloats(piece: ShortArray) = FloatArray(piece.size) { piece[it] / 32768f }
 
     private companion object {
         // 20 MB
