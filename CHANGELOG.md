@@ -1,3 +1,9 @@
+## [1.11.0-dev.27](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.26...v1.11.0-dev.27) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Group the settings, list the summary models by GPU and CPU, and add a switch for the summaries ([#41](https://github.com/tiaxter/morphe-patches/issues/41)) ([4824f2c](https://github.com/tiaxter/morphe-patches/commit/4824f2c7d9fbffc8f12e580279527a440005ef57))
+
 ## [1.11.0-dev.26](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.25...v1.11.0-dev.26) (2027-01-01)
 
 ### ✨ New Features
