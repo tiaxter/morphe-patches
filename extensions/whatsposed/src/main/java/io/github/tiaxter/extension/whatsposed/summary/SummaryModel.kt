@@ -18,8 +18,6 @@ internal class SummaryModel(
     private val format: Format,
     /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
     val usesGpu: Boolean = false,
-    /** It writes what the example in [SummaryPrompt] says as if it were in the transcript. */
-    val copiesExample: Boolean = false,
     /** It can tell which messages of a chat are only jokes. The others take serious messages for jokes too. */
     val findsJokes: Boolean = false
 ) {
@@ -92,14 +90,6 @@ internal class SummaryModel(
                 "Qwen3.5-0.8B-Q4_K_M.gguf",
                 "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
                 megabytes = 533, minimumMemoryGb = 4, Format.QWEN
-            ),
-            // A mixture of experts: it reads and writes with 1.5 of its 8.3 billion parameters at a time
-            SummaryModel(
-                "lfm2.5-8b-a1b", "LFM2.5 8B",
-                "LiquidAI/LFM2.5-8B-A1B-GGUF", "49c14831707011e64d70b2ebd8462ba08d608434",
-                "LFM2.5-8B-A1B-Q4_K_M.gguf",
-                "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
-                megabytes = 5160, minimumMemoryGb = 12, Format.LFM, copiesExample = true
             ),
             SummaryModel(
                 "lfm3-1.7b", "LFM3 1.7B",

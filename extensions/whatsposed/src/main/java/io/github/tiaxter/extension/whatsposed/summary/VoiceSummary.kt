@@ -192,7 +192,7 @@ internal class VoiceSummary private constructor(
             .hashCode()
 
     private fun instructions(model: SummaryModel) =
-        SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language(), !model.copiesExample)
+        SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language())
 
     private fun shown(id: Long) = choices[id] ?: Shown.TRANSCRIPT
 

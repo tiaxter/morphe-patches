@@ -14,12 +14,12 @@ internal object SummaryPrompt {
 
     // Models follow English instructions best, whatever the language of the answer. They must not depend on the
     // text, because the model reads them before it is there, and only once for more summaries
-    fun instructions(kind: Int, language: String, withExample: Boolean = true) = when (kind) {
-        SummaryProtocol.KIND_CHAT -> chatInstructions(language) + if (withExample) chatExample(language) else ""
+    fun instructions(kind: Int, language: String) = when (kind) {
+        SummaryProtocol.KIND_CHAT -> chatInstructions(language) + chatExample(language)
         SummaryProtocol.KIND_JOKES -> jokesInstructions
         SummaryProtocol.KIND_FUN -> funInstructions(language)
         SummaryProtocol.KIND_PARTS -> partsInstructions(language)
-        else -> voiceInstructions(language) + if (withExample) example(language) else ""
+        else -> voiceInstructions(language) + example(language)
     }
 
     /**
