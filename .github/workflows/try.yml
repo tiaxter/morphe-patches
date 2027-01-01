@@ -12,6 +12,8 @@ jobs:
         include:
           - {id: gemma-4-e2b, url: unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf}
           - {id: gemma-4-e4b, url: unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf}
+          - {id: lfm2.5-8b-a1b, url: LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/main/LFM2.5-8B-A1B-Q4_K_M.gguf}
+          - {id: qwen3.5-4b, url: unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf}
     steps:
       - uses: actions/checkout@v7
       - name: Build
