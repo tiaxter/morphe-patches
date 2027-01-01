@@ -135,3 +135,6 @@ local.properties
 
 # Built by native/build-summary.sh
 /patches/src/main/resources/whatsposed/summary/lib/
+
+# Built by native/build-parakeet.sh
+/patches/src/main/resources/whatsposed/parakeet/lib/

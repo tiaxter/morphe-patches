@@ -2,6 +2,7 @@ package io.github.tiaxter.patches.whatsposed
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.readXml
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import java.io.InputStream
 
@@ -32,6 +33,19 @@ internal fun addTranscriptionPreferences(directory: String) {
                 provider.parent!!.insertCopy(provider.index + 1 + offset, preference)
             }
         }
+    }
+}
+
+/** Adds to the APK the libraries [names] in [directory] of the patches file, which [script] builds. */
+internal fun addLibraries(directory: String, architecture: String, names: List<String>, script: String) {
+    for (name in names) {
+        val path = "$directory/$name"
+        if (!hasBundled(path)) {
+            throw PatchException("$name is not in the patches file: run $script before building it")
+        }
+        val library = resourceFile("lib/$architecture/$name", false)
+        library.parentFile.mkdirs()
+        bundled(path).use { input -> library.outputStream().use { input.copyTo(it) } }
     }
 }
 

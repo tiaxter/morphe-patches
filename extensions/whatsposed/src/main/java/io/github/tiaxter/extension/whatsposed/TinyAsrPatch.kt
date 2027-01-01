@@ -12,12 +12,14 @@ import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.AudioPcmDecoder
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsr
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
+import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.lang.ref.WeakReference
 import java.text.Collator
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 
 /** What the "tinyasr transcription" patch calls from the code of WhatsPosed. */
@@ -40,17 +42,20 @@ object TinyAsrPatch {
     @Volatile
     var onFailure: ((File) -> Unit)? = null
 
+    /** Each reason for not using Parakeet is told once, until WhatsApp is restarted. */
+    private val toldReasons = ConcurrentHashMap.newKeySet<String>()
+
     private var languagesPreference = WeakReference<Any>(null)
 
     // region Transcription, in the WhatsApp process
 
-    /** Replaces the check that turns transcription off without an API key, which tinyasr does not need. */
+    /** Replaces the check that turns transcription off without an API key, which tinyasr and Parakeet do not need. */
     @JvmStatic
     fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean =
         missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
 
     @JvmStatic
-    fun isSelected(provider: String?): Boolean = provider == PROVIDER
+    fun isSelected(provider: String?): Boolean = provider == PROVIDER || provider == Parakeet.PROVIDER
 
     /**
      * Transcribes [file] and returns the result in the format of AssemblyAI, the one that WhatsPosed expects
@@ -69,6 +74,16 @@ object TinyAsrPatch {
             preferences.getStringSet(PREF_LANGUAGES, null),
             Resources.getSystem().configuration.locales[0]
         )
+        var reason: Parakeet.Unavailable? = null
+        if (preferences.getString(PREF_PROVIDER, null) == Parakeet.PROVIDER) {
+            try {
+                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId)
+                if (result.getString("text").isBlank()) onFailure?.invoke(file)
+                return toMilliseconds(result)
+            } catch (e: Parakeet.Unavailable) {
+                reason = e
+            }
+        }
         val updates = TinyAsr.Updates(
             isAllowed = {
                 val manager = application.getSystemService(ConnectivityManager::class.java)
@@ -104,6 +119,11 @@ object TinyAsrPatch {
             onFailure?.invoke(file)
             // WhatsPosed chooses its error message by the type of the exception
             throw e.cause ?: e
+        }
+        if (reason != null && toldReasons.add(reason.message)) {
+            application.string(knownStringId, reason.message, *reason.arguments)?.let {
+                toast(application, it, Toast.LENGTH_LONG)
+            }
         }
         if (result.getString("text").isBlank()) onFailure?.invoke(file)
         return toMilliseconds(result)

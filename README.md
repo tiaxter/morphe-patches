@@ -55,6 +55,37 @@ and next to it. If WhatsPosed merges tinyasr, the patch says that it is no longe
 | `tinyasr_*` strings | `patches/src/main/resources/whatsposed/tinyasr/values*/` |
 | Changes to `AudioTranscript.kt` and `MediaFragment.kt` | `TinyAsrPatch.kt` of the extension |
 
+## WhatsPosed: Parakeet transcription
+
+Adds [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA as another transcription
+provider that works on the device. It makes about half the mistakes of tinyasr, but takes 4-5 times as long and its model
+is larger (670 MB). On 60 Italian sentences of [FLEURS](https://huggingface.co/datasets/google/fleurs), compressed like
+voice messages, these are the wrong words:
+
+| | Parakeet | tinyasr |
+| --- | --- | --- |
+| Clean | 1.9% | 4.7% |
+| Faster, with noise | 5.6% | 9.7% |
+| Joined into long messages | 2.3% | 5.0% |
+
+- Choose it as the transcription provider. The model is downloaded over Wi-Fi at the first voice message, and deleted when
+  the settings are opened after choosing another provider.
+- Until the model is there, or if it does not work, tinyasr transcribes instead. So it needs the "tinyasr transcription"
+  patch. The live transcription while recording always uses tinyasr.
+- It knows 25 European languages and finds out by itself which one is spoken. If the languages chosen for tinyasr include
+  another one, tinyasr is used. A message that mixes languages may lose some sentences.
+- Only for arm64. While it transcribes it takes about 1 GB of memory, which is freed a minute later.
+
+| Part | Role |
+| --- | --- |
+| `Parakeet` | When it can be used, called by `TinyAsrPatch` |
+| `ParakeetClient`, `ParakeetService` | The model runs in a process of its own of the WhatsPosed app. WhatsApp decodes the audio and sends it |
+| `ParakeetFiles` | Downloads and checks the model |
+| `native/parakeet` | The bridge to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which runs the model with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) |
+
+The libraries are not in git. Run `native/build-parakeet.sh` before building the patches; the release workflow does it.
+The model is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted by the authors of sherpa-onnx.
+
 ## WhatsPosed: live transcription while recording
 
 While a voice message is being recorded in a WhatsApp chat, a small window above the recording bar shows its text. It
