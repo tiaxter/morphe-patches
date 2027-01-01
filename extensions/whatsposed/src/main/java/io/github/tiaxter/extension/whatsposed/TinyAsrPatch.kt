@@ -85,7 +85,7 @@ object TinyAsrPatch {
 
     /**
      * Transcribes [file] and returns the result in the format of AssemblyAI, the one that WhatsPosed expects
-     * from a provider it does not know: "text" and "words", with times in milliseconds.
+     * from a provider it does not know: "text" and "words", with times in milliseconds and "confidence".
      *
      * [knownStringId] is any string of the module, see [string].
      */
@@ -162,7 +162,10 @@ object TinyAsrPatch {
         result: JSONObject, model: String, preferences: SharedPreferences, unit: Int = 1
     ): JSONObject {
         try {
-            application?.let { SavedWordTimes.save(it, result.optString("text").trim(), WordTimes.of(result, unit)) }
+            application?.let {
+                val words = WordTimes.of(result, unit, TranscriptModel.sureFrom(model))
+                SavedWordTimes.save(it, result.optString("text").trim(), words)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "No times of the words", e)
         }
@@ -179,6 +182,7 @@ object TinyAsrPatch {
                     .put("text", word.getString("text"))
                     .put("start", (word.getDouble("start") * 1000).toLong())
                     .put("end", (word.getDouble("end") * 1000).toLong())
+                    .put("confidence", word.getDouble("p"))
             )
         }
         return JSONObject().put("text", result.getString("text")).put("words", converted)

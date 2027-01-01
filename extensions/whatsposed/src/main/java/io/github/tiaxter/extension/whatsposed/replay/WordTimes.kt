@@ -3,12 +3,22 @@ package io.github.tiaxter.extension.whatsposed.replay
 import org.json.JSONObject
 
 /**
- * When each word of a transcript is said. The place of a word is how many characters come before it without the spaces,
- * because WhatsApp can show the same text with other spaces.
+ * When each word of a transcript is said, and which ones are [uncertain]. The place of a word is how many characters
+ * come before it without the spaces, because WhatsApp can show the same text with other spaces.
  */
-internal class WordTimes(private val places: IntArray, private val milliseconds: IntArray) {
+internal class WordTimes(
+    private val places: IntArray,
+    private val milliseconds: IntArray,
+    /** How many characters the words that are uncertain have, and 0 for the others. */
+    private val uncertainLengths: IntArray
+) {
 
     val isEmpty get() = places.isEmpty()
+
+    /** The places of the characters of the words that may be wrong. */
+    val uncertain: List<IntRange>
+        get() = places.indices.filter { uncertainLengths[it] > 0 }
+            .map { places[it] until places[it] + uncertainLengths[it] }
 
     /**
      * Where to start to hear the sentence of [transcript] that has the character at [index], in milliseconds. If it is
@@ -31,7 +41,9 @@ internal class WordTimes(private val places: IntArray, private val milliseconds:
     }
 
     /** To save it, see [parse]. */
-    override fun toString() = places.indices.joinToString(",") { "${places[it]}:${milliseconds[it]}" }
+    override fun toString() = places.indices.joinToString(",") {
+        "${places[it]}:${milliseconds[it]}" + if (uncertainLengths[it] > 0) ":${uncertainLengths[it]}" else ""
+    }
 
     companion object {
         private const val MAX_BEFORE_MS = 10_000
@@ -44,19 +56,23 @@ internal class WordTimes(private val places: IntArray, private val milliseconds:
         fun parse(saved: String): WordTimes {
             val words = saved.split(',').filter { it.isNotEmpty() }.map { it.split(':') }
             return WordTimes(
-                IntArray(words.size) { words[it][0].toInt() }, IntArray(words.size) { words[it][1].toInt() }
+                IntArray(words.size) { words[it][0].toInt() },
+                IntArray(words.size) { words[it][1].toInt() },
+                // Only some have it, and none of those saved by the first version
+                IntArray(words.size) { words[it].getOrNull(2)?.toInt() ?: 0 }
             )
         }
 
         /**
          * Reads a [result] of any provider: "text", and "words" with their "start", that is in milliseconds if [unit] is
-         * 1 and in seconds if it is 1000.
+         * 1 and in seconds if it is 1000. Those with a "confidence" below [sureFrom] are uncertain.
          */
-        fun of(result: JSONObject, unit: Int): WordTimes {
+        fun of(result: JSONObject, unit: Int, sureFrom: Double): WordTimes {
             val text = result.optString("text").trim()
-            val words = result.optJSONArray("words") ?: return WordTimes(IntArray(0), IntArray(0))
+            val words = result.optJSONArray("words") ?: return WordTimes(IntArray(0), IntArray(0), IntArray(0))
             val places = ArrayList<Int>()
             val times = ArrayList<Int>()
+            val lengths = ArrayList<Int>()
             var end = 0
             var place = 0
             for (i in 0 until words.length()) {
@@ -70,10 +86,12 @@ internal class WordTimes(private val places: IntArray, private val milliseconds:
                 place += place(text.substring(end, index), index - end)
                 places += place
                 times += (start * unit).toInt()
-                place += place(said, said.length)
+                val length = place(said, said.length)
+                lengths += if (word.optDouble("confidence", 1.0) < sureFrom) length else 0
+                place += length
                 end = index + said.length
             }
-            return WordTimes(places.toIntArray(), times.toIntArray())
+            return WordTimes(places.toIntArray(), times.toIntArray(), lengths.toIntArray())
         }
 
         private const val MAX_GAP = 80

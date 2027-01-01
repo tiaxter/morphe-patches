@@ -31,24 +31,10 @@ internal class VoiceReplay private constructor(
     private val main = Handler(Looper.getMainLooper())
 
     // Everything below is used on the main thread
-    private val changed = LinkedHashSet<ViewGroup>()
     private val listeners = WeakHashMap<TextView, Listener>()
     private var isLoading = false
 
-    private fun observe() = messages.observe { rows ->
-        // WhatsApp fills many rows at once, and only then puts them in the list
-        if (changed.isEmpty()) main.post(::updateRows)
-        changed += rows
-    }
-
-    private fun updateRows() {
-        val views = changed.toList()
-        changed.clear()
-        for (view in views) {
-            if (messages.isRow(view)) guard { update(view) }
-            else for (i in 0 until view.childCount) (view.getChildAt(i) as? ViewGroup)?.let { guard { update(it) } }
-        }
-    }
+    private fun observe() = ChangedRows(messages) { guard { update(it) } }.observe()
 
     private fun update(row: ViewGroup) {
         val transcript = messages.of(row)?.transcript ?: return

@@ -16,8 +16,8 @@ internal object ParakeetNative {
 
     /**
      * Transcribes the beginning of [audio], where there must be 30 seconds unless it is the end. Returns lines in UTF-8:
-     * how many samples were used, and then the start, the end and the text of each word. The times are in seconds, from
-     * [offset].
+     * how many samples were used, and then the start, the end, the probability and the text of each word. The times are in
+     * seconds, from [offset].
      */
     external fun transcribe(handle: Long, audio: FloatArray, size: Int, offset: Float): ByteArray
 }
