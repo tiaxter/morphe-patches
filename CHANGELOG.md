@@ -1,3 +1,9 @@
+## [1.11.0-dev.29](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.28...v1.11.0-dev.29) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Show the whole transcript in a panel, and shrink the bubble when it is hidden ([#45](https://github.com/tiaxter/morphe-patches/issues/45)) ([cfd1577](https://github.com/tiaxter/morphe-patches/commit/cfd1577c0a48a2d4d3f387893686d7526e0e6b33))
+
 ## [1.11.0-dev.28](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.27...v1.11.0-dev.28) (2027-01-01)
 
 ### ✨ New Features
