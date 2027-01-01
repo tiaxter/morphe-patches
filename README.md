@@ -186,8 +186,8 @@ The summary appears in a window above the list. It uses the model chosen for the
 - The chat is not opened, and its messages are only read from the database of WhatsApp: they stay unread.
 - The item is only there if one chat is selected. Chats marked as unread by hand have no number, so they are left out.
 - Only text is read for now, with the captions. The window tells how many voice messages and others were left out.
-- Gemma 4 E4B is first asked which messages are only jokes, and then summarizes the others. The smaller models take
-  serious messages for jokes too, so they summarize all of them at once, and can tell a joke as a fact.
+- Up to 100 messages, Gemma 4 and Qwen3.5 4B are first asked which ones are only jokes, and then summarize the others.
+  The other models summarize all of them at once, and can tell a joke as a fact.
 - If there is more text than the model can read at once, it is summarized in parts, and then the parts together.
 
 How it works, in `extensions/whatsposed/.../unread/`:

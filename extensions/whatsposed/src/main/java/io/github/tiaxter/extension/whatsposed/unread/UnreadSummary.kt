@@ -72,7 +72,7 @@ internal class UnreadSummary private constructor(
         )
         if (conversation.texts == 0) dialog.showMessage(text("unread_nothing"))
         // One message alone is the news, even if it is a joke
-        else if (model.findsJokes && conversation.texts > 1) findJokes(conversation)
+        else if (model.findsJokes && conversation.texts in 2..MAX_TEXTS) findJokes(conversation)
         else summarize(Conversation.split(conversation.lines()), SummaryProtocol.KIND_CHAT)
     }
 
@@ -102,7 +102,9 @@ internal class UnreadSummary private constructor(
             else summarize(Conversation.split(done.flatMap { it.lines() }), SummaryProtocol.KIND_PARTS)
             return
         }
-        ask(parts[done.size], kind, progress(done.size, parts), { summarize(parts, kind, done) }) {
+        val part = parts[done.size]
+        val namesTopics = kind == SummaryProtocol.KIND_CHAT && model.namesTopics && SummaryPrompt.isLong(part)
+        ask(part, if (namesTopics) SummaryProtocol.KIND_TOPICS else kind, progress(done.size, parts), { summarize(parts, kind, done) }) {
             summarize(parts, kind, done + it)
         }
     }
@@ -164,6 +166,9 @@ internal class UnreadSummary private constructor(
 
     companion object {
         private const val TAG = "UnreadSummary"
+
+        /** With more, finding the jokes takes too long. */
+        private const val MAX_TEXTS = 100
 
         /** An error here must not reach WhatsApp. */
         private fun guard(action: () -> Unit) {
