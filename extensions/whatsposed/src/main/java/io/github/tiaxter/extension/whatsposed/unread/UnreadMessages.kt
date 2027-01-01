@@ -53,9 +53,7 @@ internal class UnreadMessages(context: Context) {
     companion object {
         private const val TAG = "UnreadSummary"
 
-        const val TYPE_PHOTO = 1
         const val TYPE_VOICE = 2
-        const val TYPE_VIDEO = 3
         const val TYPE_FILE = 9
         private const val TYPE_SYSTEM = 7
 

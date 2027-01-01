@@ -1,5 +1,7 @@
 package io.github.tiaxter.extension.whatsposed.unread
 
+import io.github.tiaxter.extension.whatsposed.summary.SummaryPrompt
+
 /**
  * The messages as the model reads them: one line for all those that a person wrote in a row, after the name. A reply
  * starts a new line, with what it answers.
@@ -33,10 +35,9 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
         val turns = mutableListOf<Pair<String, StringBuilder>>()
         for (message in messages) {
             val media = when (message.type) {
-                UnreadMessages.TYPE_PHOTO -> "[photo]"
                 UnreadMessages.TYPE_VOICE -> "[voice message]"
-                UnreadMessages.TYPE_VIDEO -> "[video]"
                 UnreadMessages.TYPE_FILE -> "[file]"
+                // Models make up what is in a photo, a video or a sticker
                 else -> null
             }
             val text = listOfNotNull(media, message.text?.let(::clean)?.ifEmpty { null }).joinToString(" ")
@@ -44,9 +45,12 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
             val sender = nameIn(message.sender)
             val quote = message.quote
             if (quote != null) {
-                val answered = if (quote.isMine) "the reader" else nameIn(quote.sender)
                 val quoted = clean(quote.text).let { if (it.length > MAX_QUOTE) it.take(MAX_QUOTE) + "…" else it }
-                turns += sender to StringBuilder("$sender (replying to $answered: \"$quoted\"): $text")
+                turns += sender to if (quote.isMine) {
+                    StringBuilder("${SummaryPrompt.READER}: $quoted\n$sender: $text")
+                } else {
+                    StringBuilder("$sender (answering ${nameIn(quote.sender)}: \"$quoted\"): $text")
+                }
             } else if (turns.lastOrNull()?.first == sender) {
                 turns.last().second.append(" / ").append(text)
             } else {
