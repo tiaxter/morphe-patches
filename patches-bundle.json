@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T21:09:03",
-  "description": "## [1.11.0-dev.21](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.20...v1.11.0-dev.21) (2027-01-01)\n\n### ✨ New Features\n\n* **WhatsPosed:** Update tinyasr by itself, tell it the chat name and show the transcription model ([#36](https://github.com/tiaxter/morphe-patches/issues/36)) ([91482c5](https://github.com/tiaxter/morphe-patches/commit/91482c55637f25783bdb27775793d0c2446fd4af))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.21/patches-1.11.0-dev.21.mpp",
+  "created_at": "2027-01-01T21:21:52",
+  "description": "## [1.11.0-dev.22](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.21...v1.11.0-dev.22) (2027-01-01)\n\n### ✨ New Features\n\n* **WhatsPosed:** Correct the live transcription with Parakeet ([#37](https://github.com/tiaxter/morphe-patches/issues/37)) ([660ba64](https://github.com/tiaxter/morphe-patches/commit/660ba6459dfdc5436d4efd3187c5f530fae8c98f))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.22/patches-1.11.0-dev.22.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.21"
+  "version": "1.11.0-dev.22"
 }
