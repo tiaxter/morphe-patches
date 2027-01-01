@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="live_transcription">Live transcription while recording</string>
-    <string name="live_transcription_sum">Shows the text of a voice message above the recording bar while you speak, and can send it as text. It uses the provider above: with Groq or AssemblyAI the audio is sent to them while you record, even if you then discard it, and uses your API quota</string>
+    <string name="live_transcription_sum">Shows the text above the recording bar while you speak, and can send it as text. With Groq or AssemblyAI the audio is sent to them while you record, even if you then discard it, and uses your API quota</string>
     <string name="live_transcription_auto">Automatic</string>
     <string name="live_transcription_listening">Listening…</string>
     <string name="live_transcription_send">Send</string>

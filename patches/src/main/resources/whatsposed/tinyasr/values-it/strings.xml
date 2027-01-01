@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="transcription_settings">Trascrizione dei vocali</string>
     <string name="tinyasr_provider">tinyasr (sul dispositivo, senza chiave API)</string>
     <string name="tinyasr_languages">Lingue per tinyasr</string>
-    <string name="tinyasr_languages_sum">%1$s. Con più di una, la lingua parlata viene riconosciuta per ogni messaggio. Il modello di una lingua (30-40 MB) viene scaricato la prima volta che serve</string>
+    <string name="tinyasr_languages_sum">%1$s\nCon più di una, la riconosce per ogni vocale</string>
     <string name="tinyasr_updates">Aggiorna i modelli di tinyasr</string>
-    <string name="tinyasr_updates_sum">Cerca nuove versioni dei modelli scaricati una volta a settimana, solo con Wi-Fi o altre reti senza limiti di dati. La nuova versione sostituisce la vecchia solo se funziona</string>
+    <string name="tinyasr_updates_sum">Cerca nuove versioni dei modelli scaricati una volta a settimana, solo con reti senza limiti di dati. La nuova versione sostituisce la vecchia solo se funziona</string>
     <string name="tinyasr_updated">Modello di trascrizione aggiornato</string>
     <string name="tinyasr_downloading">Download del modello di trascrizione (%1$d MB)…</string>
     <string name="transcription_model">Mostra il modello di trascrizione</string>
-    <string name="transcription_model_sum">Scrive in fondo a ogni nuova trascrizione il modello usato davvero, per esempio tinyasr mentre Parakeet è in download. Quelle già fatte non cambiano. Riavvia WhatsApp dopo averlo cambiato</string>
+    <string name="transcription_model_sum">Scrive in fondo a ogni nuova trascrizione il modello usato davvero, per esempio tinyasr mentre Parakeet è in download</string>
     <string name="auto_transcription_sum">Trascrive ogni messaggio vocale appena viene scaricato o inviato. Ogni audio viene inviato al provider selezionato e consuma la tua quota API, tranne con tinyasr, che funziona sul dispositivo</string>
 </resources>

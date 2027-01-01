@@ -643,7 +643,7 @@ internal class VoiceSummary private constructor(
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, summary))
     }
 
-    private fun selectedModel() = SummaryModel.find(preferences.getString(PREF_MODEL, null))
+    private fun selectedModel() = SummaryModel.active(preferences)
 
     private fun Context.text(name: String, vararg arguments: Any) = string(knownStringId, name, *arguments).orEmpty()
 
@@ -662,7 +662,6 @@ internal class VoiceSummary private constructor(
         private const val TAG = "VoiceSummary"
         private const val PANEL = "VoiceSummaryPanel"
         const val BUTTONS = "VoiceSummaryButtons"
-        private const val PREF_MODEL = "summary_model"
         private const val PREF_DETAILS = "summary_details"
         private const val MAX_SUMMARIES = 200
         private const val LOAD_AHEAD_DELAY_MS = 1500L
@@ -683,7 +682,7 @@ internal class VoiceSummary private constructor(
         fun install(feature: Any, loader: ClassLoader, preferences: SharedPreferences, knownStringId: Int) {
             try {
                 if (!preferences.getBoolean("audio_transcription", false)) return
-                if (SummaryModel.find(preferences.getString(PREF_MODEL, null)) == null) return
+                if (SummaryModel.active(preferences) == null) return
                 val bridge = WhatsPosedBridge(feature)
                 SummaryClient.configure(preferences, bridge)
                 VoiceSummary(bridge, VoiceMessages(bridge, feature, loader), preferences, knownStringId).observe()
@@ -706,7 +705,7 @@ internal class VoiceSummary private constructor(
                     val preferences = application.getSharedPreferences(
                         "${application.packageName}_preferences", Context.MODE_PRIVATE
                     )
-                    ModelFiles(application).removeAllExcept(SummaryModel.find(preferences.getString(PREF_MODEL, null)))
+                    ModelFiles(application).removeAllExcept(SummaryModel.chosen(preferences))
                 } catch (e: Exception) {
                     Log.w(TAG, "Cannot remove the unused models", e)
                 }

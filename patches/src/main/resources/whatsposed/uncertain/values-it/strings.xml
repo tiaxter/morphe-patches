@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="transcript_uncertain">Sottolinea le parole incerte</string>
-    <string name="transcript_uncertain_sum">Le parole che potrebbero essere sbagliate hanno un\'ondina grigia sotto. Non con Groq, e solo per i messaggi trascritti da ora in poi. Riavvia WhatsApp dopo averlo cambiato</string>
+    <string name="transcript_uncertain_sum">Le parole che potrebbero essere sbagliate hanno un\'ondina grigia sotto. Non con Groq, e solo per i messaggi trascritti da ora in poi</string>
 </resources>
