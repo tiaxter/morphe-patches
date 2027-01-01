@@ -20,8 +20,11 @@ internal class WordTimes(
         get() = places.indices.filter { uncertainLengths[it] > 0 }
             .map { places[it] until places[it] + uncertainLengths[it] }
 
-    /** What is played from [start], in milliseconds. It is in [text] of the transcript. */
-    class Sentence(val start: Int, val text: IntRange)
+    /**
+     * What is played from [start] to [end], in milliseconds, or to the end of the message if it is null. It is in [text]
+     * of the transcript.
+     */
+    class Sentence(val start: Int, val end: Int?, val text: IntRange)
 
     /**
      * The sentence of [transcript] that has the character at [index]. If it is long, it starts closer to what was tapped.
@@ -40,8 +43,13 @@ internal class WordTimes(
             isCut = true
         }
         val start = if (isCut) indexOf(transcript, places[first]) else sentence
+        val end = sentenceEnd(transcript, index)
+        val next = lastWordAt(place(transcript, end) - 1) + 1
         return Sentence(
-            (milliseconds[first] - MARGIN_MS).coerceAtLeast(0), start until sentenceEnd(transcript, index)
+            (milliseconds[first] - MARGIN_MS).coerceAtLeast(0),
+            // Before the next one is heard
+            milliseconds.getOrNull(next)?.let { (it - MARGIN_MS).coerceAtLeast(milliseconds[first] + MIN_LENGTH_MS) },
+            start until end
         )
     }
 
@@ -61,6 +69,9 @@ internal class WordTimes(
 
         // The first sound can come before the time of the word
         private const val MARGIN_MS = 150
+
+        // If the times of the words are wrong, something is heard anyway
+        private const val MIN_LENGTH_MS = 300
 
         private const val CLOSING = "\"'”’»)"
 

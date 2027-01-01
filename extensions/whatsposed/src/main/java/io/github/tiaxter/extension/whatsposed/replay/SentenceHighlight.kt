@@ -11,7 +11,7 @@ import android.graphics.drawable.Drawable
 import android.widget.TextView
 
 /**
- * Lights up the characters of [view] from [start] to before [end] for a moment. It is drawn over the text, which is not
+ * Lights up the characters of [view] from [start] to before [end]. It is drawn over the text, which is not
  * changed because it belongs to WhatsApp.
  */
 internal class SentenceHighlight(
@@ -22,27 +22,48 @@ internal class SentenceHighlight(
     private val density = view.resources.displayMetrics.density
     private var strength = 0f
 
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = DURATION_MS
-        interpolator = null
-        addUpdateListener {
-            val time = it.animatedFraction * DURATION_MS
-            strength = minOf(time / FADE_IN_MS, (DURATION_MS - time) / FADE_OUT_MS, 1f)
-            invalidateSelf()
-        }
-        addListener(object : AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: Animator) = view.overlay.remove(this@SentenceHighlight)
-        })
-    }
+    private var animator: ValueAnimator? = null
 
+    var isReleased = false
+        private set
+
+    /** Lights it up until [release]. */
     fun show() {
         setBounds(0, 0, view.width, view.height)
         view.overlay.add(this)
-        animator.start()
+        animateTo(1f, FADE_IN_MS)
     }
 
-    /** Also stops the animation. */
-    fun remove() = animator.cancel()
+    /** Fades out. */
+    fun release() {
+        if (isReleased) return
+        isReleased = true
+        animateTo(0f, FADE_OUT_MS)
+    }
+
+    /** At once, if the text is now another one. */
+    fun remove() {
+        isReleased = true
+        animator?.cancel()
+        view.overlay.remove(this)
+    }
+
+    private fun animateTo(target: Float, duration: Long) {
+        animator?.cancel()
+        animator = ValueAnimator.ofFloat(strength, target).apply {
+            this.duration = duration
+            addUpdateListener {
+                strength = it.animatedValue as Float
+                invalidateSelf()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (target == 0f) view.overlay.remove(this@SentenceHighlight)
+                }
+            })
+            start()
+        }
+    }
 
     override fun draw(canvas: Canvas) {
         // The text can have been laid out again
@@ -74,9 +95,8 @@ internal class SentenceHighlight(
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 
     private companion object {
-        private const val FADE_IN_MS = 150f
-        private const val FADE_OUT_MS = 600f
-        private const val DURATION_MS = 2200L
+        private const val FADE_IN_MS = 100L
+        private const val FADE_OUT_MS = 300L
         private const val MAX_ALPHA = 0x66
         private const val MARGIN_DP = 2f
         private const val RADIUS_DP = 4f

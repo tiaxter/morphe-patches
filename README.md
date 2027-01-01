@@ -13,7 +13,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.27](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.27)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.29](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.29)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -136,13 +136,15 @@ The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log w
 
 ## WhatsPosed: listen from the transcript
 
-A tap on a sentence in the transcript of a voice message plays the message from there, with the player of WhatsApp. It
+A tap on a sentence in the transcript of a voice message plays that sentence, with the player of WhatsApp. It
 can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 - It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
   saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
 - In a sentence longer than 10 seconds, it starts closer to the word that is tapped.
-- What is played lights up for two seconds, in the main colour of WhatsApp or of the theme of WhatsPosed.
+- The sentence lights up while it is touched and until it ends, then the message is paused: the button of WhatsApp goes on
+  from there. If the message is scrolled out of the screen, it does not stop at the end of the sentence.
+- The colour is the main colour of WhatsApp or of the theme of WhatsPosed.
 
 How it works, in `extensions/whatsposed/.../replay/`:
 
@@ -310,6 +312,8 @@ works with every transcription provider and needs the "tinyasr transcription" pa
   when they are on the screen, one at a time.
 - "Transcribe" and "Transcribing…" of WhatsApp are hidden where the buttons and the panel already say it.
 - Tap the second button again while it works to stop it. Hold a finished summary to copy it.
+- The transcript is shown whole in a panel like the one of the summary, and the text of WhatsApp is hidden, so there is
+  nothing to expand. Links and phone numbers in it cannot be tapped.
 - The summary takes the place of the transcript. After that, the first button shows or hides the transcript, and the
   second the summary. The icon of what is shown is crossed out.
   The latest 1000 summaries are saved in the private files of WhatsApp, not in its backups. Choose another model to

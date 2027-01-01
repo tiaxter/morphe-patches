@@ -37,6 +37,9 @@ internal class VoiceReplay private constructor(
     private val listeners = WeakHashMap<TextView, Listener>()
     private var isLoading = false
 
+    /** Of the sentence that is played, in any message. */
+    private var playing: SentenceHighlight? = null
+
     private fun observe() = ChangedRows(messages) { guard { update(it) } }.observe()
 
     private fun update(row: ViewGroup) {
@@ -58,13 +61,18 @@ internal class VoiceReplay private constructor(
     private inner class Listener(val row: ViewGroup, private val view: TextView) : View.OnTouchListener {
 
         private var message: VoiceMessages.Message? = null
+        private var pressed: WordTimes.Sentence? = null
         private var highlight: SentenceHighlight? = null
+        private var playingHere: SentenceHighlight? = null
         private var highlightedId: Long? = null
 
         /** The view takes the touch by itself, with its own taps. */
         private var isOwn = false
 
         private val detector = GestureDetector(view.context, object : GestureDetector.SimpleOnGestureListener() {
+            // A little after the start, so that it does not blink when the chat is scrolled
+            override fun onShowPress(event: MotionEvent) = guard { press(event) }
+
             override fun onSingleTapUp(event: MotionEvent): Boolean {
                 guard { onTap(event) }
                 return true
@@ -72,6 +80,7 @@ internal class VoiceReplay private constructor(
 
             // The row does not get the touches that the text takes
             override fun onLongPress(event: MotionEvent) {
+                release()
                 if (!isOwn) parents().any { it.performLongClick() }
             }
         }, main)
@@ -79,11 +88,15 @@ internal class VoiceReplay private constructor(
         override fun onTouch(touched: View, event: MotionEvent): Boolean {
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 message = null
+                pressed = null
                 guard { message = messages.of(row)?.takeIf { hasTimes(it) && !isLink(event) } }
                 isOwn = view.isClickable || view.isLongClickable
             }
             if (message == null) return false
             detector.onTouchEvent(event)
+            val action = event.actionMasked
+            // After a tap it is already released
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) release()
             return !isOwn
         }
 
@@ -96,21 +109,42 @@ internal class VoiceReplay private constructor(
             return text.getSpans(offset, offset, ClickableSpan::class.java).isNotEmpty()
         }
 
-        private fun onTap(event: MotionEvent) {
+        /** Lights up the sentence under the finger. It is the one that a tap plays, even if the finger moves a little. */
+        private fun press(event: MotionEvent) {
             val message = message ?: return
             val transcript = message.transcript ?: return
+            if (isSelecting()) return
+            val index = indexIn(transcript, view.text, view.getOffsetForPosition(event.x, event.y)) ?: return
+            pressed = SavedWordTimes.find(transcript)?.sentenceAt(transcript, index) ?: return
+            pressed?.let { highlight(transcript, it.text, message.id) }
+        }
+
+        private fun release() {
+            pressed = null
+            highlight?.release()
+            highlight = null
+        }
+
+        private fun onTap(event: MotionEvent) {
+            val message = message ?: return
             if (isSelecting()) {
                 if (!isOwn) parents().any { it.performClick() }
                 return
             }
-            val index = indexIn(transcript, view.text, view.getOffsetForPosition(event.x, event.y)) ?: return
-            val sentence = SavedWordTimes.find(transcript)?.sentenceAt(transcript, index) ?: return
-            highlight(transcript, sentence.text, message.id)
-            play(row, message, sentence.start)
+            if (pressed == null) press(event)
+            val sentence = pressed ?: return
+            val highlight = highlight ?: return
+            // It stays until the sentence ends, and not until the finger is lifted
+            pressed = null
+            this.highlight = null
+            playing?.release()
+            playing = highlight
+            playingHere = highlight
+            play(row, message, sentence, highlight)
         }
 
-        private fun highlight(transcript: String, sentence: IntRange, id: Long) = guard {
-            val activity = activityOf(view.context) ?: return@guard
+        private fun highlight(transcript: String, sentence: IntRange, id: Long) {
+            val activity = activityOf(view.context) ?: return
             // What is shown can have other spaces, and quotes around it
             val first = firstIndex(view.text)
             val skipped = WordTimes.place(transcript, firstIndex(transcript))
@@ -127,7 +161,9 @@ internal class VoiceReplay private constructor(
         fun onMessage(id: Long?) {
             if (id == highlightedId) return
             highlight?.remove()
+            playingHere?.remove()
             highlight = null
+            playingHere = null
             highlightedId = null
         }
 
@@ -141,7 +177,10 @@ internal class VoiceReplay private constructor(
         }
     }
 
-    private fun play(row: ViewGroup, message: VoiceMessages.Message, start: Int) {
+    /** Plays [sentence] while [highlight] is on, and turns it off at the end. */
+    private fun play(
+        row: ViewGroup, message: VoiceMessages.Message, sentence: WordTimes.Sentence, highlight: SentenceHighlight
+    ) {
         val context = row.context.applicationContext
         thread(name = TAG, isDaemon = true) {
             val duration = try {
@@ -152,15 +191,17 @@ internal class VoiceReplay private constructor(
             }
             main.post {
                 guard {
-                    fun isSame() = row.isAttachedToWindow && messages.of(row)?.id == message.id
-                    if (!isSame()) return@guard
+                    fun isWanted() =
+                        !highlight.isReleased && row.isAttachedToWindow && messages.of(row)?.id == message.id
+                    if (!isWanted()) return@guard highlight.release()
                     val player = VoicePlayer.find(row)
                     if (player == null || duration == null) {
                         Log.w(TAG, "Cannot play: player ${player != null}, duration $duration")
                         context.string(knownStringId, "transcript_replay_failed")
                             ?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                        highlight.release()
                     } else {
-                        player.play(start, duration, ::isSame)
+                        player.play(sentence, duration, ::isWanted, highlight::release)
                     }
                 }
             }

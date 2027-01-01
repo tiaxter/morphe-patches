@@ -71,6 +71,7 @@
     <string name="summary_no_service">WhatsPosed non risponde. Aprilo una volta e riprova</string>
     <string name="summary_transcribe">Trascrivi</string>
     <string name="summary_transcribing">Trascrivo…</string>
+    <string name="summary_transcript">Trascrizione</string>
     <string name="summary_no_audio">Prima scarica il messaggio vocale</string>
     <string name="summary_transcription_failed">Trascrizione non riuscita</string>
 </resources>

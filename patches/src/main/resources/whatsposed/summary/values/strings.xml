@@ -71,6 +71,7 @@
     <string name="summary_no_service">WhatsPosed does not answer. Open it once and try again</string>
     <string name="summary_transcribe">Transcribe</string>
     <string name="summary_transcribing">Transcribing…</string>
+    <string name="summary_transcript">Transcript</string>
     <string name="summary_no_audio">Download the voice message first</string>
     <string name="summary_transcription_failed">The transcription failed</string>
 </resources>

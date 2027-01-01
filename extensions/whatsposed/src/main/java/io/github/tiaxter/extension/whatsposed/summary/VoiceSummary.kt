@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
 import io.github.tiaxter.extension.whatsposed.contextOf
+import io.github.tiaxter.extension.whatsposed.live.Icon
 import io.github.tiaxter.extension.whatsposed.live.ThemeColor
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
 import io.github.tiaxter.extension.whatsposed.string
@@ -30,7 +31,8 @@ import java.util.WeakHashMap
 import kotlin.concurrent.thread
 
 /**
- * Adds buttons to the voice messages to transcribe and to summarize them, and shows the summary below the transcript.
+ * Adds buttons to the voice messages to transcribe and to summarize them, and shows the transcript or the summary in a
+ * panel, instead of the transcript of WhatsApp.
  */
 @Suppress("unused")
 internal class VoiceSummary private constructor(
@@ -73,6 +75,9 @@ internal class VoiceSummary private constructor(
     private val choices = HashMap<Long, Shown>()
     private val hidden = WeakHashMap<ViewGroup, List<HiddenView>>()
     private val changed = LinkedHashSet<ViewGroup>()
+
+    /** The messages where the time needs the line of the notes, even when nothing else is shown below the player. */
+    private val crowded = HashSet<Long>()
     private var client: SummaryClient? = null
     private var saved: SavedSummaries? = null
     private var application: Context? = null
@@ -107,9 +112,14 @@ internal class VoiceSummary private constructor(
                 }
             }
         }
-        messages.observe { rows ->
+        // Before WhatsApp fills a row again, it gets back its views as they were
+        messages.observe(onReuse = { row -> guard { showOriginal(row) } }) { rows ->
             // WhatsApp fills many rows at once, and only then puts them in the list
-            if (changed.isEmpty()) main.post(::updateRows)
+            if (changed.isEmpty()) {
+                main.post(::updateRows)
+                // The original transcript must not be seen for a moment while the chat is scrolled
+                rows.beforeDraw { guard(::updateRows) }
+            }
             changed += rows
         }
         TinyAsrPatch.onFailure = { file ->
@@ -134,10 +144,10 @@ internal class VoiceSummary private constructor(
     private fun update(row: ViewGroup) {
         val message = messages.of(row)?.takeIf { selectedModel() != null }
         // Rows are used again for other messages
-        hidden.remove(row)?.forEach { it.show() }
         if (message == null) {
+            showOriginal(row)
             rows.remove(row)
-            row.findViewWithTag<View>(PANEL)?.let { (it.parent as ViewGroup).removeView(it) }
+            listOf(PANEL, VoiceMessages.TRANSCRIPT_PANEL).forEach { removePanel(row, it) }
             row.findViewWithTag<View>(BUTTONS)?.visibility = View.GONE
             return
         }
@@ -148,23 +158,51 @@ internal class VoiceSummary private constructor(
         // Without the buttons there is no way to see the transcript again
         val isTranscriptShown = buttons == null || isTranscriptShown(message)
         buttons?.show(isTranscriptShown, isSummaryShown = states[message.id] is State.Done && isPanelShown(message.id))
-        updatePanel(row, message, buttons)
+        val original = message.transcript?.let { VoiceMessages.findOriginal(row, it, isVisible(row)) }
+        val hasPanel = updateTranscript(row, message, original.takeIf { isTranscriptShown && buttons != null })
+        updatePanel(row, message, buttons, original)
         if (SummaryClient.memory?.load == ModelMemory.Load.ON_VOICE_MESSAGE && needsModel(message)) loadAheadSoon()
         if (states[message.id] == null && message.id !in checked) summarizeNextSoon()
         if (message.transcript == null) {
             // The button does the same, and the panel says the same. It stays if WhatsApp transcribes by itself
-            if (messages.canTranscribe) buttons?.below()?.let { (bubble, index) ->
-                hidden[row] = VoiceMessages.findRequest(bubble, index, all = isPanelShown(message.id))
-                    .map { HiddenView(it, keepsSpace = true) }
-            }
-        } else if (!isTranscriptShown) {
-            message.transcript?.let { VoiceMessages.findTranscript(row, it) }?.let { transcript ->
-                // Before the transcript is hidden, and with their space, because the time can be next to them
-                val notes = VoiceMessages.findNotes(row, transcript)
-                hidden[row] = notes.map { HiddenView(it, keepsSpace = true) } +
-                    HiddenView(transcriptBlock(transcript, row))
-            }
+            val request = if (messages.canTranscribe) buttons?.below()?.let { (bubble, index) ->
+                VoiceMessages.findRequest(bubble, index, all = isPanelShown(message.id))
+            } else null
+            hide(row, request.orEmpty().associateWith<View, Boolean> { true })
+        } else if (original != null && (hasPanel || !isTranscriptShown)) {
+            val isEmpty = !hasPanel && !isPanelShown(message.id)
+            // The time can be next to them
+            val keepsSpace = !isEmpty || message.id in crowded
+            val notes = VoiceMessages.findNotes(row, original, isVisible(row))
+            hide(row, notes.associateWith<View, Boolean> { keepsSpace } + (transcriptBlock(original, row) to false))
+            if (notes.isNotEmpty() && !keepsSpace) row.beforeDraw { guard { checkTime(row, message.id) } }
+        } else {
+            showOriginal(row)
         }
+    }
+
+    /** Puts back the line of the notes of message [id], if the time now covers something. */
+    private fun checkTime(row: ViewGroup, id: Long) {
+        if (rows[row]?.id != id || shown(id) != Shown.NOTHING || row.isLayoutRequested) return
+        if (MessageButtons.find(row)?.isTimeClear() == false && crowded.add(id)) update(row)
+    }
+
+    /** What WhatsApp shows in [row], even if it is hidden here. */
+    private fun isVisible(row: ViewGroup): (View) -> Boolean {
+        val views = hidden[row].orEmpty().map { it.view }
+        return { it.visibility == View.VISIBLE || it in views }
+    }
+
+    /** Hides only [views] in [row], and keeps the space of those with true. What does not change is not laid out again. */
+    private fun hide(row: ViewGroup, views: Map<View, Boolean>) {
+        val (same, others) = hidden[row].orEmpty().partition { views[it.view] == it.keepsSpace }
+        others.forEach { it.show() }
+        val old = same.map { it.view }
+        hidden[row] = same + views.filterKeys { it !in old }.map { (view, keepsSpace) -> HiddenView(view, keepsSpace) }
+    }
+
+    private fun showOriginal(row: ViewGroup) {
+        hidden.remove(row)?.forEach { it.show() }
     }
 
     private fun restore(context: Context, message: VoiceMessages.Message) {
@@ -222,11 +260,45 @@ internal class VoiceSummary private constructor(
         var block: View = transcript
         while (true) {
             val parent = block.parent as? ViewGroup ?: return block
-            if (parent === row || MessageButtons.isMessage(parent) || parent.findViewWithTag<View>(PANEL) != null) {
+            if (parent === row || MessageButtons.isMessage(parent) || hasPanels(parent)) {
                 return block
             }
             block = parent
         }
+    }
+
+    private fun hasPanels(view: View) =
+        listOf(PANEL, VoiceMessages.TRANSCRIPT_PANEL).any { view.findViewWithTag<View>(it) != null }
+
+    private fun removePanel(row: ViewGroup, tag: String) {
+        row.findViewWithTag<View>(tag)?.let { (it.parent as ViewGroup).removeView(it) }
+    }
+
+    /**
+     * Shows the whole transcript in a panel like the one of the summary, in the place of [original], or removes it if that
+     * is null. Returns false if there is no panel.
+     */
+    private fun updateTranscript(row: ViewGroup, message: VoiceMessages.Message, original: TextView?): Boolean {
+        val place = original?.let { position(it, row) ?: MessageButtons.find(row)?.below() }
+        if (place == null) {
+            removePanel(row, VoiceMessages.TRANSCRIPT_PANEL)
+            return false
+        }
+        val (parent, index) = place
+        val old = row.findViewWithTag<SummaryPanel>(VoiceMessages.TRANSCRIPT_PANEL)
+        // Taps and long presses on it reach the row, as those on the text of WhatsApp
+        val panel = old ?: SummaryPanel(row.context, original.currentTextColor, Icon.transcript()).apply {
+            tag = VoiceMessages.TRANSCRIPT_PANEL
+            parent.addView(this, index)
+        }
+        val before = if (old == null) null else panel.body.text.toString()
+        val context = row.context
+        panel.show(
+            context.text("summary_transcript"), message.transcript, accent(row), isError = false,
+            note = messages.modelOf(message.source)
+        )
+        if (before != message.transcript) VoiceMessages.onPanelChanged(row)
+        return true
     }
 
     private fun addButtons(row: ViewGroup): MessageButtons? {
@@ -240,10 +312,11 @@ internal class VoiceSummary private constructor(
     }
 
     /** The panel has the summary and what is going on. Without [buttons] it is also the button. */
-    private fun updatePanel(row: ViewGroup, message: VoiceMessages.Message, buttons: MessageButtons?) {
+    private fun updatePanel(
+        row: ViewGroup, message: VoiceMessages.Message, buttons: MessageButtons?, transcript: TextView?
+    ) {
         // Rows are used again for other messages
         val old = row.findViewWithTag<SummaryPanel>(PANEL)
-        val transcript = message.transcript?.let { VoiceMessages.findTranscript(row, it) }
         val isNeeded = isPanelShown(message.id) ||
             (buttons == null && (message.transcript?.length ?: 0) >= MIN_LENGTH)
         val position = if (isNeeded) transcript?.let { position(it, row) } ?: buttons?.below() else null
@@ -266,8 +339,9 @@ internal class VoiceSummary private constructor(
 
     /** Where to add the panel: right after [transcript], or the closest view with it that is in a column. */
     private fun position(transcript: TextView, row: ViewGroup) =
+        row.findViewWithTag<View>(VoiceMessages.TRANSCRIPT_PANEL)?.let { positionAfter(it, row) }
         // Outside what is hidden with the transcript, if possible
-        positionAfter(transcriptBlock(transcript, row), row) ?: positionAfter(transcript, row)
+            ?: positionAfter(transcriptBlock(transcript, row), row) ?: positionAfter(transcript, row)
 
     private fun positionAfter(start: View, row: ViewGroup): Pair<LinearLayout, Int>? {
         var view = start
@@ -321,11 +395,15 @@ internal class VoiceSummary private constructor(
     private fun isDark(context: Context) =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
+    private fun accent(row: ViewGroup): Int {
+        val activity = activityOf(row.context)
+        val theme = if (activity != null) ThemeColor.of(activity, bridge, preferences) else defaultTextColor(row.context)
+        return MessageButtons.find(row)?.readable(theme) ?: theme
+    }
+
     private fun render(panel: SummaryPanel, row: ViewGroup, message: VoiceMessages.Message) {
         val context = panel.context
-        val activity = activityOf(context)
-        val theme = if (activity != null) ThemeColor.of(activity, bridge, preferences) else defaultTextColor(context)
-        val accent = MessageButtons.find(row)?.readable(theme) ?: theme
+        val accent = accent(row)
         val title = context.text("summary_title")
         when (val state = states[message.id] ?: State.Idle) {
             is State.Idle -> panel.show(context.text("summary_button"), null, accent, isError = false)

@@ -43,6 +43,9 @@ internal object TranscriptModel {
      */
     fun sureFrom(model: String) = if (model == PARAKEET) 0.7 else 0.5
 
+    /** The name at the end of [transcript], if it is there. */
+    fun find(transcript: String): String? = lines.firstOrNull(transcript::endsWith)?.removePrefix(SEPARATOR)
+
     /** Only what was said. */
     fun remove(transcript: String): String =
         lines.firstOrNull(transcript::endsWith)?.let(transcript::removeSuffix) ?: transcript
