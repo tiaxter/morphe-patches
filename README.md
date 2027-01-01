@@ -169,9 +169,9 @@ settings.
 | tinyasr, clean | 5% | 44% | 27% |
 | tinyasr, faster with noise | 10% | 58% | 38% |
 
-`UncertainWords` finds them in the chat and `WavyUnderline` draws the wave, and `TranscriptModel.sureFrom` has the limits. They are saved with the times of the words,
-see above. `native/tinyasr/word-probability.patch` makes tinyasr tell its probabilities. Errors are in the log with the tag
-`UncertainWords`.
+`UncertainWords` finds them in the chat, `WavyUnderline` draws the wave and `TranscriptModel.sureFrom` has the limits. They
+are saved with the times of the words, see above. `native/tinyasr/word-probability.patch` makes tinyasr tell its
+probabilities. Errors are in the log with the tag `UncertainWords`.
 
 ## WhatsPosed: unread messages summary
 
