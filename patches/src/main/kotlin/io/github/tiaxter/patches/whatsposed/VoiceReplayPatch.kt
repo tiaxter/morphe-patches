@@ -19,7 +19,7 @@ private val voiceReplayResourcePatch = resourcePatch {
 @Suppress("unused")
 val voiceReplayPatch = patch(
     name = "Listen from the transcript",
-    description = "A tap on a sentence in the transcript of a voice message plays the message from there. " +
+    description = "A tap on a sentence in the transcript of a voice message plays that sentence. " +
         "Works with every transcription provider, for the messages transcribed after adding it.",
     default = true
 ) {

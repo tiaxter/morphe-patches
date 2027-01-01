@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
-import kotlin.math.abs
 
 /** The player of WhatsApp in the row of a voice message. It is used like a finger would, because its code has no names. */
 internal class VoicePlayer private constructor(private val bar: SeekBar, private val button: View) {
@@ -15,23 +14,67 @@ internal class VoicePlayer private constructor(private val bar: SeekBar, private
     private val main = Handler(Looper.getMainLooper())
 
     /**
-     * Plays from [start] of a message that lasts [duration], in milliseconds. [isValid] tells if the row still has the
-     * same message: after a while it can be used for another one.
+     * Plays [sentence] of a message that lasts [duration], in milliseconds, and then pauses. It goes on only while
+     * [isWanted]: the row can be used for another message, or another sentence can be chosen. [onEnd] is called at the
+     * end, also if the user pauses or moves the message.
      */
-    fun play(start: Int, duration: Int, isValid: () -> Boolean) {
-        val fraction = (start / duration.toFloat()).coerceIn(0f, 1f)
+    fun play(sentence: WordTimes.Sentence, duration: Int, isWanted: () -> Boolean, onEnd: () -> Unit) {
+        val fraction = (sentence.start / duration.toFloat()).coerceIn(0f, 1f)
         seek(fraction)
         val before = bar.progress
-        fun later(delay: Long, action: () -> Unit) = main.postDelayed({ if (isValid()) action() }, delay)
         // If it was already playing it goes on by itself, and the button would stop it
-        later(MOVING_MS) {
-            if (bar.progress != before) return@later
-            button.performClick()
-            // It could have started from where it was before
-            later(STARTING_MS) {
-                val position = bar.progress / bar.max.coerceAtLeast(1).toFloat()
-                if (abs(position - fraction) * duration > TOLERANCE_MS) seek(fraction)
+        main.postDelayed({
+            if (!isWanted()) return@postDelayed onEnd()
+            val isStarted = bar.progress == before
+            if (isStarted) button.performClick()
+            Watch(sentence, duration, if (isStarted) fraction else null, isWanted, onEnd).run()
+        }, MOVING_MS)
+    }
+
+    /** Follows the bar until the sentence ends. [retry] is where to move it again if it starts from elsewhere. */
+    private inner class Watch(
+        private val sentence: WordTimes.Sentence, private val duration: Int, private var retry: Float?,
+        private val isWanted: () -> Boolean, private val onEnd: () -> Unit
+    ) : Runnable {
+        private var last = bar.progress
+        private var lastMoved = SystemClock.uptimeMillis()
+
+        // Until then the bar can still show where it was before
+        private var settled = lastMoved + STARTING_MS
+
+        // A bar with few steps does not move often
+        private val patience = maxOf(STILL_MS, 3L * duration / bar.max.coerceAtLeast(1))
+
+        override fun run() {
+            if (!isWanted()) return onEnd()
+            val now = SystemClock.uptimeMillis()
+            val isMoved = bar.progress != last
+            if (isMoved) lastMoved = now
+            last = bar.progress
+            val position = (last.toLong() * duration / bar.max.coerceAtLeast(1)).toInt()
+            val isElsewhere = position < sentence.start - TOLERANCE_MS ||
+                (sentence.end != null && position > sentence.end + TOLERANCE_MS)
+            val again = retry
+            when {
+                isElsewhere && now < settled -> Unit
+                isElsewhere && again != null -> {
+                    // It started from where it was before
+                    retry = null
+                    settled = now + STARTING_MS
+                    seek(again)
+                }
+
+                isElsewhere -> return onEnd()
+                // Only if it moves: when it is paused, the button would start it again
+                sentence.end != null && isMoved && position >= sentence.end -> {
+                    button.performClick()
+                    return onEnd()
+                }
+
+                now - lastMoved > patience -> return onEnd()
+                now >= settled -> retry = null
             }
+            main.postDelayed(this, INTERVAL_MS)
         }
     }
 
@@ -50,7 +93,9 @@ internal class VoicePlayer private constructor(private val bar: SeekBar, private
     companion object {
         private const val MOVING_MS = 250L
         private const val STARTING_MS = 600L
-        private const val TOLERANCE_MS = 3000
+        private const val TOLERANCE_MS = 1500
+        private const val STILL_MS = 1500L
+        private const val INTERVAL_MS = 30L
 
         // Names of WhatsApp, and of a bar that WhatsPosed adds for the speed
         private const val PLAYER = "conversation_row_audio_player_view"
