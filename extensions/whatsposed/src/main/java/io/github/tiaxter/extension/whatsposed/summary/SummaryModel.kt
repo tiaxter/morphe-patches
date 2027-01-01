@@ -18,8 +18,8 @@ internal class SummaryModel(
     private val format: Format,
     /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
     val usesGpu: Boolean = false,
-    /** It can tell which messages of a chat are only jokes. */
-    val findsJokes: Boolean = false,
+    /** In how many messages it can find the jokes. With more it takes too long, or takes serious ones for jokes. */
+    val findsJokesIn: Int = 0,
     /** It leaves out fewer things in a long chat if it names them first. The others leave out more. */
     val namesTopics: Boolean = false
 ) {
@@ -49,7 +49,7 @@ internal class SummaryModel(
                 "gemma-4-E4B-it.litertlm",
                 "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
                 megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true,
-                findsJokes = true, namesTopics = true
+                findsJokesIn = 100, namesTopics = true
             ),
             SummaryModel(
                 "gemma-4-e2b-gpu", "Gemma 4 E2B (GPU)",
@@ -57,14 +57,14 @@ internal class SummaryModel(
                 "gemma-4-E2B-it.litertlm",
                 "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
                 megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
-                findsJokes = true
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "gemma-4-e4b", "Gemma 4 E4B",
                 "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
                 "gemma-4-E4B-it-Q4_K_M.gguf",
                 "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA, findsJokes = true, namesTopics = true
+                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA, findsJokesIn = 100, namesTopics = true
             ),
             SummaryModel(
                 "gemma-4-e2b", "Gemma 4 E2B",
@@ -72,7 +72,7 @@ internal class SummaryModel(
                 "gemma-4-E2B-it-Q4_K_M.gguf",
                 "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
                 megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA,
-                findsJokes = true
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "qwen3.5-4b", "Qwen3.5 4B",
@@ -80,7 +80,7 @@ internal class SummaryModel(
                 "Qwen3.5-4B-Q4_K_M.gguf",
                 "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
                 megabytes = 2750, minimumMemoryGb = 8, Format.QWEN,
-                findsJokes = true
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "qwen3.5-2b", "Qwen3.5 2B",
