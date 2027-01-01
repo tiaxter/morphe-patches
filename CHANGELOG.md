@@ -1,3 +1,9 @@
+## [1.11.0-dev.26](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.25...v1.11.0-dev.26) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Underline the uncertain words of the transcripts ([#43](https://github.com/tiaxter/morphe-patches/issues/43)) ([1e71f0d](https://github.com/tiaxter/morphe-patches/commit/1e71f0df8c1fcdcfa227a946e50279c337b53fc6))
+
 ## [1.11.0-dev.25](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.24...v1.11.0-dev.25) (2027-01-01)
 
 ### ✨ New Features
