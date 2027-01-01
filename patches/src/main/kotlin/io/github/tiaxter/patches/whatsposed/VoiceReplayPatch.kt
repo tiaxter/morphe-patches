@@ -7,6 +7,9 @@ private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/rep
 private const val RESOURCES = "whatsposed/replay"
 
 private val voiceReplayResourcePatch = resourcePatch {
+    // Its settings come first
+    dependsOn(tinyAsrResourcePatch)
+
     execute {
         addStrings(RESOURCES)
         addTranscriptionPreferences(RESOURCES)
