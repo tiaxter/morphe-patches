@@ -182,7 +182,7 @@ object TinyAsrPatch {
                     .put("text", word.getString("text"))
                     .put("start", (word.getDouble("start") * 1000).toLong())
                     .put("end", (word.getDouble("end") * 1000).toLong())
-                    .put("confidence", word.getDouble("p"))
+                    .put("confidence", word.optDouble("p", 1.0))
             )
         }
         return JSONObject().put("text", result.getString("text")).put("words", converted)
