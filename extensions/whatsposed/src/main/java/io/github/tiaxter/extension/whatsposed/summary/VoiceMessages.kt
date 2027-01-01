@@ -6,6 +6,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import io.github.tiaxter.extension.whatsposed.TranscriptModel
 import io.github.tiaxter.extension.whatsposed.live.WhatsPosedBridge
 import java.io.File
 import java.lang.reflect.Constructor
@@ -15,7 +16,7 @@ import java.lang.reflect.Method
 /** The voice messages in the open chat, their transcripts and how to ask for one. The patch checks what is used. */
 internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any, private val loader: ClassLoader) {
 
-    /** [source] is the object of WhatsApp. */
+    /** [source] is the object of WhatsApp. [transcript] is only what was said, without the name of the model. */
     class Message(val id: Long, val transcript: String?, val source: Any)
 
     private val unobfuscator = Class.forName(UNOBFUSCATOR, true, feature.javaClass.classLoader)
@@ -91,7 +92,7 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
 
     /** The transcript of a [source], if it has one now. */
     fun transcriptOf(source: Any): String? =
-        media.get(source)?.let { transcript.get(it) as String? }?.trim()?.ifEmpty { null }
+        media.get(source)?.let { transcript.get(it) as String? }?.trim()?.ifEmpty { null }?.let(TranscriptModel::remove)
 
     /** Calls [onRows] on the main thread with the list or the row that WhatsApp has just filled. */
     fun observe(onRows: (ViewGroup) -> Unit) {

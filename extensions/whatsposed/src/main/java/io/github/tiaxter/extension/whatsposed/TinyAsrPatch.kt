@@ -31,7 +31,7 @@ object TinyAsrPatch {
     private const val PREF_PROVIDER = "transcription_provider"
     private const val PREF_LANGUAGES = "tinyasr_languages"
     private const val PREF_UPDATES = "tinyasr_updates"
-    private const val PROVIDER = "tinyasr"
+    internal const val PROVIDER = "tinyasr"
 
     private const val BYTES_IN_MEGABYTE = 1_000_000L
 
@@ -45,14 +45,27 @@ object TinyAsrPatch {
     /** Each reason for not using Parakeet is told once, until WhatsApp is restarted. */
     private val toldReasons = ConcurrentHashMap.newKeySet<String>()
 
+    @Volatile
+    private var preferences: SharedPreferences? = null
+
     private var languagesPreference = WeakReference<Any>(null)
 
     // region Transcription, in the WhatsApp process
 
     /** Replaces the check that turns transcription off without an API key, which tinyasr and Parakeet do not need. */
     @JvmStatic
-    fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean =
-        missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
+    fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean {
+        this.preferences = preferences
+        return missing && !isSelected(preferences.getString(PREF_PROVIDER, null))
+    }
+
+    /** Adds the name of the model to the [result] of the providers of WhatsPosed. */
+    @JvmStatic
+    fun addModel(result: JSONObject?): JSONObject? {
+        val preferences = preferences
+        if (result == null || preferences == null) return result
+        return TranscriptModel.add(result, TranscriptModel.nameOf(preferences.getString(PREF_PROVIDER, null)), preferences)
+    }
 
     @JvmStatic
     fun isSelected(provider: String?): Boolean = provider == PROVIDER || provider == Parakeet.PROVIDER
@@ -79,7 +92,7 @@ object TinyAsrPatch {
             try {
                 val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId)
                 if (result.getString("text").isBlank()) onFailure?.invoke(file)
-                return toMilliseconds(result)
+                return TranscriptModel.add(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
             } catch (e: Parakeet.Unavailable) {
                 reason = e
             }
@@ -112,6 +125,7 @@ object TinyAsrPatch {
                         }
                     },
                     updates = updates,
+                    context = ChatNames.of(file, application),
                     decode = { onAudio -> AudioPcmDecoder.decode(file, TinyAsr.SAMPLE_RATE, onAudio) }
                 )
             }).get()
@@ -126,7 +140,7 @@ object TinyAsrPatch {
             }
         }
         if (result.getString("text").isBlank()) onFailure?.invoke(file)
-        return toMilliseconds(result)
+        return TranscriptModel.add(toMilliseconds(result), TranscriptModel.TINYASR, preferences)
     }
 
     private fun toMilliseconds(result: JSONObject): JSONObject {

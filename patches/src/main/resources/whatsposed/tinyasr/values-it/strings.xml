@@ -7,5 +7,7 @@
     <string name="tinyasr_updates_sum">Cerca nuove versioni dei modelli scaricati una volta a settimana, solo con Wi-Fi o altre reti senza limiti di dati. La nuova versione sostituisce la vecchia solo se funziona</string>
     <string name="tinyasr_updated">Modello di trascrizione aggiornato</string>
     <string name="tinyasr_downloading">Download del modello di trascrizione (%1$d MB)…</string>
+    <string name="transcription_model">Mostra il modello di trascrizione</string>
+    <string name="transcription_model_sum">Scrive in fondo a ogni nuova trascrizione il modello usato davvero, per esempio tinyasr mentre Parakeet è in download. Quelle già fatte non cambiano. Riavvia WhatsApp dopo averlo cambiato</string>
     <string name="auto_transcription_sum">Trascrive ogni messaggio vocale appena viene scaricato o inviato. Ogni audio viene inviato al provider selezionato e consuma la tua quota API, tranne con tinyasr, che funziona sul dispositivo</string>
 </resources>

@@ -42,6 +42,7 @@ object TinyAsr {
      * [languages] are codes of [TinyAsrModels]; with more than one, the spoken one is detected first.
      * [onDownload] is told the bytes to download, if any, before each download.
      * With [updates], the models in use are kept up to date with the published ones.
+     * [context] has names that may be said.
      *
      * Returns "text" and "words", each word with its "text", "start" and "end" in seconds.
      */
@@ -50,12 +51,13 @@ object TinyAsr {
         languages: List<String>,
         onDownload: (Long) -> Unit,
         updates: Updates?,
+        context: Context? = null,
         decode: (onAudio: (FloatArray) -> Unit) -> Unit
     ): JSONObject {
         require(languages.isNotEmpty()) { "No language selected" }
         unloadTask?.cancel(false)
         val store = TinyAsrStore(File(filesDir, MODELS_DIRECTORY))
-        val session = Session(store, languages, onDownload, updates != null)
+        val session = Session(store, languages, onDownload, updates != null, context)
         try {
             decode(session::push)
             return session.finish()
@@ -65,6 +67,9 @@ object TinyAsr {
             if (updates != null) checkUpdates(store, updates)
         }
     }
+
+    /** The name of the chat counts more than what else is known about it. */
+    class Context(val title: String?, val description: String?)
 
     class Updates(
         /** Whether a model may be downloaded now, without the user waiting for it (e.g. not on mobile data). */
@@ -147,7 +152,8 @@ object TinyAsr {
         private val store: TinyAsrStore,
         private val languages: List<String>,
         private val onDownload: (Long) -> Unit,
-        private val preferLatest: Boolean
+        private val preferLatest: Boolean,
+        private val context: Context?
     ) {
         // The start of the audio, kept until the language is known
         private var pending = FloatArray(if (languages.size > 1) DETECTION_SAMPLES else 0)
@@ -200,6 +206,11 @@ object TinyAsr {
                 unload()
                 store.remove(model.file.name)
                 TinyAsrNative.openFile(load(fetch(model.file), vad), language)
+            }
+            if (context != null) {
+                TinyAsrNative.setContext(
+                    handle, context.title?.toByteArray(), context.description?.toByteArray()
+                )
             }
             recognize(pending, pendingSize)
             pending = FloatArray(0)

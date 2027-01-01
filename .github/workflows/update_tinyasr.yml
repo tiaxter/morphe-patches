@@ -1,0 +1,145 @@
+name: Update tinyasr
+
+# Opens a pull request to dev when the code of tinyasr changes. Scheduled workflows only run from main.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: update-tinyasr
+
+jobs:
+  # Runs the code of tinyasr, so it can write nothing in this repository.
+  build:
+    name: Build and compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      new: ${{ steps.update.outputs.new }}
+      old: ${{ steps.update.outputs.old }}
+      worse: ${{ steps.compare.outputs.worse }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - name: Update the sources
+        id: update
+        run: |
+          cp -r native/tinyasr/rust "$RUNNER_TEMP/old"
+          read -r old new <<< "$(native/update-tinyasr.py)"
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      - name: Build the libraries
+        if: steps.update.outputs.new != ''
+        env:
+          NDK_VERSION: 28.2.13676358
+          CMAKE_VERSION: 3.22.1
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
+          native/build.sh
+
+      # Before running anything of tinyasr that could change the files
+      - name: Save the changes
+        if: steps.update.outputs.new != ''
+        run: |
+          mkdir "$RUNNER_TEMP/update"
+          git add -A
+          git diff --cached --binary > "$RUNNER_TEMP/update/update.patch"
+
+      - name: Compare with the old version
+        id: compare
+        if: steps.update.outputs.new != ''
+        run: |
+          sudo apt-get install -yqq ffmpeg > /dev/null
+          mkdir "$RUNNER_TEMP/compare"
+          cd "$RUNNER_TEMP/compare"
+          build() {
+            (cd "$2" && cargo build -q --release --locked --offline --lib --features c-api --target-dir "$RUNNER_TEMP/target-$1")
+            gcc -O2 -I"$2/include" "$GITHUB_WORKSPACE/native/compare/transcribe.c" \
+              "$RUNNER_TEMP/target-$1/release/libtinyasr.a" -lm -lpthread -ldl -o "$1"
+          }
+          build old "$RUNNER_TEMP/old"
+          build new "$GITHUB_WORKSPACE/native/tinyasr/rust"
+          models="https://raw.githubusercontent.com/dkaraush/tinyasr/${{ steps.update.outputs.new }}/models"
+          curl -fsSL --retry 5 "$models/en-es-it-pt.tzf.gz" | gunzip > model
+          curl -fsSL --retry 5 "$models/silero_vad.onnx.gz" | gunzip > vad
+          fleurs=https://huggingface.co/datasets/google/fleurs/resolve/main/data/it_it
+          curl -fsSL --retry 5 "$fleurs/test.tsv" -o test.tsv
+          curl -fsSL --retry 5 "$fleurs/audio/test.tar.gz" | tar xz
+          status=0
+          "$GITHUB_WORKSPACE/native/compare/compare.py" ./old ./new model vad . > "$RUNNER_TEMP/update/table.md" || status=$?
+          cat "$RUNNER_TEMP/update/table.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = 3 ]; then echo "worse=true" >> "$GITHUB_OUTPUT"; elif [ "$status" != 0 ]; then exit "$status"; fi
+
+      - name: Upload the changes
+        if: steps.update.outputs.new != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: update
+          path: ${{ runner.temp }}/update
+
+  pull-request:
+    name: Open pull request
+    needs: build
+    if: needs.build.outputs.new != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # Pull requests opened with this token do not start the other workflows
+      actions: write
+    env:
+      BRANCH: update-tinyasr
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Download the changes
+        uses: actions/download-artifact@v8
+        with:
+          name: update
+          path: ${{ runner.temp }}/update
+
+      - name: Push the changes
+        run: |
+          # Only what the update is expected to change
+          git apply --index --include='native/tinyasr/*' \
+            --include='patches/src/main/resources/whatsposed/tinyasr/lib/*' \
+            --include='extensions/whatsposed/src/main/java/com/wmods/wppenhacer/xposed/utils/tinyasr/TinyAsrModels.kt' \
+            "$RUNNER_TEMP/update/update.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "fix(WhatsPosed): Update tinyasr"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+      - name: Open pull request
+        env:
+          OLD: ${{ needs.build.outputs.old }}
+          NEW: ${{ needs.build.outputs.new }}
+          WORSE: ${{ needs.build.outputs.worse }}
+        run: |
+          {
+            echo "Updates the code of tinyasr: [what changed](https://github.com/dkaraush/tinyasr/compare/$OLD...$NEW)."
+            echo
+            if [ "$WORSE" = true ]; then echo "**It makes more mistakes than before**, see below."; echo; fi
+            cat "$RUNNER_TEMP/update/table.md"
+            echo
+            echo "On 60 Italian sentences of FLEURS. Merging this publishes a pre-release."
+          } > body.md
+          number="$(gh pr list --base dev --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file body.md
+          else
+            gh pr create --base dev --head "$BRANCH" --title "fix(WhatsPosed): Update tinyasr" --body-file body.md
+          fi
+          gh workflow run release.yml --ref "$BRANCH"

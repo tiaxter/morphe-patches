@@ -42,6 +42,13 @@ LIVE_JNI(jlong, open)(JNIEnv *env, jobject, jlong model, jstring language) {
     return reinterpret_cast<jlong>(session);
 }
 
+// In UTF-8, and before the audio
+LIVE_JNI(void, setContext)(JNIEnv *env, jobject, jlong session, jbyteArray title) {
+    std::string text(env->GetArrayLength(title), '\0');
+    env->GetByteArrayRegion(title, 0, static_cast<jsize>(text.size()), reinterpret_cast<jbyte *>(&text[0]));
+    tinyasr_session_set_context(reinterpret_cast<tinyasr_session *>(session), text.c_str(), nullptr, nullptr, 0);
+}
+
 // Both return a JSON array of events, described in tinyasr.h
 LIVE_JNI(jbyteArray, push)(JNIEnv *env, jobject, jlong session, jfloatArray pcm, jint length) {
     if (length < 0 || length > env->GetArrayLength(pcm)) {
