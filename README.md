@@ -132,6 +132,25 @@ How it works, in `extensions/whatsposed/.../live/`:
 
 The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.
 
+## WhatsPosed: listen from the transcript
+
+A tap on a sentence in the transcript of a voice message plays the message from there, with the player of WhatsApp. It
+can be turned off below the transcription provider, in the WhatsPosed settings.
+
+- It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
+  saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
+- In a sentence longer than 10 seconds, it starts closer to the word that is tapped.
+
+How it works, in `extensions/whatsposed/.../replay/`:
+
+| Part | Depends on |
+| --- | --- |
+| `WordTimes`, `SavedWordTimes` | The "words" of the providers. They are in a database of their own, with the hash of the transcript and not its text |
+| `VoiceReplay` | `VoiceMessages` of the summaries, to find the transcript in a row. The id `action_mode_bar`, to know if messages are being selected |
+| `VoicePlayer` | The ids `control_btn` and `conversation_row_audio_player_view`, and a `SeekBar` in the player. They are touched like a finger would |
+
+Errors are in the log with the tag `VoiceReplay`.
+
 ## WhatsPosed: unread messages summary
 
 Select a chat that shows the number of unread messages in the list of WhatsApp, then ⋮ and "Summarize unread messages".

@@ -15,7 +15,7 @@ internal object TranscriptModel {
 
     const val TINYASR = "tinyasr"
     const val PARAKEET = "Parakeet"
-    private const val GROQ = "Whisper (Groq)"
+    const val GROQ = "Whisper (Groq)"
     private const val ASSEMBLY_AI = "AssemblyAI"
 
     private val lines = listOf(TINYASR, PARAKEET, GROQ, ASSEMBLY_AI).map { SEPARATOR + it }

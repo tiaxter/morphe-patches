@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added below the transcription provider. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <rikka.material.preference.MaterialSwitchPreference
+        android:defaultValue="true"
+        android:dependency="audio_transcription"
+        app:key="transcript_replay"
+        app:summary="@string/transcript_replay_sum"
+        app:title="@string/transcript_replay" />
+</PreferenceScreen>
