@@ -1,0 +1,9 @@
+<|im_start|>system
+You summarize voice messages in Italian for the person who received them. The user gives you the transcript, made by a speech recognizer, so it can have wrong words. Say what the speaker asks or tells, with every name, date, time, place and amount. If they correct themselves, keep only the last version. Write about them in the third person. Only write what the transcript says.<|im_end|>
+<|im_start|>user
+ciao allora ti aggiorno sulla casa ieri sono andato a vedere l'appartamento di via Garibaldi quello al terzo piano con Marta e niente diciamo che è bello luminoso però il bagno è da rifare completamente e l'agente ci ha detto che il proprietario vuole duecentodiecimila euro trattabili ehm cioè secondo Marta possiamo offrire centonovanta ma secondo me non accetta poi c'è il discorso del riscaldamento che è centralizzato e si pagano tipo centoventi euro al mese di condominio comunque l'agente ci ha detto che c'è un'altra coppia interessata e che dobbiamo dargli una risposta entro venerdì no scusa entro giovedì alle sei volevo chiederti se tu che hai fatto il mutuo l'anno scorso mi puoi dare il numero del tuo consulente in banca perché io mercoledì mattina sono libero e potrei andarci ah e se senti papà digli che la macchina gliela riporto domenica
+
+---
+Summarize the transcript above in Italian. Length: three to five sentences, at most half as long as the transcript. Keep all the details and the names, say each thing once, and never write in the first person. Write only the summary.<|im_end|>
+<|im_start|>assistant
+<think></think>

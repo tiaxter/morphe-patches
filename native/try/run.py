@@ -10,10 +10,6 @@ def ask(prompt,n):
 here=os.path.dirname(__file__)
 for f in sorted(glob.glob(f'{here}/{name}-*.txt')):
     t=open(f).read(); kinds={'as in the app':t}
-    if name=='LFM':
-        kinds['empty thoughts with lines']=t.replace('<think></think>','<think>\n\n</think>\n\n')
-        kinds['no thoughts tag']=t.replace('<think></think>','')
-        kinds['thinks']=t[:t.rindex('<think></think>')]
     for k,x in kinds.items():
         a=ask(x,1500 if k=='thinks' else 512); m=a['timings']
         print(f"## {os.path.basename(f)} | {k}\n{a['content']}\n[{a.get('stop_type')}, read {m['prompt_n']} at {m['prompt_per_second']:.0f}/s, wrote {m['predicted_n']} at {m['predicted_per_second']:.0f}/s]\n",flush=True)

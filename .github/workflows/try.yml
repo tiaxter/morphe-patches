@@ -15,14 +15,11 @@ jobs:
           git checkout -q FETCH_HEAD
           cmake -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_UI=OFF -DLLAMA_CURL=OFF > /dev/null
           cmake --build ../build --target llama-server 2>&1 | tail -3
-      - name: LFM
+      - name: LFM2.5
         run: |
-          u=https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF
-          curl -sI $u/resolve/main/LFM2.5-8B-A1B-Q4_K_M.gguf | grep -i "^x-\(repo\|linked\)"
-          curl -sfL $u/resolve/main/LFM2.5-8B-A1B-Q4_K_M.gguf -o m.gguf
-          sha256sum m.gguf; stat -c %s m.gguf
+          curl -sfL https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF/resolve/main/LFM2.5-8B-A1B-Q4_K_M.gguf -o m.gguf
           python3 native/try/run.py LFM m.gguf || tail -30 LFM.log
-      - name: Gemma
+      - name: LFM3
         run: |
-          curl -sfL https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf -o m.gguf
-          python3 native/try/run.py GEMMA m.gguf || tail -30 GEMMA.log
+          curl -sfL https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf -o n.gguf
+          python3 native/try/run.py LFM n.gguf || tail -30 LFM.log
