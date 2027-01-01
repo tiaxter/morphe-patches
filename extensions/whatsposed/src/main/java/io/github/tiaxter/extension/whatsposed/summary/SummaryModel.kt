@@ -18,8 +18,10 @@ internal class SummaryModel(
     private val format: Format,
     /** The file is for LiteRT-LM, which can use the graphics processor, instead of llama.cpp. */
     val usesGpu: Boolean = false,
-    /** It writes what the example in [SummaryPrompt] says as if it were in the transcript. */
-    val copiesExample: Boolean = false
+    /** In how many messages it can find the jokes. With more it takes too long, or takes serious ones for jokes. */
+    val findsJokesIn: Int = 0,
+    /** It leaves out fewer things in a long chat if it names them first. The others leave out more. */
+    val namesTopics: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -46,35 +48,39 @@ internal class SummaryModel(
                 "litert-community/gemma-4-E4B-it-litert-lm", "f254b5ba6e36f7d89cc7892e268e9877bc20f0a0",
                 "gemma-4-E4B-it.litertlm",
                 "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
-                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true
+                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true,
+                findsJokesIn = 100, namesTopics = true
             ),
             SummaryModel(
                 "gemma-4-e2b-gpu", "Gemma 4 E2B (GPU)",
                 "litert-community/gemma-4-E2B-it-litert-lm", "2d74ac41a33d7da82f39f7d5720a04c68514a103",
                 "gemma-4-E2B-it.litertlm",
                 "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
-                megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true
+                megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "gemma-4-e4b", "Gemma 4 E4B",
                 "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
                 "gemma-4-E4B-it-Q4_K_M.gguf",
                 "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
+                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA, findsJokesIn = 100, namesTopics = true
             ),
             SummaryModel(
                 "gemma-4-e2b", "Gemma 4 E2B",
                 "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
                 "gemma-4-E2B-it-Q4_K_M.gguf",
                 "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
-                megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA
+                megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA,
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "qwen3.5-4b", "Qwen3.5 4B",
                 "unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523",
                 "Qwen3.5-4B-Q4_K_M.gguf",
                 "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
-                megabytes = 2750, minimumMemoryGb = 8, Format.QWEN
+                megabytes = 2750, minimumMemoryGb = 8, Format.QWEN,
+                findsJokesIn = 15
             ),
             SummaryModel(
                 "qwen3.5-2b", "Qwen3.5 2B",
@@ -89,14 +95,6 @@ internal class SummaryModel(
                 "Qwen3.5-0.8B-Q4_K_M.gguf",
                 "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
                 megabytes = 533, minimumMemoryGb = 4, Format.QWEN
-            ),
-            // A mixture of experts: it reads and writes with 1.5 of its 8.3 billion parameters at a time
-            SummaryModel(
-                "lfm2.5-8b-a1b", "LFM2.5 8B",
-                "LiquidAI/LFM2.5-8B-A1B-GGUF", "49c14831707011e64d70b2ebd8462ba08d608434",
-                "LFM2.5-8B-A1B-Q4_K_M.gguf",
-                "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
-                megabytes = 5160, minimumMemoryGb = 12, Format.LFM, copiesExample = true
             ),
             SummaryModel(
                 "lfm3-1.7b", "LFM3 1.7B",

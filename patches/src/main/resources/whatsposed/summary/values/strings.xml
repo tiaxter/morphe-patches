@@ -19,7 +19,6 @@
     <string name="summary_model_qwen3_5_4b">High quality</string>
     <string name="summary_model_qwen3_5_2b">Balanced</string>
     <string name="summary_model_qwen3_5_0_8b">Light, less accurate</string>
-    <string name="summary_model_lfm2_5_8b_a1b">Experimental, fast but often wrong</string>
     <string name="summary_model_lfm3_1_7b">Experimental</string>
     <string name="summary_length">Length of the summary</string>
     <string name="summary_length_sum">%s</string>

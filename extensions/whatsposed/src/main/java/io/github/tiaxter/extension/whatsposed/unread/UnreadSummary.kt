@@ -13,6 +13,7 @@ import io.github.tiaxter.extension.whatsposed.live.WindowColors
 import io.github.tiaxter.extension.whatsposed.string
 import io.github.tiaxter.extension.whatsposed.summary.SummaryClient
 import io.github.tiaxter.extension.whatsposed.summary.SummaryModel
+import io.github.tiaxter.extension.whatsposed.summary.SummaryPrompt
 import io.github.tiaxter.extension.whatsposed.summary.SummaryProtocol
 import java.util.Locale
 import kotlin.concurrent.thread
@@ -60,7 +61,7 @@ internal class UnreadSummary private constructor(
         this.dialog = dialog
         dialog.setNote(
             listOfNotNull(
-                when (val count = conversation.lines.size) {
+                when (val count = conversation.texts) {
                     0 -> null
                     1 -> text("unread_read_one")
                     else -> text("unread_read", count)
@@ -69,9 +70,30 @@ internal class UnreadSummary private constructor(
                 conversation.others.takeIf { it > 0 }?.let { text("unread_others", it) }
             ).joinToString("\n")
         )
-        if (conversation.lines.isEmpty()) dialog.showMessage(text("unread_nothing"))
-        else summarize(Conversation.split(conversation.lines), SummaryProtocol.KIND_CHAT)
+        if (conversation.texts == 0) dialog.showMessage(text("unread_nothing"))
+        // One message alone is the news, even if it is a joke
+        else if (conversation.texts in 2..model.findsJokesIn) findJokes(conversation)
+        else summarize(Conversation.split(conversation.lines()), SummaryProtocol.KIND_CHAT)
     }
+
+    /** What is left is then summarized. If that is nothing, the summary only says what they joke about. */
+    private fun findJokes(
+        conversation: Conversation, parts: List<String> = Conversation.split(conversation.numbered()),
+        done: Int = 0, jokes: Set<Int> = emptySet()
+    ) {
+        if (done == parts.size) {
+            val isSerious = conversation.isSerious(jokes)
+            val lines = conversation.lines(if (isSerious) jokes else emptySet())
+            summarize(Conversation.split(lines), if (isSerious) SummaryProtocol.KIND_CHAT else SummaryProtocol.KIND_FUN)
+            return
+        }
+        ask(parts[done], SummaryProtocol.KIND_JOKES, progress(done, parts), { findJokes(conversation, parts, done, jokes) }) {
+            findJokes(conversation, parts, done + 1, jokes + SummaryPrompt.jokes(it))
+        }
+    }
+
+    private fun progress(done: Int, parts: List<String>) =
+        if (parts.size > 1) text("unread_part", done + 1, parts.size) else null
 
     /** One part at a time. If there are more, their summaries are then summarized in the same way. */
     private fun summarize(parts: List<String>, kind: Int, done: List<String> = emptyList()) {
@@ -80,15 +102,26 @@ internal class UnreadSummary private constructor(
             else summarize(Conversation.split(done.flatMap { it.lines() }), SummaryProtocol.KIND_PARTS)
             return
         }
-        val progress = if (parts.size > 1) text("unread_part", done.size + 1, parts.size) else null
+        val part = parts[done.size]
+        val namesTopics = kind == SummaryProtocol.KIND_CHAT && model.namesTopics && SummaryPrompt.isLong(part)
+        ask(part, if (namesTopics) SummaryProtocol.KIND_TOPICS else kind, progress(done.size, parts), { summarize(parts, kind, done) }) {
+            summarize(parts, kind, done + it)
+        }
+    }
+
+    private fun ask(messages: String, kind: Int, progress: String?, retry: () -> Unit, onDone: (String) -> Unit) {
         fun show(status: String, percent: Int? = null, written: String = "") =
             dialog?.showProgress(listOfNotNull(progress, status).joinToString(" · "), percent, written)
-        val retry = { summarize(parts, kind, done) }
 
         show(text("summary_preparing"))
         val title = if (mayDownload) text("summary_download_title", model.name) else null
-        request = client.summarize(model, parts[done.size], language, title, kind) { what, data ->
-            if (!isClosed) guard { onAnswer(what, data, ::show, retry) { summarize(parts, kind, done + it) } }
+        request = client.summarize(model, messages, language, title, kind) { what, data ->
+            if (isClosed) return@summarize
+            guard {
+                // These are only numbers
+                if (what == SummaryProtocol.WRITING && kind == SummaryProtocol.KIND_JOKES) show(text("unread_reading"))
+                else onAnswer(what, data, ::show, retry, onDone)
+            }
         }
     }
 

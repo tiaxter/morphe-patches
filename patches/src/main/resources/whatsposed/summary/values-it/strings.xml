@@ -19,7 +19,6 @@
     <string name="summary_model_qwen3_5_4b">Alta qualità</string>
     <string name="summary_model_qwen3_5_2b">Bilanciato</string>
     <string name="summary_model_qwen3_5_0_8b">Leggero, meno preciso</string>
-    <string name="summary_model_lfm2_5_8b_a1b">Sperimentale, veloce ma spesso impreciso</string>
     <string name="summary_model_lfm3_1_7b">Sperimentale</string>
     <string name="summary_length">Lunghezza del riassunto</string>
     <string name="summary_length_sum">%s</string>
