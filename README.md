@@ -127,8 +127,8 @@ from a chat have it too, and those of the profile history if that patch is appli
 
 ## Hinge: export chats
 
-Adds "Export chat" to the ⋮ menu of a chat. It saves that chat as a text file, or all of them as a ZIP with a text file
-for each, in `Download/Hinge`. The file can then be shared.
+Adds "Export chat" to the ⋮ menu of a chat. It saves that chat as a text file in `Download/Hinge`, which can then be
+shared.
 
 - It has the messages with their date, the comment on the like, replies, reactions, and the length and the transcript of
   voice messages. The audio and the photos are not included.

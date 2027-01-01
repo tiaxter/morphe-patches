@@ -6,13 +6,11 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 
 import java.io.Closeable;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Reads the chats that Hinge has on the device. Hinge is obfuscated but its database is not, and this opens it on its
+ * Reads a chat that Hinge has on the device. Hinge is obfuscated but its database is not, and this opens it on its
  * own and only to read it.
  */
 final class ChatReader implements Closeable {
@@ -32,17 +30,6 @@ final class ChatReader implements Closeable {
     @Override
     public void close() {
         database.close();
-    }
-
-    /** The ids of the people with at least a message, the last chat first. */
-    List<String> people() {
-        List<String> people = new ArrayList<>();
-        try (Cursor cursor = database.rawQuery(
-                "SELECT subjectId FROM chat_messages GROUP BY subjectId ORDER BY MAX(IFNULL(sent, created)) DESC",
-                null)) {
-            while (cursor.moveToNext()) people.add(cursor.getString(0));
-        }
-        return people;
     }
 
     /** {@code unknown} is the name of a person without one. */
