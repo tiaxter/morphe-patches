@@ -2,14 +2,18 @@ package io.github.tiaxter.patches.whatsposed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 
 private const val EXTENSION_PACKAGE = "io.github.tiaxter.extension.whatsposed.summary"
 private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/summary/VoiceSummary;"
+private const val SETTING_CLASS = "Lio/github/tiaxter/extension/whatsposed/summary/SummaryModelSetting;"
 private const val RESOURCES = "whatsposed/summary"
 
 // llama.cpp is too slow on 32-bit processors, and their apps cannot use enough memory
@@ -23,7 +27,12 @@ private val LIBRARIES = listOf(
 /** Of the phone, for the graphics processor. */
 private val SYSTEM_LIBRARIES = listOf("libOpenCL.so", "libvndksupport.so")
 
+private const val PREFERENCE = "Landroidx/preference/Preference;"
+
 private val voiceSummaryResourcePatch = resourcePatch {
+    // Its settings come first
+    dependsOn(tinyAsrResourcePatch)
+
     execute {
         val architectures = listApkEntries("lib/").map { it.split('/')[1] }.distinct()
         if (ARCHITECTURE !in architectures) {
@@ -37,7 +46,7 @@ private val voiceSummaryResourcePatch = resourcePatch {
                 source.root.children.forEach { arrays.root.appendCopy(it) }
             }
         }
-        addTranscriptionPreferences(RESOURCES)
+        addPreferenceGroups(RESOURCES)
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             val application = manifest.root.children("application").single()
@@ -76,7 +85,11 @@ val voiceSummaryPatch = patch(
         checkReflection()
         checkVoiceMessages()
 
+        checkSetting()
+
         installWithTranscription(EXTENSION_CLASS)
+
+        val knownStringId = "0x%x".format(resourceId(ResourceType.STRING, "transcription_provider"))
 
         MediaFragmentFingerprint.let {
             val findPreference = it.instructionMatches.last().methodReference!!
@@ -87,8 +100,18 @@ val voiceSummaryPatch = patch(
                     invoke-virtual { p0, t0 }, $findPreference
                     move-result-object t0
                     invoke-static { t0 }, $EXTENSION_CLASS->removeUnusedModels(Ljava/lang/Object;)V
+                    const t1, $knownStringId
+                    invoke-static { t0, t1 }, $SETTING_CLASS->setUp(Ljava/lang/Object;I)V
                 """
             )
         }
     }
+}
+
+/** What SummaryModelSetting of the extension finds by name. */
+private fun checkSetting() {
+    val listener = classDefByOrNull(PREFERENCE)?.fields?.firstOrNull { it.name == "mOnClickListener" }?.type
+        ?: throw PatchException("$PREFERENCE has no listener")
+    checkMethod(listener, "onPreferenceClick", listOf(PREFERENCE), "Z")
+    checkMethod(PREFERENCE, "setSummary", listOf("Ljava/lang/CharSequence;"))
 }

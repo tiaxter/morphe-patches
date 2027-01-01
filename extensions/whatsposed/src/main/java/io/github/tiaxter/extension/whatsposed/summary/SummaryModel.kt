@@ -1,6 +1,6 @@
 package io.github.tiaxter.extension.whatsposed.summary
 
-/** A model that can be chosen in the settings, where [id] is its value in "summary_model_values". */
+/** A model that can be chosen in the settings, where [id] is the value of "summary_model". */
 internal class SummaryModel(
     val id: String,
     val name: String,
@@ -37,21 +37,8 @@ internal class SummaryModel(
         private const val CHATML_USER = "<|im_end|>\n<|im_start|>user\n"
         private const val CHATML_ANSWER = "<|im_end|>\n<|im_start|>assistant\n"
 
+        /** In the order in which the settings show them. */
         val all = listOf(
-            SummaryModel(
-                "gemma-4-e2b", "Gemma 4 E2B",
-                "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
-                "gemma-4-E2B-it-Q4_K_M.gguf",
-                "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
-                megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA
-            ),
-            SummaryModel(
-                "gemma-4-e4b", "Gemma 4 E4B",
-                "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
-                "gemma-4-E4B-it-Q4_K_M.gguf",
-                "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
-            ),
             SummaryModel(
                 "gemma-4-e4b-gpu", "Gemma 4 E4B (GPU)",
                 "litert-community/gemma-4-E4B-it-litert-lm", "f254b5ba6e36f7d89cc7892e268e9877bc20f0a0",
@@ -67,6 +54,20 @@ internal class SummaryModel(
                 megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true
             ),
             SummaryModel(
+                "gemma-4-e4b", "Gemma 4 E4B",
+                "unsloth/gemma-4-E4B-it-GGUF", "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+                "gemma-4-E4B-it-Q4_K_M.gguf",
+                "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
+                megabytes = 4980, minimumMemoryGb = 12, Format.GEMMA
+            ),
+            SummaryModel(
+                "gemma-4-e2b", "Gemma 4 E2B",
+                "unsloth/gemma-4-E2B-it-GGUF", "0314792d7f1f7e229411f620751375812bb9faf2",
+                "gemma-4-E2B-it-Q4_K_M.gguf",
+                "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+                megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA
+            ),
+            SummaryModel(
                 "qwen3.5-4b", "Qwen3.5 4B",
                 "unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523",
                 "Qwen3.5-4B-Q4_K_M.gguf",
@@ -79,6 +80,13 @@ internal class SummaryModel(
                 "Qwen3.5-2B-Q4_K_M.gguf",
                 "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
                 megabytes = 1280, minimumMemoryGb = 6, Format.QWEN
+            ),
+            SummaryModel(
+                "qwen3.5-0.8b", "Qwen3.5 0.8B",
+                "unsloth/Qwen3.5-0.8B-GGUF", "ed4bdcdbcce9f095bb49e8759176c64e45fa294b",
+                "Qwen3.5-0.8B-Q4_K_M.gguf",
+                "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+                megabytes = 533, minimumMemoryGb = 4, Format.QWEN
             ),
             // A mixture of experts: it reads and writes with 1.5 of its 8.3 billion parameters at a time
             SummaryModel(
@@ -94,13 +102,6 @@ internal class SummaryModel(
                 "LFM3-1.7B-Q4_K_M.gguf",
                 "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
                 megabytes = 1100, minimumMemoryGb = 6, Format.LFM
-            ),
-            SummaryModel(
-                "qwen3.5-0.8b", "Qwen3.5 0.8B",
-                "unsloth/Qwen3.5-0.8B-GGUF", "ed4bdcdbcce9f095bb49e8759176c64e45fa294b",
-                "Qwen3.5-0.8B-Q4_K_M.gguf",
-                "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
-                megabytes = 533, minimumMemoryGb = 4, Format.QWEN
             )
         )
 

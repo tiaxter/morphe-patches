@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Added below the transcription provider. The languages are filled in by TinyAsrPatch.setUpLanguages. -->
+<!-- Added to the settings of the transcription. The languages are filled in by TinyAsrPatch.setUpLanguages. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 

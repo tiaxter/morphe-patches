@@ -32,6 +32,8 @@ transcription provider that works on the device. It is the patch version of
   enable the patched one in LSPosed again. For the same reason, update by patching the new official APK.
 - Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings, and tinyasr is
   told the name of the chat and of who sent the message, so that it recognizes them when they are said.
+- The transcription settings of WhatsPosed are moved from "Audio" to a group of their own, with those of the patches. Their
+  order is in `BundledResources.kt`.
 - The "Show the transcription model" setting writes below each new transcript which model made it, with any provider. The
   summaries do not read that line.
 
@@ -117,7 +119,7 @@ uses the transcription provider selected in WhatsPosed, and needs the "tinyasr t
 - If Parakeet is the provider and its model was already downloaded, it transcribes the recording again when it is paused and
   before the text is sent. The text is replaced, unless the user edited it. If it takes too long (8 seconds and a fifth of
   the recording), the text of tinyasr is sent.
-- It can be turned off below the transcription provider, in the WhatsPosed settings.
+- It can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 How it works, in `extensions/whatsposed/.../live/`:
 
@@ -135,7 +137,7 @@ The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log w
 ## WhatsPosed: listen from the transcript
 
 A tap on a sentence in the transcript of a voice message plays the message from there, with the player of WhatsApp. It
-can be turned off below the transcription provider, in the WhatsPosed settings.
+can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 - It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
   saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
@@ -266,7 +268,7 @@ stable release.
 Adds two round buttons at the right of the bubble of voice messages, or at its left in those that you sent: the first
 transcribes, the second summarizes, and transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize"
 button is shown below long transcripts instead. The summary is written on the device by the model chosen in the
-WhatsPosed settings, below the transcription provider. It
+WhatsPosed settings, where those on the GPU and those on the CPU are in two lists. It
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
@@ -295,6 +297,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 | Part | Role |
 | --- | --- |
 | `SummaryModel` | The list of models: files, hashes and chat formats |
+| `SummaryModelSetting` | The choice of the model in the settings |
 | `SummaryPrompt` | What the model is asked |
 | `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `Typewriter` | Shows the words at a steady pace, because they arrive in bursts |
@@ -311,5 +314,5 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 `native/fetch-litert.sh` downloads its libraries.
 
 The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
-To add a model, add it to `SummaryModel.kt` and to `summary/values/arrays.xml`. To update llama.cpp, change the commit
+To add a model, add it to `SummaryModel.kt` and its `summary_model_…` description to the strings. To update llama.cpp, change the commit
 in `native/build-summary.sh`.
