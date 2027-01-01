@@ -30,7 +30,10 @@ transcription provider that works on the device. It is the patch version of
 
 - A patched APK has a different signature: uninstall the official WhatsPosed first (back up its settings), then
   enable the patched one in LSPosed again. For the same reason, update by patching the new official APK.
-- Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings.
+- Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings, and tinyasr is
+  told the name of the chat and of who sent the message, so that it recognizes them when they are said.
+- The "Show the transcription model" setting writes below each new transcript which model made it, with any provider. The
+  summaries do not read that line.
 
 ### When WhatsPosed is updated
 
@@ -50,10 +53,19 @@ and next to it. If WhatsPosed merges tinyasr, the patch says that it is no longe
 
 | Fork (`app/src/main/`) | This repo |
 |---|---|
-| `java/com/wmods/wppenhacer/xposed/utils/tinyasr/*.kt` | `extensions/whatsposed/src/main/java/`, same package, unmodified |
-| `cpp/tinyasr/` | `native/tinyasr/`, unmodified; then run `native/build.sh` |
+| `java/com/wmods/wppenhacer/xposed/utils/tinyasr/*.kt` | `extensions/whatsposed/src/main/java/`, same package. Only the `context` of `TinyAsr.kt` and `TinyAsrNative.kt` is added |
+| `cpp/tinyasr/` | `native/tinyasr/`, with `setContext` added to the bridge; then run `native/build.sh` |
 | `tinyasr_*` strings | `patches/src/main/resources/whatsposed/tinyasr/values*/` |
 | Changes to `AudioTranscript.kt` and `MediaFragment.kt` | `TinyAsrPatch.kt` of the extension |
+
+### When tinyasr is updated
+
+The "Update tinyasr" workflow looks for new code every week. It builds the libraries, compares the mistakes of the old
+and of the new version on Italian voice messages, and opens a pull request to `dev`: merging it publishes a pre-release.
+GitHub only runs it once it is in `main`. If it fails, the way to use tinyasr has changed.
+
+To do it by hand, run `native/update-tinyasr.py` and then `native/build.sh`. New models do not need any of this: WhatsPosed
+downloads them by itself.
 
 ## WhatsPosed: Parakeet transcription
 
@@ -222,7 +234,8 @@ stable release.
 
 ## 📜 License
 
-[GNU General Public License v3.0](LICENSE), see also [NOTICE](NOTICE). tinyasr is GPL-3.0-or-later.
+[GNU General Public License v3.0](LICENSE), see also [NOTICE](NOTICE). tinyasr is under the license in
+[its folder](native/tinyasr/rust/LICENSE).
 
 ## WhatsPosed: voice message summary
 

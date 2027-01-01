@@ -10,6 +10,7 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
+import io.github.tiaxter.extension.whatsposed.ChatNames
 import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
 import io.github.tiaxter.extension.whatsposed.string
 import java.io.IOException
@@ -73,7 +74,7 @@ internal class RecordTranscriber private constructor(
 
         private val context: Application = activity.application
         private val recipient = bridge.currentRecipient()
-        private val options = Options(preferences, context, string("live_transcription_auto"))
+        private val options = Options(preferences, context, string("live_transcription_auto"), ::chatName)
 
         private val history = AudioHistory()
         private var capture: MicrophoneCapture? = null
@@ -117,6 +118,8 @@ internal class RecordTranscriber private constructor(
                 if (isGone) end() else main.postDelayed(this, CHECK_BAR_MS)
             }
         }
+
+        private fun chatName() = recipient?.let { ChatNames.find(it.toString()) }
 
         fun begin(input: RecorderHook.Input) {
             window.show(language)
@@ -352,7 +355,8 @@ internal class RecordTranscriber private constructor(
     private class Options(
         private val preferences: SharedPreferences,
         private val context: Context,
-        automaticName: String
+        automaticName: String,
+        private val chatName: () -> String?
     ) {
         private val provider = preferences.getString("transcription_provider", null) ?: ASSEMBLY_AI
         // Parakeet is too slow to write while someone speaks
@@ -388,7 +392,7 @@ internal class RecordTranscriber private constructor(
             language: TranscriptWindow.Language,
             listener: LiveTranscriber.Listener
         ): LiveTranscriber = when {
-            isLocal -> TinyAsrLive(context.filesDir, selected, language.code, listener)
+            isLocal -> TinyAsrLive(context.filesDir, selected, language.code, chatName, listener)
             provider == GROQ -> CloudLive(CloudProvider.Groq(secret("groq_api_key")), language.code, listener)
             provider == ASSEMBLY_AI -> CloudLive(CloudProvider.AssemblyAi(secret("assemblyai_key")), language.code, listener)
             else -> throw IOException("Unknown provider: $provider")

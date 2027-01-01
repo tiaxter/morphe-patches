@@ -32,6 +32,14 @@ std::string toString(JNIEnv *env, jstring value) {
     return result;
 }
 
+// Null when there is no text
+const char *toText(JNIEnv *env, jbyteArray bytes, std::string &text) {
+    if (bytes == nullptr) return nullptr;
+    text.resize(env->GetArrayLength(bytes));
+    env->GetByteArrayRegion(bytes, 0, static_cast<jsize>(text.size()), reinterpret_cast<jbyte *>(&text[0]));
+    return text.c_str();
+}
+
 std::vector<uint8_t> readFile(const std::string &path) {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -114,6 +122,12 @@ TINYASR_JNI(jlong, openFile)(JNIEnv *env, jobject, jlong model, jstring language
                                           toString(env, language).c_str(), 0, error, sizeof error);
     if (file == nullptr) throwState(env, error);
     return reinterpret_cast<jlong>(file);
+}
+
+TINYASR_JNI(void, setContext)(JNIEnv *env, jobject, jlong file, jbyteArray title, jbyteArray description) {
+    std::string titleText, descriptionText;
+    tinyasr_file_set_context(reinterpret_cast<tinyasr_file *>(file), toText(env, title, titleText),
+                             toText(env, description, descriptionText), nullptr, 0);
 }
 
 TINYASR_JNI(void, push)(JNIEnv *env, jobject, jlong file, jfloatArray pcm, jint length) {
