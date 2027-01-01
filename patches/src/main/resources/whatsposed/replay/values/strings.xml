@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="transcript_replay">Tap the transcript to listen</string>
-    <string name="transcript_replay_sum">A tap on a sentence plays the voice message from there. Only for messages transcribed from now on</string>
+    <string name="transcript_replay_sum">A tap on a sentence plays only that part of the voice message. Only for messages transcribed from now on</string>
     <string name="transcript_replay_failed">Cannot play from this sentence</string>
 </resources>

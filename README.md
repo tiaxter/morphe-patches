@@ -136,13 +136,15 @@ The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log w
 
 ## WhatsPosed: listen from the transcript
 
-A tap on a sentence in the transcript of a voice message plays the message from there, with the player of WhatsApp. It
+A tap on a sentence in the transcript of a voice message plays that sentence, with the player of WhatsApp. It
 can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 - It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
   saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
 - In a sentence longer than 10 seconds, it starts closer to the word that is tapped.
-- What is played lights up for two seconds, in the main colour of WhatsApp or of the theme of WhatsPosed.
+- The sentence lights up while it is touched and until it ends, then the message is paused: the button of WhatsApp goes on
+  from there. If the message is scrolled out of the screen, it does not stop at the end of the sentence.
+- The colour is the main colour of WhatsApp or of the theme of WhatsPosed.
 
 How it works, in `extensions/whatsposed/.../replay/`:
 
