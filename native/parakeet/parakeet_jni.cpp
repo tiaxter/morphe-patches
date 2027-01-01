@@ -32,7 +32,8 @@ PARAKEET_JNI(void, free)(JNIEnv *, jobject, jlong handle) {
     delete reinterpret_cast<parakeet::Recognizer *>(handle);
 }
 
-// The first line is how many samples were used. Then there is a line for each word: start, end and text, in UTF-8.
+// The first line is how many samples were used. Then there is a line for each word: start, end, probability and text, in
+// UTF-8.
 // Bytes and not a String: NewStringUTF takes modified UTF-8.
 PARAKEET_JNI(jbyteArray, transcribe)(JNIEnv *env, jobject, jlong handle, jfloatArray audio, jint size, jfloat offset) {
     try {
@@ -45,9 +46,10 @@ PARAKEET_JNI(jbyteArray, transcribe)(JNIEnv *env, jobject, jlong handle, jfloatA
 
         std::string lines = std::to_string(used);
         for (const auto &word : words) {
-            char times[64];
-            snprintf(times, sizeof times, "\n%.2f %.2f ", word.start, word.end);
-            lines += times + word.text;
+            char numbers[64];
+            snprintf(numbers, sizeof numbers, "\n%.2f %.2f %.3f ", word.start, word.end,
+                     std::exp(word.logProbability));
+            lines += numbers + word.text;
         }
         jbyteArray result = env->NewByteArray(static_cast<jsize>(lines.size()));
         if (result) {

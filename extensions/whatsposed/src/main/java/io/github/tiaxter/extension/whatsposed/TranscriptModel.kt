@@ -36,6 +36,13 @@ internal object TranscriptModel {
         else -> ASSEMBLY_AI
     }
 
+    /**
+     * The words with a lower confidence are uncertain. With synthetic Italian voices, clean and with noise, 6-7 out
+     * of 10 of those of Parakeet and 4-7 out of 10 of those of tinyasr were wrong. Not measured for AssemblyAI. Groq has no
+     * confidence.
+     */
+    fun sureFrom(model: String) = if (model == PARAKEET) 0.7 else 0.5
+
     /** Only what was said. */
     fun remove(transcript: String): String =
         lines.firstOrNull(transcript::endsWith)?.let(transcript::removeSuffix) ?: transcript

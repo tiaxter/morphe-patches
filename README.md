@@ -13,13 +13,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.23](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.23)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.27](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.27)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Hinge**](PATCHES.md#hinge-cohingeapp) | 4 | `10.16.0` | [`co.hinge.app`](https://play.google.com/store/apps/details?id=co.hinge.app) |
-| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 5 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
-| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 5 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
+| 2 | [**WhatsPosed**](PATCHES.md#whatsposed-iogithubcq61techwhatsposed) | 7 | — | [`io.github.cq61tech.whatsposed`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed) |
+| 3 | [**WhatsPosed Business**](PATCHES.md#whatsposed-business-iogithubcq61techwhatsposedw4b) | 7 | — | [`io.github.cq61tech.whatsposed.w4b`](https://play.google.com/store/apps/details?id=io.github.cq61tech.whatsposed.w4b) |
 <!-- PATCHES_END -->
 
 ## WhatsPosed: tinyasr transcription
@@ -32,6 +32,8 @@ transcription provider that works on the device. It is the patch version of
   enable the patched one in LSPosed again. For the same reason, update by patching the new official APK.
 - Differences from the fork: the tinyasr settings do not show up in the search of the WhatsPosed settings, and tinyasr is
   told the name of the chat and of who sent the message, so that it recognizes them when they are said.
+- The transcription settings of WhatsPosed are moved from "Audio" to a group of their own, with those of the patches. Their
+  order is in `BundledResources.kt`.
 - The "Show the transcription model" setting writes below each new transcript which model made it, with any provider. The
   summaries do not read that line.
 
@@ -117,7 +119,7 @@ uses the transcription provider selected in WhatsPosed, and needs the "tinyasr t
 - If Parakeet is the provider and its model was already downloaded, it transcribes the recording again when it is paused and
   before the text is sent. The text is replaced, unless the user edited it. If it takes too long (8 seconds and a fifth of
   the recording), the text of tinyasr is sent.
-- It can be turned off below the transcription provider, in the WhatsPosed settings.
+- It can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 How it works, in `extensions/whatsposed/.../live/`:
 
@@ -135,11 +137,12 @@ The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log w
 ## WhatsPosed: listen from the transcript
 
 A tap on a sentence in the transcript of a voice message plays the message from there, with the player of WhatsApp. It
-can be turned off below the transcription provider, in the WhatsPosed settings.
+can be turned off in the WhatsPosed settings, with the other ones of the transcription.
 
 - It works with every provider, but only for the messages transcribed after adding the patch: the times of the words are
   saved when they are transcribed. Other transcripts, links and the selection of messages work as before.
 - In a sentence longer than 10 seconds, it starts closer to the word that is tapped.
+- What is played lights up for two seconds, in the main colour of WhatsApp or of the theme of WhatsPosed.
 
 How it works, in `extensions/whatsposed/.../replay/`:
 
@@ -147,9 +150,31 @@ How it works, in `extensions/whatsposed/.../replay/`:
 | --- | --- |
 | `WordTimes`, `SavedWordTimes` | The "words" of the providers. They are in a database of their own, with the hash of the transcript and not its text |
 | `VoiceReplay` | `VoiceMessages` of the summaries, to find the transcript in a row. The id `action_mode_bar`, to know if messages are being selected |
+| `SentenceHighlight` | Nothing: it is drawn over the text, which is not changed |
 | `VoicePlayer` | The ids `control_btn` and `conversation_row_audio_player_view`, and a `SeekBar` in the player. They are touched like a finger would |
 
 Errors are in the log with the tag `VoiceReplay`.
+
+## WhatsPosed: uncertain words
+
+The words in the transcript of a voice message that may be wrong have a wavy grey underline. They do nothing else: a tap on
+them works as on the rest of the transcript. It can be turned off with the other transcription settings of WhatsPosed.
+
+- It works with tinyasr, Parakeet and AssemblyAI, which tell how sure they are of each word. Groq does not.
+- Only for the messages transcribed after adding the patch.
+- An engine can be sure of a wrong word, and unsure of a right one. These are the words of 40 Italian sentences read by
+  two synthetic voices, compressed like voice messages. Real voices can be different, and AssemblyAI was not measured.
+
+| | Words underlined | Of them, wrong | Mistakes that are underlined |
+| --- | --- | --- | --- |
+| Parakeet, clean | 4% | 62% | 44% |
+| Parakeet, faster with noise | 12% | 65% | 54% |
+| tinyasr, clean | 5% | 44% | 27% |
+| tinyasr, faster with noise | 10% | 58% | 38% |
+
+`UncertainWords` finds them in the chat, `WavyUnderline` draws the wave and `TranscriptModel.sureFrom` has the limits. They
+are saved with the times of the words, see above. `native/tinyasr/word-probability.patch` makes tinyasr tell its
+probabilities. Errors are in the log with the tag `UncertainWords`.
 
 ## WhatsPosed: unread messages summary
 
@@ -159,6 +184,8 @@ The summary appears in a window above the list. It uses the model chosen for the
 - The chat is not opened, and its messages are only read from the database of WhatsApp: they stay unread.
 - The item is only there if one chat is selected. Chats marked as unread by hand have no number, so they are left out.
 - Only text is read for now, with the captions. The window tells how many voice messages and others were left out.
+- Gemma 4 E4B is first asked which messages are only jokes, and then summarizes the others. The smaller models take
+  serious messages for jokes too, so they summarize all of them at once, and can tell a joke as a fact.
 - If there is more text than the model can read at once, it is summarized in parts, and then the parts together.
 
 How it works, in `extensions/whatsposed/.../unread/`:
@@ -266,12 +293,13 @@ stable release.
 Adds two round buttons at the right of the bubble of voice messages, or at its left in those that you sent: the first
 transcribes, the second summarizes, and transcribes first if needed. If WhatsApp has an unknown layout, a "Summarize"
 button is shown below long transcripts instead. The summary is written on the device by the model chosen in the
-WhatsPosed settings, below the transcription provider. It
+WhatsPosed settings, where those on the GPU and those on the CPU are in two lists. It
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
+- The "Summaries" switch turns off these summaries and those of the unread messages, and keeps the model.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
-  the new one is ready, or when the settings are opened with summaries turned off.
+  the new one is ready, or when "None" is chosen.
 - Two settings choose when the model is loaded and when it leaves the memory. It is loaded when a summary is asked for
   (at first), when WhatsApp opens, or when a chat shows a voice message without a summary. It is closed right after the
   summary (at first, 10 seconds later, to ask for another one), 5 minutes after it, 5 minutes after leaving WhatsApp, or never, until the
@@ -295,6 +323,7 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 | Part | Role |
 | --- | --- |
 | `SummaryModel` | The list of models: files, hashes and chat formats |
+| `SummaryModelSetting` | The choice of the model in the settings |
 | `SummaryPrompt` | What the model is asked |
 | `VoiceSummary`, `MessageButtons`, `VoiceMessages` | The buttons and the summary, in WhatsApp |
 | `Typewriter` | Shows the words at a steady pace, because they arrive in bursts |
@@ -311,5 +340,5 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 `native/fetch-litert.sh` downloads its libraries.
 
 The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
-To add a model, add it to `SummaryModel.kt` and to `summary/values/arrays.xml`. To update llama.cpp, change the commit
+To add a model, add it to `SummaryModel.kt` and its `summary_model_…` description to the strings. To update llama.cpp, change the commit
 in `native/build-summary.sh`.

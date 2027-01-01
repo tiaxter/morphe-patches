@@ -1,30 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The values are the ids in SummaryModel.kt, and those in ModelMemory.kt, SummaryPrompt.kt and LongMessages.kt. -->
+<!-- The values are those in ModelMemory.kt, SummaryPrompt.kt and LongMessages.kt. -->
 <resources>
-    <string-array name="summary_model_entries">
-        <item>@string/summary_model_none</item>
-        <item>@string/summary_model_gemma</item>
-        <item>@string/summary_model_gemma_large</item>
-        <item>@string/summary_model_gemma_large_gpu</item>
-        <item>@string/summary_model_gemma_gpu</item>
-        <item>@string/summary_model_qwen_large</item>
-        <item>@string/summary_model_qwen</item>
-        <item>@string/summary_model_lfm_large</item>
-        <item>@string/summary_model_lfm</item>
-        <item>@string/summary_model_qwen_small</item>
-    </string-array>
-    <string-array name="summary_model_values">
-        <item>none</item>
-        <item>gemma-4-e2b</item>
-        <item>gemma-4-e4b</item>
-        <item>gemma-4-e4b-gpu</item>
-        <item>gemma-4-e2b-gpu</item>
-        <item>qwen3.5-4b</item>
-        <item>qwen3.5-2b</item>
-        <item>lfm2.5-8b-a1b</item>
-        <item>lfm3-1.7b</item>
-        <item>qwen3.5-0.8b</item>
-    </string-array>
     <string-array name="summary_load_entries">
         <item>@string/summary_load_request</item>
         <item>@string/summary_load_start</item>

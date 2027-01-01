@@ -1,3 +1,27 @@
+## [1.11.0-dev.27](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.26...v1.11.0-dev.27) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Group the settings, list the summary models by GPU and CPU, and add a switch for the summaries ([#41](https://github.com/tiaxter/morphe-patches/issues/41)) ([4824f2c](https://github.com/tiaxter/morphe-patches/commit/4824f2c7d9fbffc8f12e580279527a440005ef57))
+
+## [1.11.0-dev.26](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.25...v1.11.0-dev.26) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Underline the uncertain words of the transcripts ([#43](https://github.com/tiaxter/morphe-patches/issues/43)) ([1e71f0d](https://github.com/tiaxter/morphe-patches/commit/1e71f0df8c1fcdcfa227a946e50279c337b53fc6))
+
+## [1.11.0-dev.25](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.24...v1.11.0-dev.25) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Light up the sentence of the transcript that is played ([#42](https://github.com/tiaxter/morphe-patches/issues/42)) ([89fd48f](https://github.com/tiaxter/morphe-patches/commit/89fd48fb8eab3f01ac184a421117c8394dbd9c0c))
+
+## [1.11.0-dev.24](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.23...v1.11.0-dev.24) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Play a voice message from a sentence of its transcript ([#39](https://github.com/tiaxter/morphe-patches/issues/39)) ([4c01c66](https://github.com/tiaxter/morphe-patches/commit/4c01c663a6dde4cdc12e2e1417fe516cc5c97bf7))
+
 ## [1.11.0-dev.23](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.22...v1.11.0-dev.23) (2027-01-01)
 
 ### 🐛 Bug Fixes

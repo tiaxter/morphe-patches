@@ -7,6 +7,9 @@ private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/liv
 private const val RESOURCES = "whatsposed/live"
 
 private val liveTranscriptionResourcePatch = resourcePatch {
+    // Its settings come first
+    dependsOn(tinyAsrResourcePatch)
+
     execute {
         addStrings(RESOURCES)
         addTranscriptionPreferences(RESOURCES)

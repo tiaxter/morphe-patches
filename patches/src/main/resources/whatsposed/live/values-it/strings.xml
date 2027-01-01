@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="live_transcription">Trascrizione dal vivo durante la registrazione</string>
-    <string name="live_transcription_sum">Mostra il testo del messaggio vocale sopra la barra di registrazione mentre parli, e permette di inviarlo come testo. Usa il provider qui sopra: con Groq o AssemblyAI l\'audio viene inviato a loro mentre registri, anche se poi lo elimini, e consuma la tua quota API</string>
+    <string name="live_transcription">Trascrizione mentre registri</string>
+    <string name="live_transcription_sum">Mostra il testo sopra la barra di registrazione mentre parli, e permette di inviarlo come testo. Con Groq o AssemblyAI l\'audio viene inviato a loro mentre registri, anche se poi lo elimini, e consuma la tua quota API</string>
     <string name="live_transcription_auto">Automatica</string>
     <string name="live_transcription_listening">In ascolto…</string>
     <string name="live_transcription_send">Invia</string>
