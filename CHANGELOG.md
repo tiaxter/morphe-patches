@@ -1,3 +1,9 @@
+## [1.11.0-dev.19](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.18...v1.11.0-dev.19) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Move the buttons with the bubble, and add LFM2.5 8B ([#34](https://github.com/tiaxter/morphe-patches/issues/34)) ([17ab862](https://github.com/tiaxter/morphe-patches/commit/17ab8623f6e143523859d112da6d7cb1bf51bc4c))
+
 ## [1.11.0-dev.18](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.17...v1.11.0-dev.18) (2026-12-31)
 
 ### ✨ New Features
