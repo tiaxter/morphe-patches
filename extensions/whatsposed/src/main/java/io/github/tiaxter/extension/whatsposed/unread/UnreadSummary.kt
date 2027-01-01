@@ -60,7 +60,7 @@ internal class UnreadSummary private constructor(
         this.dialog = dialog
         dialog.setNote(
             listOfNotNull(
-                when (val count = conversation.lines.size) {
+                when (val count = conversation.texts) {
                     0 -> null
                     1 -> text("unread_read_one")
                     else -> text("unread_read", count)
@@ -69,7 +69,7 @@ internal class UnreadSummary private constructor(
                 conversation.others.takeIf { it > 0 }?.let { text("unread_others", it) }
             ).joinToString("\n")
         )
-        if (conversation.lines.isEmpty()) dialog.showMessage(text("unread_nothing"))
+        if (conversation.texts == 0) dialog.showMessage(text("unread_nothing"))
         else summarize(Conversation.split(conversation.lines), SummaryProtocol.KIND_CHAT)
     }
 

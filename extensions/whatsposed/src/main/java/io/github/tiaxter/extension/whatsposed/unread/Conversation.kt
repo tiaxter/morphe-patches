@@ -1,22 +1,63 @@
 package io.github.tiaxter.extension.whatsposed.unread
 
-/** The messages as the model reads them: one for each line, after the name of who wrote it. */
+/**
+ * The messages as the model reads them: one line for all those that a person wrote in a row, after the name. A reply
+ * starts a new line, with what it answers.
+ */
 internal class Conversation(messages: List<UnreadMessages.Message>, chatName: String?, name: (jid: String) -> String?) {
 
     private val names = HashMap<String, String>()
     private val find = name
 
-    val lines = messages.mapNotNull { message ->
-        val text = message.text?.replace(spaces, " ")?.trim()?.ifEmpty { null } ?: return@mapNotNull null
-        val sender = message.sender?.let(::nameOf) ?: chatName ?: "Sender"
-        "$sender: ${text.replace(mention) { "@" + mentioned(it.groupValues[1]) }}"
-    }
+    /** How many messages have a text. */
+    val texts = messages.count { !it.text.isNullOrBlank() }
 
     /** Voice messages, which are not read yet. */
     val voices = messages.count { it.type == UnreadMessages.TYPE_VOICE && it.text.isNullOrBlank() }
 
     /** Photos without a caption, stickers and so on. */
-    val others = messages.size - lines.size - voices
+    val others = messages.size - texts - voices
+
+    val lines: List<String>
+
+    init {
+        val people = messages.flatMap { listOf(it.sender, it.quote?.sender) }.filterNotNull().distinct().map(::nameOf)
+        fun short(name: String): String {
+            // "Anna Rossi" is only "Anna", but not if there is another one. Longer names may not start with a name
+            val words = name.split(' ')
+            return words.first().takeIf { words.size == 2 && people.count { it.startsWith(words.first()) } == 1 } ?: name
+        }
+
+        fun nameIn(sender: String?) = sender?.let(::nameOf)?.let(::short) ?: chatName ?: "Sender"
+
+        val turns = mutableListOf<Pair<String, StringBuilder>>()
+        for (message in messages) {
+            val media = when (message.type) {
+                UnreadMessages.TYPE_PHOTO -> "[photo]"
+                UnreadMessages.TYPE_VOICE -> "[voice message]"
+                UnreadMessages.TYPE_VIDEO -> "[video]"
+                UnreadMessages.TYPE_FILE -> "[file]"
+                else -> null
+            }
+            val text = listOfNotNull(media, message.text?.let(::clean)?.ifEmpty { null }).joinToString(" ")
+            if (text.isEmpty()) continue
+            val sender = nameIn(message.sender)
+            val quote = message.quote
+            if (quote != null) {
+                val answered = if (quote.isMine) "the reader" else nameIn(quote.sender)
+                val quoted = clean(quote.text).let { if (it.length > MAX_QUOTE) it.take(MAX_QUOTE) + "…" else it }
+                turns += sender to StringBuilder("$sender (replying to $answered: \"$quoted\"): $text")
+            } else if (turns.lastOrNull()?.first == sender) {
+                turns.last().second.append(" / ").append(text)
+            } else {
+                turns += sender to StringBuilder("$sender: $text")
+            }
+        }
+        lines = turns.map { it.second.toString() }
+    }
+
+    private fun clean(text: String) =
+        text.replace(spaces, " ").trim().replace(mention) { "@" + mentioned(it.groupValues[1]) }
 
     private fun nameOf(jid: String) = names.getOrPut(jid) { find(jid) ?: "Participant ${names.size + 1}" }
 
@@ -26,6 +67,8 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
     companion object {
         private val spaces = Regex("\\s+")
         private val mention = Regex("@(\\d{6,})")
+
+        private const val MAX_QUOTE = 120
 
         // About half of what the model can read at once, because some languages need more
         private const val MAX_SIZE = 10_000
