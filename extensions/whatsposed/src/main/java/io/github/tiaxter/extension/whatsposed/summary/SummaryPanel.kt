@@ -7,13 +7,16 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.live.Icon
 
-/** The box in the bubble with the summary, or with what is going on. */
-internal class SummaryPanel(context: Context, textColor: Int) : LinearLayout(context) {
+/** The box in the bubble with the transcript or the summary, or with what is going on. */
+internal class SummaryPanel(
+    context: Context, textColor: Int, private val icon: Path = Icon.sparkles()
+) : LinearLayout(context) {
 
     private val title = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -22,7 +25,8 @@ internal class SummaryPanel(context: Context, textColor: Int) : LinearLayout(con
         compoundDrawablePadding = dp(6)
         includeFontPadding = false
     }
-    private val body = TextView(context).apply {
+    /** Only the text, without the title. */
+    val body = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
         setLineSpacing(0f, 1.15f)
         setTextColor(textColor)
@@ -57,6 +61,25 @@ internal class SummaryPanel(context: Context, textColor: Int) : LinearLayout(con
             .apply { setMargins(dp(10), dp(6), dp(10), dp(6)) }
     }
 
+    /**
+     * As wide as what is above it, the player. A bubble that is as wide as its content measures the panel wider first, and
+     * then makes it narrower without more lines for the text, that would be cut.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        var width = widthMeasureSpec
+        val parent = parent as? ViewGroup
+        if (MeasureSpec.getMode(width) == MeasureSpec.AT_MOST && parent != null) {
+            val above = (0 until parent.indexOfChild(this)).map(parent::getChildAt)
+                .filter { it.visibility == View.VISIBLE && it !is SummaryPanel }
+                .maxOfOrNull { it.measuredWidth } ?: 0
+            val margins = (layoutParams as? MarginLayoutParams)?.let { it.leftMargin + it.rightMargin } ?: 0
+            if (above - margins in 1 until MeasureSpec.getSize(width)) {
+                width = MeasureSpec.makeMeasureSpec(above - margins, MeasureSpec.EXACTLY)
+            }
+        }
+        super.onMeasure(width, heightMeasureSpec)
+    }
+
     /** Adds a button in the corner, that is there only with a summary. */
     fun onAgain(description: String, action: () -> Unit) {
         again.contentDescription = description
@@ -79,7 +102,7 @@ internal class SummaryPanel(context: Context, textColor: Int) : LinearLayout(con
         title.setTextColor(accent)
         again.setImageDrawable(Icon(dp(16), accent, Icon.again()))
         title.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            Icon(dp(16), accent, if (isError) Icon.warning() else Icon.sparkles()), null, null, null
+            Icon(dp(16), accent, if (isError) Icon.warning() else icon), null, null, null
         )
         background = GradientDrawable().apply {
             cornerRadius = dp(12).toFloat()

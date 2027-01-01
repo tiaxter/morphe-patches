@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import io.github.tiaxter.extension.whatsposed.live.Icon
 
 /** The two round buttons, one above the other, next to the bubble of a voice message. */
@@ -111,6 +112,40 @@ internal class MessageButtons private constructor(private val row: ViewGroup, pr
                 }
             }
         }
+    }
+
+    /**
+     * If the time of the message is in the bubble and over nothing else. Without a line of text below the player, WhatsApp
+     * can move it next to the length of the message, but not in every bubble.
+     */
+    fun isTimeClear(): Boolean {
+        val bubble = row.find(BUBBLE) as? ViewGroup ?: return false
+        val date = row.find(DATE) ?: return false
+        val picture = row.find(PICTURE)?.boundsInRow() ?: return false
+        val time = date.boundsInRow()
+        if (time.isEmpty || !bubble.boundsInRow().contains(time)) return false
+        // The player is at the height of the picture
+        if (Rect.intersects(time, picture) || time.top < picture.centerY()) return false
+
+        fun isCovered(view: View): Boolean = when {
+            view === date || view.visibility != View.VISIBLE -> false
+            view is ViewGroup -> (0 until view.childCount).any { isCovered(view.getChildAt(it)) }
+            view is TextView -> textBounds(view)?.let { Rect.intersects(it, time) } == true
+            else -> false
+        }
+        return !isCovered(bubble)
+    }
+
+    /** Where the words are, because the view can be as wide as the bubble. */
+    private fun textBounds(view: TextView): Rect? {
+        val layout = view.layout?.takeIf { view.text.isNotBlank() } ?: return null
+        val bounds = view.boundsInRow()
+        val lines = 0 until layout.lineCount
+        val start = bounds.left + view.totalPaddingLeft
+        return Rect(
+            start + lines.minOf { layout.getLineLeft(it) }.toInt(), bounds.top,
+            start + lines.maxOf { layout.getLineRight(it) }.toInt(), bounds.bottom
+        )
     }
 
     private fun kind(bubble: Rect): Pair<Boolean, Boolean> {

@@ -91,11 +91,25 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
     fun transcribe(message: Message): Boolean = queue?.add(message.source) == true
 
     /** The transcript of a [source], if it has one now. */
-    fun transcriptOf(source: Any): String? =
-        media.get(source)?.let { transcript.get(it) as String? }?.trim()?.ifEmpty { null }?.let(TranscriptModel::remove)
+    fun transcriptOf(source: Any): String? = savedTranscript(source)?.let(TranscriptModel::remove)
 
-    /** Calls [onRows] on the main thread with the list or the row that WhatsApp has just filled. */
-    fun observe(onRows: (ViewGroup) -> Unit) {
+    /** What wrote the transcript of a [source], if it says it. */
+    fun modelOf(source: Any): String? = savedTranscript(source)?.let(TranscriptModel::find)
+
+    private fun savedTranscript(source: Any): String? =
+        media.get(source)?.let { transcript.get(it) as String? }?.trim()?.ifEmpty { null }
+
+    /**
+     * Calls [onRows] on the main thread with the list or the row that WhatsApp has just filled, and [onReuse] with a row
+     * before it is filled again.
+     */
+    fun observe(onReuse: ((ViewGroup) -> Unit)? = null, onRows: (ViewGroup) -> Unit) {
+        if (onReuse != null) {
+            bridge.hook(find("loadConversationAdapterGetViewMethod") as Method, isBefore = true) { _, arguments ->
+                // The last one is the list
+                arguments.filterIsInstance<ViewGroup>().dropLast(1).forEach(onReuse)
+            }
+        }
         // The row that is returned is not known here, but it is in the list right after
         bridge.hook(find("loadConversationAdapterGetViewMethod") as Method, isBefore = false) { _, arguments ->
             (arguments.lastOrNull { it is ViewGroup } as ViewGroup?)?.let(onRows)
@@ -139,15 +153,33 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
         // WhatsApp can shorten the transcript, or show it in parts
         private const val COMPARED_LENGTH = 24
 
-        /** The view in [row] that shows [transcript]. */
-        fun findTranscript(row: ViewGroup, transcript: String): TextView? {
+        /** The tag of the panel with the transcript, that is shown instead of the one of WhatsApp. */
+        const val TRANSCRIPT_PANEL = "VoiceTranscriptPanel"
+
+        private val panelListeners = mutableListOf<(ViewGroup) -> Unit>()
+
+        /** Calls [onRow] on the main thread with each row where a panel now shows another transcript. */
+        fun observePanels(onRow: (ViewGroup) -> Unit) {
+            panelListeners += onRow
+        }
+
+        fun onPanelChanged(row: ViewGroup) = panelListeners.forEach { it(row) }
+
+        /** The view in [row] that shows [transcript]: in the panel, or the one of WhatsApp. */
+        fun findTranscript(row: ViewGroup, transcript: String): TextView? =
+            row.findViewWithTag<SummaryPanel>(TRANSCRIPT_PANEL)?.body?.takeIf { it.text.toString() == transcript }
+                ?: findOriginal(row, transcript) { it.visibility == View.VISIBLE }
+
+        /** The view of WhatsApp in [row] that shows [transcript], with all its parents [isVisible]. */
+        fun findOriginal(row: ViewGroup, transcript: String, isVisible: (View) -> Boolean): TextView? {
             val start = normalize(transcript).take(COMPARED_LENGTH)
             val views = ArrayDeque<ViewGroup>().apply { add(row) }
             while (views.isNotEmpty()) {
                 val group = views.removeFirst()
                 for (i in 0 until group.childCount) {
                     val child = group.getChildAt(i)
-                    if (child is TextView && child.isShown && normalize(child.text).startsWith(start)) return child
+                    if (child is SummaryPanel || !isVisible(child)) continue
+                    if (child is TextView && normalize(child.text).startsWith(start)) return child
                     if (child is ViewGroup) views += child
                 }
             }
@@ -158,16 +190,16 @@ internal class VoiceMessages(private val bridge: WhatsPosedBridge, feature: Any,
          * What WhatsApp writes below [transcript], such as the question if it was useful: the texts with links, and
          * those with words that come after it. The time of the message has numbers.
          */
-        fun findNotes(row: ViewGroup, transcript: TextView): List<TextView> {
+        fun findNotes(row: ViewGroup, transcript: TextView, isVisible: (View) -> Boolean): List<TextView> {
             val notes = mutableListOf<TextView>()
             var isAfter = false
-            fun isNote(view: TextView) = view.isShown && words.containsMatchIn(view.text) &&
+            fun isNote(view: TextView) = words.containsMatchIn(view.text) &&
                 view.text.none { it.isDigit() } && (isAfter || hasLinks(view.text))
 
             fun visit(view: View) {
                 when {
                     view === transcript -> isAfter = true
-                    view is SummaryPanel -> return
+                    view is SummaryPanel || (view !== row && !isVisible(view)) -> return
                     view is ViewGroup -> for (i in 0 until view.childCount) visit(view.getChildAt(i))
                     view is TextView && isNote(view) -> notes += view
                 }
