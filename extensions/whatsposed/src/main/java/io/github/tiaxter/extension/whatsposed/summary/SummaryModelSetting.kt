@@ -60,18 +60,19 @@ internal class SummaryModelSetting private constructor(private val preference: A
     private val preferenceClass = generateSequence<Class<*>>(preference.javaClass) { it.superclass }
         .first { it.name == "androidx.preference.Preference" }
 
-    private fun chosen() = SummaryModel.find(preferences.getString(KEY, null))
-
     private fun showChosen() {
-        val name = chosen()?.let { "${it.plainName} · ${if (it.usesGpu) "GPU" else "CPU"}" }
-            ?: text("summary_model_none")
         preferenceClass.getMethod("setSummary", CharSequence::class.java)
-            .invoke(preference, text("summary_model_sum", name))
+            .invoke(
+                preference,
+                SummaryModel.chosen(preferences)
+                    ?.let { text("summary_model_sum", "${it.plainName} · ${if (it.usesGpu) "GPU" else "CPU"}") }
+                    ?: text("summary_model_missing")
+            )
     }
 
     private fun showList() {
         var dialog: Dialog? = null
-        val chosen = chosen()
+        val chosen = SummaryModel.chosen(preferences)
         val group = RadioGroup(context).apply { setPadding(dp(24), dp(8), dp(24), dp(8)) }
 
         fun addChoice(model: SummaryModel?, label: CharSequence) {
@@ -87,13 +88,14 @@ internal class SummaryModelSetting private constructor(private val preference: A
                     // WhatsPosed then asks to restart WhatsApp
                     preferences.edit().putString(KEY, model?.id ?: NONE).apply()
                     showChosen()
+                    if (model == null) VoiceSummary.removeUnusedModels(preference)
                     dialog?.dismiss()
                 }
             }
             group.addView(button, RadioGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
 
-        addChoice(null, text("summary_model_none"))
+        addChoice(null, withDetails(text("summary_model_none"), text("summary_model_none_sum"), DETAILS_SIZE))
         for ((isOnGpu, models) in SummaryModel.all.groupBy { it.usesGpu }) {
             group.addView(
                 title(if (isOnGpu) "GPU" else "CPU", text(if (isOnGpu) "summary_model_gpu" else "summary_model_cpu")),

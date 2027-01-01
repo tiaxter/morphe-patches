@@ -274,8 +274,9 @@ WhatsPosed settings, where those on the GPU and those on the CPU are in two list
 works with every transcription provider and needs the "tinyasr transcription" patch.
 
 - No model is chosen at first, so the buttons are not shown. After choosing one, restart WhatsApp.
+- The "Summaries" switch turns off these summaries and those of the unread messages, and keeps the model.
 - The model is downloaded over Wi-Fi the first time, after a confirmation. Only one is kept: the old one is deleted when
-  the new one is ready, or when the settings are opened with summaries turned off.
+  the new one is ready, or when "None" is chosen.
 - Two settings choose when the model is loaded and when it leaves the memory. It is loaded when a summary is asked for
   (at first), when WhatsApp opens, or when a chat shows a voice message without a summary. It is closed right after the
   summary (at first, 10 seconds later, to ask for another one), 5 minutes after it, 5 minutes after leaving WhatsApp, or never, until the

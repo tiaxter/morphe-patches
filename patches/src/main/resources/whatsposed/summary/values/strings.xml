@@ -2,9 +2,13 @@
 <resources>
     <string name="summary_settings">Message summaries</string>
     <string name="summary_performance">Memory and battery for summaries</string>
+    <string name="summary_enabled">Summaries</string>
+    <string name="summary_enabled_sum">Summarizes voice messages and unread messages. If you turn it off, the downloaded model stays on the phone</string>
     <string name="summary_model">Summary model</string>
     <string name="summary_model_sum">%s\nSummarizes on this device, even offline</string>
-    <string name="summary_model_none">Off</string>
+    <string name="summary_model_none">None</string>
+    <string name="summary_model_none_sum">Deletes the downloaded one to free the space</string>
+    <string name="summary_model_missing">Choose one to get summaries</string>
     <string name="summary_model_gpu">Faster. If the GPU of this phone does not work, they use the CPU</string>
     <string name="summary_model_cpu">Slower, but do not depend on the GPU of the phone</string>
     <string name="summary_model_size">%1$s · %2$s GB · RAM: %3$d GB</string>

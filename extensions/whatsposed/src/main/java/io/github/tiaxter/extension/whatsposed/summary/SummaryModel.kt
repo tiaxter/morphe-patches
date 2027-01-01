@@ -1,5 +1,7 @@
 package io.github.tiaxter.extension.whatsposed.summary
 
+import android.content.SharedPreferences
+
 /** A model that can be chosen in the settings, where [id] is the value of "summary_model". */
 internal class SummaryModel(
     val id: String,
@@ -105,6 +107,16 @@ internal class SummaryModel(
             )
         )
 
+        private const val PREF_ENABLED = "summary_enabled"
+        private const val PREF_MODEL = "summary_model"
+
         fun find(id: String?): SummaryModel? = all.firstOrNull { it.id == id }
+
+        /** The one chosen in the settings, even if the summaries are turned off. */
+        fun chosen(preferences: SharedPreferences) = find(preferences.getString(PREF_MODEL, null))
+
+        /** The one to summarize with, or null if there are no summaries. */
+        fun active(preferences: SharedPreferences) =
+            if (preferences.getBoolean(PREF_ENABLED, true)) chosen(preferences) else null
     }
 }

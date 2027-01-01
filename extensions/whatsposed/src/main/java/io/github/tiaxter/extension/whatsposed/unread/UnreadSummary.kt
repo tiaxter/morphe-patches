@@ -133,7 +133,6 @@ internal class UnreadSummary private constructor(
 
     companion object {
         private const val TAG = "UnreadSummary"
-        private const val PREF_MODEL = "summary_model"
 
         /** An error here must not reach WhatsApp. */
         private fun guard(action: () -> Unit) {
@@ -148,9 +147,9 @@ internal class UnreadSummary private constructor(
         @JvmStatic
         fun install(feature: Any, loader: ClassLoader, preferences: SharedPreferences, knownStringId: Int) {
             try {
-                val model = SummaryModel.find(preferences.getString(PREF_MODEL, null))
+                val model = SummaryModel.active(preferences)
                 if (model == null) {
-                    Log.i(TAG, "No model is selected for the summaries")
+                    Log.i(TAG, "The summaries are turned off, or have no model")
                     return
                 }
                 val bridge = WhatsPosedBridge(feature)

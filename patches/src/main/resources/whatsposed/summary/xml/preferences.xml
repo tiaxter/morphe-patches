@@ -7,14 +7,21 @@
         app:key="summary_settings"
         app:title="@string/summary_settings">
 
-        <Preference
+        <rikka.material.preference.MaterialSwitchPreference
+            android:defaultValue="true"
             android:dependency="audio_transcription"
+            app:key="summary_enabled"
+            app:summary="@string/summary_enabled_sum"
+            app:title="@string/summary_enabled" />
+
+        <Preference
+            android:dependency="summary_enabled"
             app:key="summary_model"
             app:title="@string/summary_model" />
 
         <ListPreference
             android:defaultValue="normal"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             android:entries="@array/summary_length_entries"
             android:entryValues="@array/summary_length_values"
             app:key="summary_length"
@@ -23,7 +30,7 @@
 
         <ListPreference
             android:defaultValue="off"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             android:entries="@array/summary_auto_entries"
             android:entryValues="@array/summary_auto_values"
             app:key="summary_auto"
@@ -32,7 +39,7 @@
 
         <rikka.material.preference.MaterialSwitchPreference
             android:defaultValue="false"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             app:key="summary_details"
             app:summary="@string/summary_details_sum"
             app:title="@string/summary_details" />
@@ -44,7 +51,7 @@
 
         <ListPreference
             android:defaultValue="request"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             android:entries="@array/summary_load_entries"
             android:entryValues="@array/summary_load_values"
             app:key="summary_load"
@@ -53,7 +60,7 @@
 
         <ListPreference
             android:defaultValue="summary"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             android:entries="@array/summary_unload_entries"
             android:entryValues="@array/summary_unload_values"
             app:key="summary_unload"
@@ -62,14 +69,14 @@
 
         <rikka.material.preference.MaterialSwitchPreference
             android:defaultValue="true"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             app:key="summary_save_battery"
             app:summary="@string/summary_save_battery_sum"
             app:title="@string/summary_save_battery" />
 
         <rikka.material.preference.MaterialSwitchPreference
             android:defaultValue="false"
-            android:dependency="audio_transcription"
+            android:dependency="summary_enabled"
             app:key="summary_drafter"
             app:summary="@string/summary_drafter_sum"
             app:title="@string/summary_drafter" />

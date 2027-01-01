@@ -2,9 +2,13 @@
 <resources>
     <string name="summary_settings">Riassunto dei messaggi</string>
     <string name="summary_performance">Memoria e batteria per i riassunti</string>
+    <string name="summary_enabled">Riassunti</string>
+    <string name="summary_enabled_sum">Riassume i vocali e i messaggi non letti. Se li disattivi, il modello scaricato resta sul telefono</string>
     <string name="summary_model">Modello per il riassunto</string>
     <string name="summary_model_sum">%s\nRiassume sul dispositivo, anche offline</string>
-    <string name="summary_model_none">Disattivato</string>
+    <string name="summary_model_none">Nessuno</string>
+    <string name="summary_model_none_sum">Elimina quello scaricato e libera lo spazio</string>
+    <string name="summary_model_missing">Scegline uno per avere i riassunti</string>
     <string name="summary_model_gpu">Più veloci. Se la GPU di questo telefono non funziona, usano la CPU</string>
     <string name="summary_model_cpu">Più lenti, ma non dipendono dalla GPU del telefono</string>
     <string name="summary_model_size">%1$s · %2$s GB · RAM: %3$d GB</string>
