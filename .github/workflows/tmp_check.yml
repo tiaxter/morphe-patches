@@ -4,7 +4,7 @@ on:
     branches: [claude/project-thread-pyezva]
     paths: ['tmp-check/**', '.github/workflows/tmp_check.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   libraries:
     runs-on: ubuntu-latest
@@ -16,14 +16,18 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
           native/build.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tinyasr-libraries
-          path: patches/src/main/resources/whatsposed/tinyasr/lib
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f patches/src/main/resources/whatsposed/tinyasr/lib
+          git commit -qm "chore: Build the libraries of tinyasr"
+          git push origin HEAD:refs/heads/claude/project-thread-pyezva
   highlight:
+    needs: libraries
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { ref: claude/project-thread-pyezva }
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21' }
       - run: |
@@ -32,10 +36,10 @@ jobs:
           for a in test/monitor/1.7.2/monitor-1.7.2 tracing/tracing/1.1.0/tracing-1.1.0; do
             curl -fsSL -o a.aar $g/$a.aar; unzip -qo a.aar classes.jar; mv classes.jar $(basename $a).jar; done; rm a.aar
           cd ../..; ./gradlew -p tmp-check test --no-daemon
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: highlight
-          path: |
-            tmp-check/build/out
-            tmp-check/build/reports/tests
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f tmp-check/build/out
+          git commit -qm "chore: Temporary picture"
+          git push origin HEAD:refs/heads/claude/project-thread-pyezva
