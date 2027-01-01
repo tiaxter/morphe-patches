@@ -18,8 +18,8 @@ private val uncertainWordsResourcePatch = resourcePatch {
 
 @Suppress("unused")
 val uncertainWordsPatch = patch(
-    name = "Highlight uncertain words",
-    description = "Highlights the words in the transcript of a voice message that may be wrong. " +
+    name = "Underline uncertain words",
+    description = "Underlines the words in the transcript of a voice message that may be wrong. " +
         "Works with tinyasr, Parakeet and AssemblyAI, for the messages transcribed after adding it.",
     default = true
 ) {

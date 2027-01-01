@@ -6,7 +6,6 @@ import android.os.Looper
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.Spanned
-import android.text.style.BackgroundColorSpan
 import android.util.Log
 import android.view.ViewGroup
 import android.widget.TextView
@@ -15,7 +14,7 @@ import io.github.tiaxter.extension.whatsposed.summary.VoiceMessages
 import java.util.Collections
 import java.util.WeakHashMap
 
-/** Highlights the words of a transcript that the provider was not sure of. They do nothing when they are tapped. */
+/** Underlines the words of a transcript that the provider was not sure of. They do nothing when they are tapped. */
 @Suppress("unused")
 internal class UncertainWords private constructor(private val messages: VoiceMessages) {
 
@@ -36,7 +35,7 @@ internal class UncertainWords private constructor(private val messages: VoiceMes
             return
         }
         val view = VoiceMessages.findTranscript(row, transcript) ?: return
-        highlight(view, SavedWordTimes.find(transcript)?.uncertain.orEmpty(), transcript)
+        underline(view, SavedWordTimes.find(transcript)?.uncertain.orEmpty(), transcript)
     }
 
     private fun load(row: ViewGroup) {
@@ -50,15 +49,15 @@ internal class UncertainWords private constructor(private val messages: VoiceMes
         }
     }
 
-    private fun highlight(view: TextView, words: List<IntRange>, transcript: String) {
+    private fun underline(view: TextView, words: List<IntRange>, transcript: String) {
         val text = view.text
         // WhatsApp can show a message again without changing its text
-        (text as? Spannable)?.let { old -> old.getSpans(0, old.length, Highlight::class.java).forEach(old::removeSpan) }
+        (text as? Spannable)?.let { old -> old.getSpans(0, old.length, WavyUnderline::class.java).forEach(old::removeSpan) }
         val ranges = rangesIn(text, transcript, words)
         if (ranges.isEmpty()) return
         val target = text as? Spannable ?: SpannableString(text)
         for (range in ranges) {
-            target.setSpan(Highlight(), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            target.setSpan(WavyUnderline(view, range.first, range.last + 1), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         if (target !== text) view.setText(target, TextView.BufferType.SPANNABLE)
     }
@@ -68,18 +67,13 @@ internal class UncertainWords private constructor(private val messages: VoiceMes
             action()
         } catch (e: Exception) {
             // An error must not close WhatsApp
-            Log.e(TAG, "Highlighting failed", e)
+            Log.e(TAG, "Underlining failed", e)
         }
     }
-
-    private class Highlight : BackgroundColorSpan(COLOR)
 
     companion object {
         private const val TAG = "UncertainWords"
         private const val PREFERENCE = "transcript_uncertain"
-
-        /** Amber, that lets the text be read on the light and dark bubbles of WhatsApp. */
-        private const val COLOR = 0x66FFB300
 
         private fun isIgnored(char: Char) = char.isWhitespace() || char == '"' || char == '“'
 

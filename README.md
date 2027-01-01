@@ -153,7 +153,7 @@ Errors are in the log with the tag `VoiceReplay`.
 
 ## WhatsPosed: uncertain words
 
-The words in the transcript of a voice message that may be wrong have an amber background. They do nothing else: a tap on
+The words in the transcript of a voice message that may be wrong have a wavy grey underline. They do nothing else: a tap on
 them works as on the rest of the transcript. It can be turned off below the transcription provider, in the WhatsPosed
 settings.
 
@@ -162,14 +162,14 @@ settings.
 - An engine can be sure of a wrong word, and unsure of a right one. These are the words of 40 Italian sentences read by
   two synthetic voices, compressed like voice messages. Real voices can be different, and AssemblyAI was not measured.
 
-| | Words highlighted | Of them, wrong | Mistakes that are highlighted |
+| | Words underlined | Of them, wrong | Mistakes that are underlined |
 | --- | --- | --- | --- |
 | Parakeet, clean | 4% | 62% | 44% |
 | Parakeet, faster with noise | 12% | 65% | 54% |
 | tinyasr, clean | 5% | 44% | 27% |
 | tinyasr, faster with noise | 10% | 58% | 38% |
 
-`UncertainWords` highlights them, and `TranscriptModel.sureFrom` has the limits. They are saved with the times of the words,
+`UncertainWords` finds them in the chat and `WavyUnderline` draws the wave, and `TranscriptModel.sureFrom` has the limits. They are saved with the times of the words,
 see above. `native/tinyasr/word-probability.patch` makes tinyasr tell its probabilities. Errors are in the log with the tag
 `UncertainWords`.
 

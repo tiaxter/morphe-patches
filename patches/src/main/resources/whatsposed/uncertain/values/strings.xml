@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="transcript_uncertain">Highlight uncertain words</string>
-    <string name="transcript_uncertain_sum">The words that may be wrong have a coloured background. Not with Groq, and only for messages transcribed from now on. Restart WhatsApp after changing it</string>
+    <string name="transcript_uncertain">Underline uncertain words</string>
+    <string name="transcript_uncertain_sum">The words that may be wrong have a wavy grey underline. Not with Groq, and only for messages transcribed from now on. Restart WhatsApp after changing it</string>
 </resources>
