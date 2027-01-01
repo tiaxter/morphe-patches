@@ -1,3 +1,9 @@
+## [1.11.0-dev.30](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.29...v1.11.0-dev.30) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Keep the jokes out of the summary of a chat ([#40](https://github.com/tiaxter/morphe-patches/issues/40)) ([625a7d6](https://github.com/tiaxter/morphe-patches/commit/625a7d60e742b6af05c4e055ce8eeaa1fb519499))
+
 ## [1.11.0-dev.29](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.28...v1.11.0-dev.29) (2027-01-01)
 
 ### ✨ New Features
