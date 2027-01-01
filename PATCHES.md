@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0-dev.22** (`dev`) · **14 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0-dev.23** (`dev`) · **14 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -11,7 +11,7 @@
 | Patch | Details |
 |---|---|
 | **Download photos** | Adds a button next to the like button of each photo and video in Discover, and to those of the profiles in chats and "Profile history", to download it to the gallery. Hinge may detect a modified app and limit the account. |
-| **Export chats** | Adds "Export chat" to the menu of a chat, to save that chat or all of them as text in Download/Hinge. Only the messages that Hinge has on the device are exported. Hinge may detect a modified app and limit the account. |
+| **Export chats** | Adds "Export chat" to the menu of a chat, to save it as text in Download/Hinge. Only the messages that Hinge has on the device are exported. Hinge may detect a modified app and limit the account. |
 | **Profile history** | Adds a button above "save for later" that shows the profiles seen before in Discover, and whether they were liked and with what message. The history stays on the device and is deleted on logout. Hinge may detect a modified app and limit the account. |
 | **Profile statistics** | Adds a button above your own profile that shows when you receive likes, how many people reply to you, and which photos and prompts bring matches. The statistics stay on the device and are deleted on logout. Hinge may detect a modified app and limit the account. |
 

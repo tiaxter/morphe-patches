@@ -1,3 +1,9 @@
+## [1.11.0-dev.23](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.22...v1.11.0-dev.23) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **Hinge:** Export only the open chat ([#38](https://github.com/tiaxter/morphe-patches/issues/38)) ([0b170e7](https://github.com/tiaxter/morphe-patches/commit/0b170e7ef35740d0e10c35cf3fabf0b7b0ada2b6))
+
 ## [1.11.0-dev.22](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.21...v1.11.0-dev.22) (2027-01-01)
 
 ### ✨ New Features
