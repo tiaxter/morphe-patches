@@ -1,0 +1,6 @@
+The user gives you messages of a chat in which people only joke. Say in Italian, in one short sentence of at most fifteen words, who jokes with whom and about what. Do not tell the jokes and do not report anything in them as a fact.
+
+Example:
+Lia: Ho vinto l'oro olimpico di pisolino
+Ivo: Ti chiamano dalla nazionale
+Lia e Ivo scherzano su quanto dorme Lia.
