@@ -10,7 +10,7 @@ use crate::model::{LangInfo, Token, Units};
 /// A word with the times (s) of its first and last token; `tw`: of its last token with a letter or digit (the model
 /// often writes trailing punctuation only once it has heard the pause after it); `lp`: log-probability of the last
 /// token; `ts`: each token's byte offset in `w` and time (for units inside a word, [`units`]); `join`: no space before
-/// it (a unit inside a word).
+/// it (a unit inside a word); `lo`: log-probability of its least sure token with a letter or digit.
 #[derive(Clone, Debug, Default)]
 pub struct W {
     pub w: String,
@@ -20,6 +20,7 @@ pub struct W {
     pub lp: f32,
     pub ts: Vec<(usize, f64)>,
     pub join: bool,
+    pub lo: f32,
 }
 
 /// The model's end-of-utterance token (v5.6): not text.
@@ -38,10 +39,14 @@ pub fn words(pieces: &[String], tk: &[Token], t0: f64) -> Vec<W> {
                 last.te = t;
                 if p.chars().any(char::is_alphanumeric) {
                     last.tw = t;
+                    last.lo = last.lo.min(k.logp);
                 }
                 last.lp = k.logp;
             }
-            _ => out.push(W { w: p.replace('▁', ""), t, te: t, tw: t, lp: k.logp, ts: alloc::vec![(0, t)], join: false }),
+            _ => {
+                let lo = if p.chars().any(char::is_alphanumeric) { k.logp.min(0.0) } else { 0.0 };
+                out.push(W { w: p.replace('▁', ""), t, te: t, tw: t, lp: k.logp, ts: alloc::vec![(0, t)], join: false, lo })
+            }
         }
     }
     out.retain(|w| !w.w.is_empty());
@@ -157,7 +162,7 @@ fn khmer_units(ws: Vec<W>) -> Vec<W> {
             let (b0, b1) = (ch[x].0, ch[y - 1].0);
             let end = if y < ch.len() { ch[y].0 } else { w.w.len() };
             let (t, te) = (time(b0), time(b1));
-            out.push(W { w: w.w[b0..end].into(), t, te, tw: te, lp: w.lp, ts: alloc::vec![(0, t)], join: k > 0 || w.join });
+            out.push(W { w: w.w[b0..end].into(), t, te, tw: te, lp: w.lp, ts: alloc::vec![(0, t)], join: k > 0 || w.join, lo: w.lo });
         }
     }
     out
@@ -193,7 +198,7 @@ fn char_units(w: W, out: &mut Vec<W>) {
         let (b0, b1) = (ch[x].0, ch[y - 1].0);
         let end = if y < ch.len() { ch[y].0 } else { w.w.len() };
         let (t, te) = (time(b0), time(b1));
-        out.push(W { w: w.w[b0..end].into(), t, te, tw: te, lp: w.lp, ts: alloc::vec![(0, t)], join: k > 0 || w.join });
+        out.push(W { w: w.w[b0..end].into(), t, te, tw: te, lp: w.lp, ts: alloc::vec![(0, t)], join: k > 0 || w.join, lo: w.lo });
     }
 }
 

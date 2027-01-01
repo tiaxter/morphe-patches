@@ -78,8 +78,8 @@ internal class ParakeetClient private constructor(private val context: Context, 
 
     /**
      * Transcribes the audio that [decode] hands out, mono at 16 kHz, and returns it like tinyasr: "text" and "words", each
-     * with its "text", "start" and "end" in seconds. Blocks, and only one goes on at a time. [title] is for the download,
-     * which does not start if it is null.
+     * with its "text", "start" and "end" in seconds, and "p". Blocks, and only one goes on at a time. [title] is for the
+     * download, which does not start if it is null.
      */
     @Synchronized
     fun transcribe(title: String?, decode: (onAudio: (FloatArray) -> Unit) -> Unit): JSONObject {
@@ -211,9 +211,10 @@ internal class ParakeetClient private constructor(private val context: Context, 
         internal fun toJson(lines: String): JSONObject {
             val words = JSONArray()
             val text = lines.lineSequence().filter { it.isNotBlank() }.joinToString(" ") { line ->
-                val (start, end, word) = line.split(' ', limit = 3)
+                val (start, end, probability, word) = line.split(' ', limit = 4)
                 words.put(
                     JSONObject().put("text", word).put("start", start.toDouble()).put("end", end.toDouble())
+                        .put("p", probability.toDouble())
                 )
                 word
             }
