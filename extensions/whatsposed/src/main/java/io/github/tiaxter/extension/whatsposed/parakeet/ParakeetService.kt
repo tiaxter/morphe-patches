@@ -45,7 +45,8 @@ class ParakeetService : Service() {
                 return
             }
             val title = data.getString(ParakeetProtocol.TITLE) ?: "Parakeet"
-            worker.execute { run(client, data.getLong(ParakeetProtocol.REQUEST), audio, title) }
+            val mayDownload = !data.getBoolean(ParakeetProtocol.ONLY_IF_INSTALLED)
+            worker.execute { run(client, data.getLong(ParakeetProtocol.REQUEST), audio, title, mayDownload) }
         }
     })
 
@@ -56,13 +57,19 @@ class ParakeetService : Service() {
         worker.shutdown()
     }
 
-    private fun run(client: Messenger, request: Long, audio: ParcelFileDescriptor, title: String) {
+    private fun run(
+        client: Messenger, request: Long, audio: ParcelFileDescriptor, title: String, mayDownload: Boolean
+    ) {
         val answer = Message()
         answer.data = Bundle().apply { putLong(ParakeetProtocol.REQUEST, request) }
         try {
             // Closing it also stops WhatsApp from writing
             ParcelFileDescriptor.AutoCloseInputStream(audio).use { input ->
-                val percent = if (files.isInstalled()) 100 else files.fetch(title)
+                val percent = when {
+                    files.isInstalled() -> 100
+                    mayDownload -> files.fetch(title)
+                    else -> 0
+                }
                 if (percent < 100) {
                     answer.what = ParakeetProtocol.DOWNLOADING
                     answer.data.putInt(ParakeetProtocol.PERCENT, percent)

@@ -12,6 +12,8 @@ import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
 import io.github.tiaxter.extension.whatsposed.ChatNames
 import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
+import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
+import io.github.tiaxter.extension.whatsposed.parakeet.ParakeetFiles
 import io.github.tiaxter.extension.whatsposed.string
 import java.io.IOException
 import java.text.Collator
@@ -93,6 +95,14 @@ internal class RecordTranscriber private constructor(
         private var failed = false
         private var isRetry = false
 
+        private var check: SecondPass? = null
+
+        /** What is being sent does not need [check], or already had it. */
+        private var isChecked = false
+
+        /** Whether [transcriber] was told that nothing follows. */
+        private var isFinished = false
+
         var isPaused = false
             private set
 
@@ -132,6 +142,8 @@ internal class RecordTranscriber private constructor(
             isPaused = true
             capture?.stop()
             capture = null
+            // After the audio that is already on its way here
+            onMain { if (isPaused && !sending) check() }
         }
 
         fun resume(recorder: Any, input: RecorderHook.Input) {
@@ -145,6 +157,7 @@ internal class RecordTranscriber private constructor(
             ended = true
             capture?.stop()
             transcriber?.close()
+            stopCheck()
             main.removeCallbacks(checkBar)
             window.dismiss()
             if (recording === this) recording = null
@@ -201,7 +214,7 @@ internal class RecordTranscriber private constructor(
 
                 override fun onFinished(text: String) = update {
                     window.update(merger.merge(window.text, text, isFinal = true))
-                    sendText()
+                    if (isChecked || !check()) sendText()
                 }
             }
             current = options.createTranscriber(language, listener)
@@ -211,6 +224,7 @@ internal class RecordTranscriber private constructor(
 
         private fun changeLanguage(chosen: TranscriptWindow.Language) {
             if (sending || chosen.code == language.code) return
+            stopCheck()
             language = chosen
             options.save(chosen)
             window.setStatus(null)
@@ -228,6 +242,7 @@ internal class RecordTranscriber private constructor(
 
         /** Transcribes the same audio again, after an error. */
         private fun redo() {
+            stopCheck()
             if (history.isIncomplete) {
                 isTextKept = true
                 history.clear()
@@ -236,6 +251,60 @@ internal class RecordTranscriber private constructor(
                 merger.catchUp()
             }
             transcribe()
+        }
+
+        /** Transcribes what was said so far with Parakeet, which makes fewer mistakes. Returns false if it cannot. */
+        private fun check(): Boolean {
+            stopCheck()
+            val count = if (sending) sentPieces else history.count
+            val samples = history.samples(count)
+            val spoken = language.code ?: transcriber?.spoken
+            if (samples < LiveTranscriber.SAMPLE_RATE || !options.canCheck(spoken)) return false
+            // The user wrote something else
+            if (window.text.isBlank() || merger.correct(window.text, "") == null) return false
+            window.setStatus(string("live_transcription_checking"))
+            var current: SecondPass? = null
+            val pass = SecondPass(context, context.resources.getResourcePackageName(knownStringId), count) { text ->
+                onMain { if (check === current) onChecked(count, text) }
+            }
+            current = pass
+            check = pass
+            pass.start(history.first(count), samples)
+            return true
+        }
+
+        private fun stopCheck() {
+            if (check == null) return
+            check?.close()
+            check = null
+            window.setStatus(null)
+        }
+
+        /** [transcript] is of the first [count] pieces, or null if there is none. */
+        private fun onChecked(count: Int, transcript: String?) {
+            stopCheck()
+            // The history is emptied if it gets too long
+            val text = transcript?.takeIf { it.isNotBlank() && history.count >= count }
+                ?.let { merger.correct(window.text, it) }
+            if (text != null) {
+                window.update(text)
+                merger.reset()
+                if (!sending) {
+                    // tinyasr goes on with what was said meanwhile
+                    isTextKept = true
+                    history.removeFirst(count)
+                    transcribe()
+                }
+            }
+            if (!sending) return
+            isChecked = true
+            // It was sent while paused, before tinyasr finished
+            if (text == null && !isFinished) finish() else sendText()
+        }
+
+        private fun finish() {
+            isFinished = true
+            transcriber?.finish()
         }
 
         private fun send() {
@@ -256,7 +325,18 @@ internal class RecordTranscriber private constructor(
             if (failed) redo()
             // What is said from now on is only needed if the text is not sent
             sentPieces = history.count
-            transcriber?.finish()
+            isChecked = false
+            isFinished = false
+            when {
+                // All of it was checked while paused
+                isTextKept && sentPieces == 0 && !history.isIncomplete -> sendText()
+                // It is being checked, for the same reason
+                check?.count == sentPieces -> Unit
+                else -> {
+                    stopCheck()
+                    finish()
+                }
+            }
         }
 
         private fun stopSending() {
@@ -385,6 +465,10 @@ internal class RecordTranscriber private constructor(
             val code = saved.getString(key, null)
             return languages.firstOrNull { it.code != null && it.code == code } ?: languages.first()
         }
+
+        /** Whether [SecondPass] can be used: only if Parakeet was chosen, and for the languages it knows. */
+        fun canCheck(spoken: String?) = provider == Parakeet.PROVIDER &&
+            ParakeetFiles.LANGUAGES.containsAll(spoken?.let(::listOf) ?: selected)
 
         fun save(language: TranscriptWindow.Language) = saved.edit().putString(key, language.code).apply()
 

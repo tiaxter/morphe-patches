@@ -87,10 +87,18 @@ object TinyAsrPatch {
             preferences.getStringSet(PREF_LANGUAGES, null),
             Resources.getSystem().configuration.locales[0]
         )
+        val onDownload = { bytes: Long ->
+            if (bytes >= MIN_ANNOUNCED_DOWNLOAD) {
+                val megabytes = (bytes / BYTES_IN_MEGABYTE).toInt()
+                application.string(knownStringId, "tinyasr_downloading", megabytes)?.let {
+                    toast(application, it, Toast.LENGTH_LONG)
+                }
+            }
+        }
         var reason: Parakeet.Unavailable? = null
         if (preferences.getString(PREF_PROVIDER, null) == Parakeet.PROVIDER) {
             try {
-                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId)
+                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId, onDownload)
                 if (result.getString("text").isBlank()) onFailure?.invoke(file)
                 return TranscriptModel.add(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
             } catch (e: Parakeet.Unavailable) {
@@ -116,14 +124,7 @@ object TinyAsrPatch {
                 TinyAsr.transcribe(
                     filesDir = application.filesDir,
                     languages = languages,
-                    onDownload = { bytes ->
-                        if (bytes >= MIN_ANNOUNCED_DOWNLOAD) {
-                            val megabytes = (bytes / BYTES_IN_MEGABYTE).toInt()
-                            application.string(knownStringId, "tinyasr_downloading", megabytes)?.let {
-                                toast(application, it, Toast.LENGTH_LONG)
-                            }
-                        }
-                    },
+                    onDownload = onDownload,
                     updates = updates,
                     context = ChatNames.of(file, application),
                     decode = { onAudio -> AudioPcmDecoder.decode(file, TinyAsr.SAMPLE_RATE, onAudio) }

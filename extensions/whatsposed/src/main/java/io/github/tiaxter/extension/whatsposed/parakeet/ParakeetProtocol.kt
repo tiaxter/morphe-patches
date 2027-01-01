@@ -15,6 +15,9 @@ internal object ParakeetProtocol {
     /** The title of the download, if there is one. */
     const val TITLE = "title"
 
+    /** True to answer [DOWNLOADING] without starting a download if the model is not there. */
+    const val ONLY_IF_INSTALLED = "only_if_installed"
+
     // Answers, one for each request
     /** The words are in [WORDS]. */
     const val DONE = 10
