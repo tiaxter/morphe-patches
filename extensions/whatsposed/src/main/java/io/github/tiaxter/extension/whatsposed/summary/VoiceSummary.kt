@@ -185,10 +185,13 @@ internal class VoiceSummary private constructor(
      * also because WhatsApp can give the same id to another message, after a backup is restored.
      */
     private fun source(model: SummaryModel, transcript: String) =
-        listOf(model.id, SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language()), transcript)
+        listOf(model.id, instructions(model), transcript)
             // Not for the normal one, to keep the summaries that were saved before there was a choice
             .let { if (SummaryClient.length == SummaryPrompt.Length.NORMAL) it else it + SummaryClient.length.value }
             .hashCode()
+
+    private fun instructions(model: SummaryModel) =
+        SummaryPrompt.instructions(SummaryProtocol.KIND_VOICE, language(), !model.copiesExample)
 
     private fun shown(id: Long) = choices[id] ?: Shown.TRANSCRIPT
 

@@ -156,7 +156,7 @@ class SummaryService : Service() {
     private fun kind(request: Request) = request.data.getInt(SummaryProtocol.KIND)
 
     private fun instructions(request: Request, model: SummaryModel) =
-        model.before(SummaryPrompt.instructions(kind(request), language(request)))
+        model.before(SummaryPrompt.instructions(kind(request), language(request), !model.copiesExample))
 
     private fun write(request: Request, model: SummaryModel, engine: SummaryEngine) {
         val language = language(request)
