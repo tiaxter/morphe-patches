@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transcript_replay">Tocca la trascrizione per ascoltare</string>
+    <string name="transcript_replay_sum">Toccando una frase, il vocale parte da lì. Solo per i messaggi trascritti da ora in poi. Riavvia WhatsApp dopo averlo cambiato</string>
+    <string name="transcript_replay_failed">Impossibile partire da questa frase</string>
+</resources>

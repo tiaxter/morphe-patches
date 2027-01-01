@@ -23,10 +23,6 @@ private val LIBRARIES = listOf(
 /** Of the phone, for the graphics processor. */
 private val SYSTEM_LIBRARIES = listOf("libOpenCL.so", "libvndksupport.so")
 
-private const val UNOBFUSCATOR = "Lcom/wmods/wppenhacer/xposed/core/devkit/Unobfuscator;"
-private const val MESSAGE = "Lcom/wmods/wppenhacer/xposed/core/components/FMessageWpp;"
-private const val CLASS_LOADER = "Ljava/lang/ClassLoader;"
-
 private val voiceSummaryResourcePatch = resourcePatch {
     execute {
         val architectures = listApkEntries("lib/").map { it.split('/')[1] }.distinct()
@@ -78,23 +74,7 @@ val voiceSummaryPatch = patch(
 
     execute {
         checkReflection()
-        checkMethod(
-            UNOBFUSCATOR, "loadConversationAdapterGetViewMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
-        )
-        checkMethod(UNOBFUSCATOR, "loadTranscriptionTextField", listOf(CLASS_LOADER), "Ljava/lang/reflect/Field;")
-        checkMethod(
-            UNOBFUSCATOR, "loadTranscriptionRequestConstructor", listOf(CLASS_LOADER),
-            "Ljava/lang/reflect/Constructor;"
-        )
-        checkMethod(
-            UNOBFUSCATOR, "loadTranscriptionEligibleMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
-        )
-        checkMethod(
-            UNOBFUSCATOR, "loadTranscriptionEnqueueMethod", listOf(CLASS_LOADER), "Ljava/lang/reflect/Method;"
-        )
-        checkMethod(MESSAGE, "getMediaFile", listOf(), "Ljava/io/File;")
-        checkMethod(MESSAGE, "<init>", listOf("Ljava/lang/Object;"))
-        checkMethod(MESSAGE, "getRowId", listOf(), "J")
+        checkVoiceMessages()
 
         installWithTranscription(EXTENSION_CLASS)
 
