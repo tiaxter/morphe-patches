@@ -143,13 +143,15 @@ fn words(ws: &[Word], o: &mut String) {
         push_fixed(o, w.start, 2);
         o.push_str(",\"end\":");
         push_fixed(o, w.end, 2);
+        o.push_str(",\"p\":");
+        push_fixed(o, w.p, 3);
         o.push_str(if w.join { ",\"join\":true}" } else { "}" });
     }
     o.push(']');
 }
 
 /// Events as a JSON array: {"type": "commit", "words": [...]}, {"type": "partial", "open": [...], "tail": [...]},
-/// {"type": "eou", "at": s, "p": P}; a word is {"text", "start", "end"} plus "join": true when it is written without a
+/// {"type": "eou", "at": s, "p": P}; a word is {"text", "start", "end", "p"} plus "join": true when it is written without a
 /// space before it (Khmer syllables, Chinese characters).
 pub fn events_json(ev: &[Event]) -> String {
     let mut o = String::from("[");
@@ -609,13 +611,13 @@ mod tests {
     #[test]
     fn events_json_formats_floats_and_escapes() {
         let ev = [
-            Event::Commit(vec![Word { text: "hi\t\"\\\n".into(), start: 0.0, end: 1.236, join: true }]),
+            Event::Commit(vec![Word { text: "hi\t\"\\\n".into(), start: 0.0, end: 1.236, join: true, p: 0.5 }]),
             Event::Eou { at: 12.344, p: 0.9876 },
         ];
         let got = events_json(&ev);
         assert_eq!(
             got,
-            r#"[{"type":"commit","words":[{"text":"hi\u0009\"\\\n","start":0.00,"end":1.24,"join":true}]},{"type":"eou","at":12.34,"p":0.988}]"#
+            r#"[{"type":"commit","words":[{"text":"hi\u0009\"\\\n","start":0.00,"end":1.24,"p":0.500,"join":true}]},{"type":"eou","at":12.34,"p":0.988}]"#
         );
     }
 }

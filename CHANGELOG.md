@@ -1,3 +1,9 @@
+## [1.11.0-dev.25](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.24...v1.11.0-dev.25) (2027-01-01)
+
+### ✨ New Features
+
+* **WhatsPosed:** Light up the sentence of the transcript that is played ([#42](https://github.com/tiaxter/morphe-patches/issues/42)) ([89fd48f](https://github.com/tiaxter/morphe-patches/commit/89fd48fb8eab3f01ac184a421117c8394dbd9c0c))
+
 ## [1.11.0-dev.24](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.23...v1.11.0-dev.24) (2027-01-01)
 
 ### ✨ New Features

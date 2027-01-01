@@ -17,6 +17,7 @@ UPSTREAM = "https://github.com/dkaraush/tinyasr"
 RAW = "https://raw.githubusercontent.com/dkaraush/tinyasr"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUST = os.path.join(ROOT, "native/tinyasr/rust")
+PATCH = os.path.join(ROOT, "native/tinyasr/word-probability.patch")
 README = os.path.join(ROOT, "native/tinyasr/README.md")
 MODELS = os.path.join(
     ROOT, "extensions/whatsposed/src/main/java/com/wmods/wppenhacer/xposed/utils/tinyasr/TinyAsrModels.kt")
@@ -73,6 +74,8 @@ def main():
                 shutil.copytree(source, target)
             else:
                 shutil.copyfile(source, target)
+        # Made for the old sources: if it does not apply anymore, it has to be written again
+        subprocess.run(["git", "apply", "--directory=native/tinyasr/rust", PATCH], cwd=ROOT, check=True)
         models = git("diff", "--name-only", "--no-renames", "--diff-filter=AM", old, new, "--", "models").split()
 
     manifest = os.path.join(RUST, "Cargo.toml")

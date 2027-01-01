@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -19,6 +20,8 @@ struct Word {
     std::string text;
     float start;
     float end;
+    /** The logarithm of the probability of its least sure token with a letter or digit. */
+    float logProbability;
 };
 
 class Recognizer {
@@ -93,6 +96,11 @@ private:
         return MIN_PIECE + (best + PAUSE_FRAMES / 2) * FRAME;
     }
 
+    /** Punctuation is often unsure, and nobody hears it. Anything that is not ASCII counts as a letter. */
+    static bool hasLetter(const std::string &token) {
+        return std::any_of(token.begin(), token.end(), [](unsigned char c) { return c >= 0x80 || std::isalnum(c); });
+    }
+
     void recognize(const float *audio, size_t size, float offset, std::vector<Word> &words) {
         using Stream = std::unique_ptr<const SherpaOnnxOfflineStream, decltype(&SherpaOnnxDestroyOfflineStream)>;
         using Result = std::unique_ptr<
@@ -119,8 +127,11 @@ private:
             }
             const float start = offset + (result->timestamps ? result->timestamps[i] : 0);
             const float end = start + (result->durations ? result->durations[i] : 0.08f);
-            if (isStart && (words.empty() || !words.back().text.empty())) words.push_back({"", start, end});
+            if (isStart && (words.empty() || !words.back().text.empty())) words.push_back({"", start, end, 0});
             words.back().text += token;
+            if (result->ys_log_probs && hasLetter(token)) {
+                words.back().logProbability = std::min(words.back().logProbability, result->ys_log_probs[i]);
+            }
             words.back().end = std::max(words.back().end, end);
             isFirst = false;
         }

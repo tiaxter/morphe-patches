@@ -28,7 +28,10 @@ internal object ParakeetProtocol {
     /** [DETAIL] is for the log. */
     const val FAILED = 12
 
-    /** A line for each word in UTF-8, because a message cannot be large: start and end in seconds, and text. */
+    /**
+     * A line for each word in UTF-8, because a message cannot be large: start and end in seconds, probability and
+     * text.
+     */
     const val WORDS = "words"
     const val PERCENT = "percent"
     const val DETAIL = "detail"

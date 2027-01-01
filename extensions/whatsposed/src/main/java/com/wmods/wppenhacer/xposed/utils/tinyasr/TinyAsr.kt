@@ -44,7 +44,8 @@ object TinyAsr {
      * With [updates], the models in use are kept up to date with the published ones.
      * [context] has names that may be said.
      *
-     * Returns "text" and "words", each word with its "text", "start" and "end" in seconds.
+     * Returns "text" and "words", each word with its "text", "start" and "end" in seconds, and "p": the probability of
+     * the part of it that is least sure.
      */
     fun transcribe(
         filesDir: File,

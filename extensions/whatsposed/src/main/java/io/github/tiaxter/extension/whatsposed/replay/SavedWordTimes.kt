@@ -25,8 +25,12 @@ internal object SavedWordTimes {
     private var database: SQLiteDatabase? = null
     private var isOpened = false
 
-    /** Reads what was saved. Until then, [find] can miss some. */
-    fun load(context: Context) = write(context) {}
+    /** Reads what was saved, and then calls [onLoaded] on another thread. Until then, [find] can miss some. */
+    fun load(context: Context, onLoaded: () -> Unit = {}) {
+        write(context) {}
+        // Also if it cannot be read: the new ones are still in memory
+        worker.execute(onLoaded)
+    }
 
     fun find(transcript: String): WordTimes? = times[key(transcript)]
 

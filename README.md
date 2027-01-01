@@ -13,7 +13,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.0-dev.24](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.24)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0-dev.25](https://github.com/tiaxter/morphe-patches/releases/tag/v1.11.0-dev.25)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**16 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -154,6 +154,28 @@ How it works, in `extensions/whatsposed/.../replay/`:
 | `VoicePlayer` | The ids `control_btn` and `conversation_row_audio_player_view`, and a `SeekBar` in the player. They are touched like a finger would |
 
 Errors are in the log with the tag `VoiceReplay`.
+
+## WhatsPosed: uncertain words
+
+The words in the transcript of a voice message that may be wrong have a wavy grey underline. They do nothing else: a tap on
+them works as on the rest of the transcript. It can be turned off below the transcription provider, in the WhatsPosed
+settings.
+
+- It works with tinyasr, Parakeet and AssemblyAI, which tell how sure they are of each word. Groq does not.
+- Only for the messages transcribed after adding the patch.
+- An engine can be sure of a wrong word, and unsure of a right one. These are the words of 40 Italian sentences read by
+  two synthetic voices, compressed like voice messages. Real voices can be different, and AssemblyAI was not measured.
+
+| | Words underlined | Of them, wrong | Mistakes that are underlined |
+| --- | --- | --- | --- |
+| Parakeet, clean | 4% | 62% | 44% |
+| Parakeet, faster with noise | 12% | 65% | 54% |
+| tinyasr, clean | 5% | 44% | 27% |
+| tinyasr, faster with noise | 10% | 58% | 38% |
+
+`UncertainWords` finds them in the chat, `WavyUnderline` draws the wave and `TranscriptModel.sureFrom` has the limits. They
+are saved with the times of the words, see above. `native/tinyasr/word-probability.patch` makes tinyasr tell its
+probabilities. Errors are in the log with the tag `UncertainWords`.
 
 ## WhatsPosed: unread messages summary
 
