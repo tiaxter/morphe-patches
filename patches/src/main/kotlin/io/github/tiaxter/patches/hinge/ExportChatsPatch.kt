@@ -12,7 +12,7 @@ private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 @Suppress("unused")
 val exportChatsPatch = patch(
     name = "Export chats",
-    description = "Adds \"Export chat\" to the menu of a chat, to save that chat or all of them as text in " +
+    description = "Adds \"Export chat\" to the menu of a chat, to save it as text in " +
         "Download/Hinge. Only the messages that Hinge has on the device are exported. " +
         "Hinge may detect a modified app and limit the account.",
     default = true
