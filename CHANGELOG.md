@@ -1,3 +1,9 @@
+## [1.11.0-dev.32](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.31...v1.11.0-dev.32) (2027-01-02)
+
+### ✨ New Features
+
+* **WhatsPosed:** Use the newer files of Gemma 4 for the GPU ([#47](https://github.com/tiaxter/morphe-patches/issues/47)) ([a7061c3](https://github.com/tiaxter/morphe-patches/commit/a7061c37d6c576162d0c2ce50218c45f7f8e7cff))
+
 ## [1.11.0-dev.31](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.30...v1.11.0-dev.31) (2027-01-02)
 
 ### ✨ New Features
