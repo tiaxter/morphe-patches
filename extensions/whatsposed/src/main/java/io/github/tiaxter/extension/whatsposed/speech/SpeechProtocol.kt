@@ -1,7 +1,7 @@
-package io.github.tiaxter.extension.whatsposed.parakeet
+package io.github.tiaxter.extension.whatsposed.speech
 
-/** The messages between WhatsApp and [ParakeetService], which run in different apps. */
-internal object ParakeetProtocol {
+/** The messages between WhatsApp and [SpeechService], which run in different apps. */
+internal object SpeechProtocol {
 
     /** Transcribes what can be read from [AUDIO]. */
     const val TRANSCRIBE = 1
@@ -12,8 +12,11 @@ internal object ParakeetProtocol {
     /** The end of a pipe to read, with 16-bit samples, mono at 16 kHz and in the order of the processor. */
     const val AUDIO = "audio"
 
-    /** The title of the download, if there is one. */
-    const val TITLE = "title"
+    /** The name of the [SpeechModel]. */
+    const val MODEL = "model"
+
+    /** One or more of these languages are spoken, and the model knows all of them. */
+    const val LANGUAGES = "languages"
 
     /** True to answer [DOWNLOADING] without starting a download if the model is not there. */
     const val ONLY_IF_INSTALLED = "only_if_installed"
@@ -30,7 +33,7 @@ internal object ParakeetProtocol {
 
     /**
      * A line for each word in UTF-8, because a message cannot be large: start and end in seconds, probability and
-     * text.
+     * text, which begins with the space before it.
      */
     const val WORDS = "words"
     const val PERCENT = "percent"

@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.resourceXml
 
-private const val EXTENSION_PACKAGE = "io.github.tiaxter.extension.whatsposed.parakeet"
-private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/parakeet/Parakeet;"
+private const val EXTENSION_PACKAGE = "io.github.tiaxter.extension.whatsposed.speech"
+private const val EXTENSION_CLASS = "Lio/github/tiaxter/extension/whatsposed/speech/LocalSpeech;"
 private const val RESOURCES = "whatsposed/parakeet"
 private const val PROVIDER = "parakeet"
 
@@ -16,7 +16,7 @@ private const val PROVIDER = "parakeet"
 private const val ARCHITECTURE = "arm64-v8a"
 private val LIBRARIES = listOf("libparakeet_jni.so", "libsherpa-onnx-c-api.so", "libonnxruntime.so")
 
-private val parakeetResourcePatch = resourcePatch {
+internal val parakeetResourcePatch = resourcePatch {
     // Its provider comes first
     dependsOn(tinyAsrResourcePatch)
 
@@ -36,7 +36,7 @@ private val parakeetResourcePatch = resourcePatch {
 
         resourceXml("AndroidManifest.xml").use { manifest ->
             manifest.root.children("application").single().appendChild("service") {
-                setAttribute("android:name", "$EXTENSION_PACKAGE.ParakeetService")
+                setAttribute("android:name", "$EXTENSION_PACKAGE.SpeechService")
                 // WhatsApp uses it. It answers to no other app
                 setAttribute("android:exported", "true")
                 // Android can close it when the memory of the model is needed, without closing anything else
@@ -68,7 +68,7 @@ val parakeetPatch = patch(
                     const-string t0, "transcription_provider"
                     invoke-virtual { p0, t0 }, $findPreference
                     move-result-object t0
-                    invoke-static { t0 }, $EXTENSION_CLASS->removeUnusedModel(Ljava/lang/Object;)V
+                    invoke-static { t0 }, $EXTENSION_CLASS->removeUnusedModels(Ljava/lang/Object;)V
                 """
             )
         }

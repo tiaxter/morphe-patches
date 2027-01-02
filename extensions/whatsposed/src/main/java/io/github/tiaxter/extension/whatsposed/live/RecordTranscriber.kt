@@ -12,8 +12,7 @@ import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
 import io.github.tiaxter.extension.whatsposed.ChatNames
 import io.github.tiaxter.extension.whatsposed.TinyAsrPatch
-import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
-import io.github.tiaxter.extension.whatsposed.parakeet.ParakeetFiles
+import io.github.tiaxter.extension.whatsposed.speech.SpeechModel
 import io.github.tiaxter.extension.whatsposed.string
 import java.io.IOException
 import java.text.Collator
@@ -253,18 +252,26 @@ internal class RecordTranscriber private constructor(
             transcribe()
         }
 
-        /** Transcribes what was said so far with Parakeet, which makes fewer mistakes. Returns false if it cannot. */
+        /**
+         * Transcribes what was said so far with the chosen model, which makes fewer mistakes than tinyasr. Returns
+         * false if it cannot.
+         */
         private fun check(): Boolean {
             stopCheck()
             val count = if (sending) sentPieces else history.count
             val samples = history.samples(count)
             val spoken = language.code ?: transcriber?.spoken
-            if (samples < LiveTranscriber.SAMPLE_RATE || !options.canCheck(spoken)) return false
+            if (samples < LiveTranscriber.SAMPLE_RATE) return false
+            val model = options.checker ?: return false
+            val languages = spoken?.let(::listOf) ?: options.selected
+            if (!model.languages.containsAll(languages)) return false
             // The user wrote something else
             if (window.text.isBlank() || merger.correct(window.text, "") == null) return false
-            window.setStatus(string("live_transcription_checking"))
+            window.setStatus(string("live_transcription_checking", model.title))
             var current: SecondPass? = null
-            val pass = SecondPass(context, context.resources.getResourcePackageName(knownStringId), count) { text ->
+            val pass = SecondPass(
+                context, context.resources.getResourcePackageName(knownStringId), model, languages, count
+            ) { text ->
                 onMain { if (check === current) onChecked(count, text) }
             }
             current = pass
@@ -439,14 +446,14 @@ internal class RecordTranscriber private constructor(
         private val chatName: () -> String?
     ) {
         private val provider = preferences.getString("transcription_provider", null) ?: ASSEMBLY_AI
-        // Parakeet is too slow to write while someone speaks
+        // The other models on the device are too slow to write while someone speaks
         private val isLocal = TinyAsrPatch.isSelected(provider)
         private val locale: Locale = Resources.getSystem().configuration.locales[0]
         private val automatic = TranscriptWindow.Language(null, automaticName)
         private val saved = context.getSharedPreferences("whatsposed_live_transcription", Context.MODE_PRIVATE)
         private val key = if (isLocal) "language_tinyasr" else "language"
 
-        private val selected = TinyAsrModels.resolveSelection(
+        val selected = TinyAsrModels.resolveSelection(
             preferences.getStringSet("tinyasr_languages", null), locale
         )
 
@@ -466,9 +473,8 @@ internal class RecordTranscriber private constructor(
             return languages.firstOrNull { it.code != null && it.code == code } ?: languages.first()
         }
 
-        /** Whether [SecondPass] can be used: only if Parakeet was chosen, and for the languages it knows. */
-        fun canCheck(spoken: String?) = provider == Parakeet.PROVIDER &&
-            ParakeetFiles.LANGUAGES.containsAll(spoken?.let(::listOf) ?: selected)
+        /** The model of [SecondPass], if one of those was chosen. */
+        val checker = SpeechModel.of(provider)
 
         fun save(language: TranscriptWindow.Language) = saved.edit().putString(key, language.code).apply()
 

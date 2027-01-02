@@ -51,7 +51,7 @@ jobs:
         id: parakeet
         with:
           path: patches/src/main/resources/whatsposed/parakeet/lib
-          key: parakeet-${{ hashFiles('native/build-parakeet.sh', 'native/parakeet/**') }}
+          key: parakeet-${{ hashFiles('native/build-parakeet.sh', 'native/parakeet/**', 'native/onnx-asr/**') }}
 
       - name: Build native libraries of Parakeet
         if: steps.parakeet.outputs.cache-hit != 'true'

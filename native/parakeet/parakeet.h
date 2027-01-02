@@ -53,66 +53,20 @@ public:
     Recognizer(const Recognizer &) = delete;
     Recognizer &operator=(const Recognizer &) = delete;
 
-    /**
-     * Adds the words of the beginning of audio, mono at SAMPLE_RATE, and returns how many samples they are from. There
-     * must be MAX_PIECE samples, unless they are the last ones. The times start from offset, in seconds.
-     */
-    size_t transcribe(const float *audio, size_t size, float offset, std::vector<Word> &words) {
-        const size_t length = pieceLength(audio, size);
-        recognize(audio, length, offset, words);
-        return length;
-    }
-
-    // The memory and the time of the model grow faster than the audio
-    static constexpr size_t MAX_PIECE = 30 * SAMPLE_RATE;
-
-private:
-    const SherpaOnnxOfflineRecognizer *recognizer;
-
-    static constexpr size_t MIN_PIECE = 15 * SAMPLE_RATE;
-    static constexpr size_t FRAME = SAMPLE_RATE / 50;
-    static constexpr size_t PAUSE_FRAMES = 15;
-
-    /** Cuts where it is quietest, so that no word is split. */
-    static size_t pieceLength(const float *audio, size_t size) {
-        if (size < MAX_PIECE) return size;
-        std::vector<float> levels;
-        for (size_t i = MIN_PIECE; i + FRAME <= MAX_PIECE; i += FRAME) {
-            float sum = 0;
-            for (size_t j = i; j < i + FRAME; j++) sum += audio[j] * audio[j];
-            levels.push_back(sum);
-        }
-        size_t best = 0;
-        float lowest = INFINITY;
-        for (size_t i = 0; i + PAUSE_FRAMES <= levels.size(); i++) {
-            float sum = 0;
-            for (size_t j = i; j < i + PAUSE_FRAMES; j++) sum += levels[j];
-            // The last one, if they are the same: with fewer pieces more is known around each word
-            if (sum <= lowest) {
-                lowest = sum;
-                best = i;
-            }
-        }
-        return MIN_PIECE + (best + PAUSE_FRAMES / 2) * FRAME;
-    }
-
-    /** Punctuation is often unsure, and nobody hears it. Anything that is not ASCII counts as a letter. */
-    static bool hasLetter(const std::string &token) {
-        return std::any_of(token.begin(), token.end(), [](unsigned char c) { return c >= 0x80 || std::isalnum(c); });
-    }
-
-    void recognize(const float *audio, size_t size, float offset, std::vector<Word> &words) {
+    /** The times of the words are in seconds, from the start of audio, which is mono at SAMPLE_RATE. */
+    std::vector<Word> transcribe(const float *audio, size_t size) {
         using Stream = std::unique_ptr<const SherpaOnnxOfflineStream, decltype(&SherpaOnnxDestroyOfflineStream)>;
         using Result = std::unique_ptr<
             const SherpaOnnxOfflineRecognizerResult, decltype(&SherpaOnnxDestroyOfflineRecognizerResult)>;
+        std::vector<Word> words;
         // Less than this has no frames at all
-        if (size < SAMPLE_RATE / 10) return;
+        if (size < SAMPLE_RATE / 10) return words;
         Stream stream(SherpaOnnxCreateOfflineStream(recognizer), SherpaOnnxDestroyOfflineStream);
         if (!stream) throw std::runtime_error("Cannot create a stream");
         SherpaOnnxAcceptWaveformOffline(stream.get(), SAMPLE_RATE, audio, static_cast<int32_t>(size));
         SherpaOnnxDecodeOfflineStream(recognizer, stream.get());
         Result result(SherpaOnnxGetOfflineStreamResult(stream.get()), SherpaOnnxDestroyOfflineRecognizerResult);
-        if (!result) return;
+        if (!result) return words;
 
         bool isFirst = true;
         for (int i = 0; i < result->count; i++) {
@@ -125,7 +79,7 @@ private:
                     isStart = true;
                 }
             }
-            const float start = offset + (result->timestamps ? result->timestamps[i] : 0);
+            const float start = result->timestamps ? result->timestamps[i] : 0;
             const float end = start + (result->durations ? result->durations[i] : 0.08f);
             if (isStart && (words.empty() || !words.back().text.empty())) words.push_back({"", start, end, 0});
             words.back().text += token;
@@ -136,6 +90,15 @@ private:
             isFirst = false;
         }
         while (!words.empty() && words.back().text.empty()) words.pop_back();
+        return words;
+    }
+
+private:
+    const SherpaOnnxOfflineRecognizer *recognizer;
+
+    /** Punctuation is often unsure, and nobody hears it. Anything that is not ASCII counts as a letter. */
+    static bool hasLetter(const std::string &token) {
+        return std::any_of(token.begin(), token.end(), [](unsigned char c) { return c >= 0x80 || std::isalnum(c); });
     }
 };
 

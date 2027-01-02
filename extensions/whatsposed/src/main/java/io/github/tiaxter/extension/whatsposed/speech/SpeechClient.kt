@@ -1,4 +1,4 @@
-package io.github.tiaxter.extension.whatsposed.parakeet
+package io.github.tiaxter.extension.whatsposed.speech
 
 import android.content.ComponentName
 import android.content.Context
@@ -23,8 +23,8 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/** Sends audio from WhatsApp to [ParakeetService], which is in the app [modulePackage]. */
-internal class ParakeetClient private constructor(private val context: Context, private val modulePackage: String) {
+/** Sends audio from WhatsApp to [SpeechService], which is in the app [modulePackage]. */
+internal class SpeechClient private constructor(private val context: Context, private val modulePackage: String) {
 
     /** The model is not there yet. [percent] of it was downloaded. */
     class NotReady(val percent: Int) : IOException("$percent% of the model was downloaded")
@@ -43,7 +43,7 @@ internal class ParakeetClient private constructor(private val context: Context, 
     private val answers = Messenger(object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(message: Message) {
             // The message is used again after this
-            if (message.data.getLong(ParakeetProtocol.REQUEST) == lastRequest) answer?.complete(Message.obtain(message))
+            if (message.data.getLong(SpeechProtocol.REQUEST) == lastRequest) answer?.complete(Message.obtain(message))
         }
     })
 
@@ -78,11 +78,13 @@ internal class ParakeetClient private constructor(private val context: Context, 
 
     /**
      * Transcribes the audio that [decode] hands out, mono at 16 kHz, and returns it like tinyasr: "text" and "words", each
-     * with its "text", "start" and "end" in seconds, and "p". Blocks, and only one goes on at a time. [title] is for the
-     * download, which does not start if it is null.
+     * with its "text", "start" and "end" in seconds, and "p". Blocks, and only one goes on at a time. One or more of
+     * [languages] are spoken. If the model is not there, its download only starts if [mayDownload].
      */
     @Synchronized
-    fun transcribe(title: String?, decode: (onAudio: (FloatArray) -> Unit) -> Unit): JSONObject {
+    fun transcribe(
+        model: SpeechModel, languages: List<String>, mayDownload: Boolean, decode: (onAudio: (FloatArray) -> Unit) -> Unit
+    ): JSONObject {
         main.removeCallbacks(unbind)
         try {
             val service = connect()
@@ -91,13 +93,14 @@ internal class ParakeetClient private constructor(private val context: Context, 
             this.answer = answer
             val (input, output) = ParcelFileDescriptor.createPipe()
             input.use {
-                val message = Message.obtain(null, ParakeetProtocol.TRANSCRIBE)
+                val message = Message.obtain(null, SpeechProtocol.TRANSCRIBE)
                 message.replyTo = answers
                 message.data = Bundle().apply {
-                    putLong(ParakeetProtocol.REQUEST, request)
-                    putString(ParakeetProtocol.TITLE, title)
-                    putBoolean(ParakeetProtocol.ONLY_IF_INSTALLED, title == null)
-                    putParcelable(ParakeetProtocol.AUDIO, input)
+                    putLong(SpeechProtocol.REQUEST, request)
+                    putString(SpeechProtocol.MODEL, model.name)
+                    putStringArray(SpeechProtocol.LANGUAGES, languages.toTypedArray())
+                    putBoolean(SpeechProtocol.ONLY_IF_INSTALLED, !mayDownload)
+                    putParcelable(SpeechProtocol.AUDIO, input)
                 }
                 try {
                     service.send(message)
@@ -109,9 +112,9 @@ internal class ParakeetClient private constructor(private val context: Context, 
             write(output, decode, answer)
             val result = answer.await(ANSWER_MS)
             return when (result.what) {
-                ParakeetProtocol.DONE -> toJson(String(result.data.getByteArray(ParakeetProtocol.WORDS)!!))
-                ParakeetProtocol.DOWNLOADING -> throw NotReady(result.data.getInt(ParakeetProtocol.PERCENT))
-                else -> throw IOException(result.data.getString(ParakeetProtocol.DETAIL))
+                SpeechProtocol.DONE -> toJson(String(result.data.getByteArray(SpeechProtocol.WORDS)!!))
+                SpeechProtocol.DOWNLOADING -> throw NotReady(result.data.getInt(SpeechProtocol.PERCENT))
+                else -> throw IOException(result.data.getString(SpeechProtocol.DETAIL))
             }
         } finally {
             answer = null
@@ -166,7 +169,7 @@ internal class ParakeetClient private constructor(private val context: Context, 
     }
 
     private fun bind() {
-        val intent = Intent().setClassName(modulePackage, ParakeetService::class.java.name)
+        val intent = Intent().setClassName(modulePackage, SpeechService::class.java.name)
         try {
             context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
         } catch (e: SecurityException) {
@@ -191,7 +194,7 @@ internal class ParakeetClient private constructor(private val context: Context, 
     }
 
     companion object {
-        private const val TAG = "Parakeet"
+        private const val TAG = "LocalSpeech"
         private const val FORCE_START = "com.wmods.wppenhacer.activities.ForceStartActivity"
         private const val WAKE_UP_MS = 3_000L
         private const val CONNECT_MS = 10_000L
@@ -202,22 +205,22 @@ internal class ParakeetClient private constructor(private val context: Context, 
         /** The service frees the model when nobody is bound to it. */
         private const val UNBIND_MS = 60_000L
 
-        private var instance: ParakeetClient? = null
+        private var instance: SpeechClient? = null
 
         @Synchronized
-        fun get(context: Context, modulePackage: String): ParakeetClient =
-            instance ?: ParakeetClient(context.applicationContext, modulePackage).also { instance = it }
+        fun get(context: Context, modulePackage: String): SpeechClient =
+            instance ?: SpeechClient(context.applicationContext, modulePackage).also { instance = it }
 
         internal fun toJson(lines: String): JSONObject {
             val words = JSONArray()
-            val text = lines.lineSequence().filter { it.isNotBlank() }.joinToString(" ") { line ->
+            val text = lines.lineSequence().filter { it.isNotBlank() }.joinToString("") { line ->
                 val (start, end, probability, word) = line.split(' ', limit = 4)
                 words.put(
-                    JSONObject().put("text", word).put("start", start.toDouble()).put("end", end.toDouble())
+                    JSONObject().put("text", word.trim()).put("start", start.toDouble()).put("end", end.toDouble())
                         .put("p", probability.toDouble())
                 )
                 word
-            }
+            }.trim()
             return JSONObject().put("text", text).put("words", words)
         }
     }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cohere_provider">Cohere Nano (on this device, even more accurate, 490 MB)</string>
+    <string name="gigaam_provider">GigaAM v2 (on this device, even more accurate, 800 MB)</string>
+</resources>

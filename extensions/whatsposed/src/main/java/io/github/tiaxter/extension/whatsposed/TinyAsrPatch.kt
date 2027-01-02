@@ -12,7 +12,8 @@ import android.widget.Toast
 import com.wmods.wppenhacer.xposed.utils.tinyasr.AudioPcmDecoder
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsr
 import com.wmods.wppenhacer.xposed.utils.tinyasr.TinyAsrModels
-import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
+import io.github.tiaxter.extension.whatsposed.speech.LocalSpeech
+import io.github.tiaxter.extension.whatsposed.speech.SpeechModel
 import io.github.tiaxter.extension.whatsposed.replay.SavedWordTimes
 import io.github.tiaxter.extension.whatsposed.replay.WordTimes
 import org.json.JSONArray
@@ -44,7 +45,7 @@ object TinyAsrPatch {
     @Volatile
     var onFailure: ((File) -> Unit)? = null
 
-    /** Each reason for not using Parakeet is told once, until WhatsApp is restarted. */
+    /** Each reason for not using the chosen model is told once, until WhatsApp is restarted. */
     private val toldReasons = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
@@ -57,7 +58,7 @@ object TinyAsrPatch {
 
     // region Transcription, in the WhatsApp process
 
-    /** Replaces the check that turns transcription off without an API key, which tinyasr and Parakeet do not need. */
+    /** Replaces the check that turns transcription off without an API key, which the models on the device do not need. */
     @JvmStatic
     fun isApiKeyMissing(missing: Boolean, preferences: SharedPreferences): Boolean {
         this.preferences = preferences
@@ -81,7 +82,7 @@ object TinyAsrPatch {
     }
 
     @JvmStatic
-    fun isSelected(provider: String?): Boolean = provider == PROVIDER || provider == Parakeet.PROVIDER
+    fun isSelected(provider: String?): Boolean = provider == PROVIDER || SpeechModel.of(provider) != null
 
     /**
      * Transcribes [file] and returns the result in the format of AssemblyAI, the one that WhatsPosed expects
@@ -108,13 +109,15 @@ object TinyAsrPatch {
                 }
             }
         }
-        var reason: Parakeet.Unavailable? = null
-        if (preferences.getString(PREF_PROVIDER, null) == Parakeet.PROVIDER) {
+        var reason: LocalSpeech.Unavailable? = null
+        SpeechModel.of(preferences.getString(PREF_PROVIDER, null))?.let { model ->
             try {
-                val result = Parakeet.transcribe(file, languages, application, "Parakeet", knownStringId, onDownload)
-                if (result.getString("text").isBlank()) onFailure?.invoke(file)
-                return finish(toMilliseconds(result), TranscriptModel.PARAKEET, preferences)
-            } catch (e: Parakeet.Unavailable) {
+                val result = LocalSpeech.transcribe(model, file, languages, application, knownStringId, onDownload)
+                // GigaAM sometimes writes nothing for a voice that tinyasr hears
+                if (result.getString("text").isNotBlank()) {
+                    return finish(toMilliseconds(result), model.title, preferences)
+                }
+            } catch (e: LocalSpeech.Unavailable) {
                 reason = e
             }
         }
@@ -148,7 +151,7 @@ object TinyAsrPatch {
             // WhatsPosed chooses its error message by the type of the exception
             throw e.cause ?: e
         }
-        if (reason != null && toldReasons.add(reason.message)) {
+        if (reason != null && toldReasons.add(reason.message + reason.arguments.first())) {
             application.string(knownStringId, reason.message, *reason.arguments)?.let {
                 toast(application, it, Toast.LENGTH_LONG)
             }

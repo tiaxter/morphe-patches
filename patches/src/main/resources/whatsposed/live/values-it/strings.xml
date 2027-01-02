@@ -6,7 +6,7 @@
     <string name="live_transcription_listening">In ascolto…</string>
     <string name="live_transcription_send">Invia</string>
     <string name="live_transcription_sending">Invio…</string>
-    <string name="live_transcription_checking">Ricontrollo il testo con Parakeet…</string>
+    <string name="live_transcription_checking">Ricontrollo il testo con %1$s…</string>
     <string name="live_transcription_language">Lingua della trascrizione</string>
     <string name="live_transcription_lock_first">Prima scorri verso l\'alto per bloccare la registrazione, poi tocca Invia</string>
     <string name="live_transcription_empty">Non c\'è ancora testo da inviare</string>

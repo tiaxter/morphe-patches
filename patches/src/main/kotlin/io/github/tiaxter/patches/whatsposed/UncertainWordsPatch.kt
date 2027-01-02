@@ -20,7 +20,7 @@ private val uncertainWordsResourcePatch = resourcePatch {
 val uncertainWordsPatch = patch(
     name = "Underline uncertain words",
     description = "Underlines the words in the transcript of a voice message that may be wrong. " +
-        "Works with tinyasr, Parakeet and AssemblyAI, for the messages transcribed after adding it.",
+        "Works with the models on the device and AssemblyAI, for the messages transcribed after adding it.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_WHATSPOSED, COMPATIBILITY_WHATSPOSED_BUSINESS)
