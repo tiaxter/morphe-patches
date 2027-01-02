@@ -21,7 +21,9 @@ internal class SummaryModel(
     /** In how many messages it can find the jokes. With more it takes too long, or takes serious ones for jokes. */
     val findsJokesIn: Int = 0,
     /** It leaves out fewer things in a long chat if it names them first. The others leave out more. */
-    val namesTopics: Boolean = false
+    val namesTopics: Boolean = false,
+    /** In a group it takes the "you" in a message for the reader, if it is not told that it is someone else. */
+    val mistakesYou: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -57,7 +59,7 @@ internal class SummaryModel(
                 "gemma-4-E2B-it.litertlm",
                 "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
                 megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
-                findsJokesIn = 15
+                findsJokesIn = 15, mistakesYou = true
             ),
             SummaryModel(
                 "gemma-4-e4b", "Gemma 4 E4B",
@@ -72,7 +74,7 @@ internal class SummaryModel(
                 "gemma-4-E2B-it-Q4_K_M.gguf",
                 "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
                 megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA,
-                findsJokesIn = 15
+                findsJokesIn = 15, mistakesYou = true
             ),
             SummaryModel(
                 "qwen3.5-4b", "Qwen3.5 4B",

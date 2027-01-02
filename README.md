@@ -188,6 +188,7 @@ The summary appears in a window above the list. It uses the model chosen for the
 - Only text is read for now, with the captions. The window tells how many voice messages and others were left out.
 - The model is first asked which messages are only jokes, and then summarizes the others: Gemma 4 E4B up to 100
   messages, Gemma 4 E2B and Qwen3.5 4B up to 15. Otherwise it reads all of them at once, and can tell a joke as a fact.
+- A message with a question, a time or an amount is never left out as a joke: small models take some of them for jokes.
 - If there is more text than the model can read at once, it is summarized in parts, and then the parts together.
 
 How it works, in `extensions/whatsposed/.../unread/`:
