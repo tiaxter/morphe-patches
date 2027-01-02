@@ -59,8 +59,10 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
     /** Whether there is something else than the messages with the numbers in [jokes]. */
     fun isSerious(jokes: Set<Int>) = without(jokes).any { turn -> turn.text.any(Char::isLetterOrDigit) }
 
-    private fun without(jokes: Set<Int>) =
-        turns.filterIndexed { index, turn -> index + 1 !in jokes && !laugh.matches(turn.text) }
+    /** Small models take some serious messages for jokes, so those that [fact] finds are kept whatever they say. */
+    private fun without(jokes: Set<Int>) = turns.filterIndexed { index, turn ->
+        (index + 1 !in jokes || fact.containsMatchIn(turn.text)) && !laugh.matches(turn.text)
+    }
 
     /**
      * One line for all the messages that a person wrote in a row, after the name, without those with the numbers in
@@ -98,6 +100,11 @@ internal class Conversation(messages: List<UnreadMessages.Message>, chatName: St
     companion object {
         private val spaces = Regex("\\s+")
         private val laugh = Regex("([😂🤣😅😆\\s!.]|[ah]{2,})+", RegexOption.IGNORE_CASE)
+
+        /** A question, a time or an amount: losing one of them is worse than telling a joke. */
+        private val fact = Regex(
+            "\\?|\\d[.:]\\d\\d|[€$£]|\\b(euro|eur|alle|at)\\s*\\d|\\d\\s*(€|euro|am\\b|pm\\b)", RegexOption.IGNORE_CASE
+        )
         private val mention = Regex("@(\\d{6,})")
 
         private const val MAX_QUOTE = 120

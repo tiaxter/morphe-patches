@@ -24,19 +24,22 @@ internal object SummaryPrompt {
 
     /**
      * Comes after the text, because small models forget what they read before a long one. [attempt] is how many times
-     * another summary was asked for: the model writes the same one if it is asked the same.
+     * another summary was asked for: the model writes the same one if it is asked the same. For [mistakesYou] see
+     * [SummaryModel].
      */
-    fun reminder(kind: Int, language: String, text: String, length: Length, attempt: Int) = when (kind) {
+    fun reminder(
+        kind: Int, language: String, text: String, length: Length, attempt: Int, mistakesYou: Boolean = false
+    ) = when (kind) {
         SummaryProtocol.KIND_CHAT ->
             "\n\n---\nWrite in $language what the reader missed in the messages above. Length: ${chatLength(text)} " +
-                "Write only the summary."
+                "${whoYouIs(text, mistakesYou)}Write only the summary."
 
         // Naming the topics first keeps the model from leaving some out
         SummaryProtocol.KIND_TOPICS ->
             "\n\n---\nWrite the line \"$TOPICS\" with all the different things they talk about, in two words each, " +
                 "separated by commas. Then write the line \"$SUMMARY\" and below it what the reader missed in the " +
                 "messages above, in $language. Length: one short line for each topic and not for each message. Do not " +
-                "leave out a topic. Start each line with \"- \"."
+                "leave out a topic. Start each line with \"- \". ${whoYouIs(text, mistakesYou)}".trimEnd()
 
         SummaryProtocol.KIND_JOKES, SummaryProtocol.KIND_FUN -> ""
 
@@ -152,7 +155,18 @@ internal object SummaryPrompt {
     private const val PARTS_LENGTH =
         "five to twelve lines, one for each topic. Start each line with \"- \"."
 
-    private const val LIST_WORDS = 150
+    private const val LIST_WORDS = 100
+
+    /** In a group, "you" is often someone else. It ends with a space, if there is something to say. */
+    private fun whoYouIs(messages: String, mistakesYou: Boolean): String {
+        val people = messages.lines().map { it.substringBefore(':').substringBefore(" (answering ") }.toSet() - READER
+        return when {
+            people.size == 1 -> "In these messages \"you\" is the reader. "
+            mistakesYou -> "In these messages \"you\" is mostly the one who wrote just before, and not the reader: " +
+                "write their name. "
+            else -> ""
+        }
+    }
 
     /** A list for a short chat makes the models write a line for each message. */
     private fun chatLength(messages: String): String {
@@ -285,7 +299,13 @@ internal object SummaryPrompt {
     fun clean(answer: String): String =
         thoughts.fold(answer) { text, thought -> thought.replace(text, "") }
             .replace("**", "").trim()
-            .let { if (it.startsWith(TOPICS)) it.substringAfter(SUMMARY, "") else it.removePrefix(SUMMARY) }.trim().replace(bullet, "• ")
+            .let { if (it.startsWith(TOPICS)) it.substringAfter(SUMMARY, "") else it.removePrefix(SUMMARY) }.trim()
+            .replace(bullet, "• ").let { text ->
+                text.replaceFirst(preamble, "").let { if (it == text) it else it.replaceFirstChar(Char::uppercase) }
+            }
+
+    /** Small models begin with it, whatever the rules say. */
+    private val preamble = Regex("^(Devi sapere che|You need to know that) ")
 
     private val bullet = Regex("^[-*] +", RegexOption.MULTILINE)
 }

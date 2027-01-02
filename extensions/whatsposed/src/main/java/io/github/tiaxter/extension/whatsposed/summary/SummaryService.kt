@@ -165,7 +165,7 @@ class SummaryService : Service() {
         val reminder = SummaryPrompt.reminder(
             kind(request), language, text,
             SummaryPrompt.Length.of(request.data.getString(SummaryProtocol.LENGTH)),
-            request.data.getInt(SummaryProtocol.ATTEMPT)
+            request.data.getInt(SummaryProtocol.ATTEMPT), model.mistakesYou
         )
         var lastSent = 0L
         val onText = { written: String ->

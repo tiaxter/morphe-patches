@@ -21,26 +21,21 @@ internal class SummaryModel(
     /** In how many messages it can find the jokes. With more it takes too long, or takes serious ones for jokes. */
     val findsJokesIn: Int = 0,
     /** It leaves out fewer things in a long chat if it names them first. The others leave out more. */
-    val namesTopics: Boolean = false
+    val namesTopics: Boolean = false,
+    /** In a group it takes the "you" in a message for the reader, if it is not told that it is someone else. */
+    val mistakesYou: Boolean = false
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
     /** What comes before and after the text of the user, see the chat templates of the models. */
     enum class Format(val system: String, val user: String, val answer: String) {
-        GEMMA("<|turn>system\n", "<turn|>\n<|turn>user\n", "<turn|>\n<|turn>model\n"),
-        // The empty thoughts make the model answer at once
-        QWEN(CHATML_SYSTEM, CHATML_USER, "$CHATML_ANSWER<think>\n\n</think>\n\n"),
-        LFM(CHATML_SYSTEM, CHATML_USER, "$CHATML_ANSWER<think></think>")
+        GEMMA("<|turn>system\n", "<turn|>\n<|turn>user\n", "<turn|>\n<|turn>model\n")
     }
 
     fun before(instructions: String) = format.system + instructions + format.user
     fun after() = format.answer
 
     companion object {
-        private const val CHATML_SYSTEM = "<|im_start|>system\n"
-        private const val CHATML_USER = "<|im_end|>\n<|im_start|>user\n"
-        private const val CHATML_ANSWER = "<|im_end|>\n<|im_start|>assistant\n"
-
         /** In the order in which the settings show them. */
         val all = listOf(
             SummaryModel(
@@ -57,7 +52,7 @@ internal class SummaryModel(
                 "gemma-4-E2B-it.litertlm",
                 "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
                 megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
-                findsJokesIn = 15
+                findsJokesIn = 15, mistakesYou = true
             ),
             SummaryModel(
                 "gemma-4-e4b", "Gemma 4 E4B",
@@ -72,37 +67,17 @@ internal class SummaryModel(
                 "gemma-4-E2B-it-Q4_K_M.gguf",
                 "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
                 megabytes = 3110, minimumMemoryGb = 8, Format.GEMMA,
-                findsJokesIn = 15
-            ),
-            SummaryModel(
-                "qwen3.5-4b", "Qwen3.5 4B",
-                "unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523",
-                "Qwen3.5-4B-Q4_K_M.gguf",
-                "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
-                megabytes = 2750, minimumMemoryGb = 8, Format.QWEN,
-                findsJokesIn = 15
-            ),
-            SummaryModel(
-                "qwen3.5-2b", "Qwen3.5 2B",
-                "unsloth/Qwen3.5-2B-GGUF", "802854bfd388ed92748de119df31327962811548",
-                "Qwen3.5-2B-Q4_K_M.gguf",
-                "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
-                megabytes = 1280, minimumMemoryGb = 6, Format.QWEN
-            ),
-            SummaryModel(
-                "qwen3.5-0.8b", "Qwen3.5 0.8B",
-                "unsloth/Qwen3.5-0.8B-GGUF", "ed4bdcdbcce9f095bb49e8759176c64e45fa294b",
-                "Qwen3.5-0.8B-Q4_K_M.gguf",
-                "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
-                megabytes = 533, minimumMemoryGb = 4, Format.QWEN
-            ),
-            SummaryModel(
-                "lfm3-1.7b", "LFM3 1.7B",
-                "LiquidAI/LFM3-1.7B-GGUF", "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf",
-                "LFM3-1.7B-Q4_K_M.gguf",
-                "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
-                megabytes = 1100, minimumMemoryGb = 6, Format.LFM
+                findsJokesIn = 15, mistakesYou = true
             )
+        )
+
+        /** The files of the models that are no longer offered, and their SHA-256: they are deleted if they are there. */
+        val removed = mapOf(
+            "LFM2.5-8B-A1B-Q4_K_M.gguf" to "4923ec14f06b968b74d663e5949867d2d9c3bf13a20b8be1a9f9af39989b2bb0",
+            "LFM3-1.7B-Q4_K_M.gguf" to "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+            "Qwen3.5-4B-Q4_K_M.gguf" to "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+            "Qwen3.5-2B-Q4_K_M.gguf" to "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+            "Qwen3.5-0.8B-Q4_K_M.gguf" to "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
         )
 
         private const val PREF_ENABLED = "summary_enabled"
