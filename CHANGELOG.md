@@ -1,3 +1,9 @@
+## [1.11.0-dev.31](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.30...v1.11.0-dev.31) (2027-01-02)
+
+### ✨ New Features
+
+* **WhatsPosed:** Keep only Gemma 4 for the summaries, and make E2B better on chats ([#46](https://github.com/tiaxter/morphe-patches/issues/46)) ([754ea4a](https://github.com/tiaxter/morphe-patches/commit/754ea4aafb2de65ac7f021609c2e3b2684b03784))
+
 ## [1.11.0-dev.30](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.29...v1.11.0-dev.30) (2027-01-01)
 
 ### ✨ New Features
