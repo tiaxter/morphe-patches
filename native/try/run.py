@@ -17,8 +17,12 @@ C.update(
  nonna=[(M,'Nonna è caduta ma sta bene, solo un livido'),(Z,'Oddio'),(Z,'Vi serve qualcosa?'),(M,'Se passi prendi le sue medicine in farmacia, sono già pagate'),(Z,'Vado alle 18'),(M,'Lei dice che è stata una mossa di danza'),(Z,'Ahah la solita')],
  regalo=[(G,'Regalo per Marta: borsa o auricolari?'),(D,'Un cavallo'),(G,'Dario...'),(S,"Auricolari, la borsa ce l'ha già"),(D,'Ok auricolari, ma il cavallo resta la mia prima scelta'),(G,'Costano 80 euro, siamo in 4 quindi 20 a testa'),(S,'Ti mando i soldi stasera'),(D,'Io pago in carote'),(G,'Festa sabato alle 19 da lei, non ditele niente!')],
  voli=[(S,'Ho trovato i voli per Lisbona a 89 euro 😍'),(G,'Wow, che date?'),(S,'Dal 12 al 16 marzo'),(D,'Io il 12 lavoro, posso dal 13'),(S,'Dal 13 costano 120'),(G,'Per me va bene uguale'),(S,'Allora prenoto dal 13 entro domani, confermate?')])
+C.update(
+ pizza=[(S,'Stasera pizza o sushi?'),(D,'Io mangio solo aria e sogni'),(Z,'Pizza'),(S,'Chi passa a prenderla alle 20?'),(D,'Mando il mio maggiordomo, lo vedi?'),(Z,'Vado io'),(S,'Mandatemi i gusti entro le 18')],
+ scuola=[(A,'Domani i bambini escono alle 12.30 per lo sciopero'),(S,"Grazie! La mensa c'è?"),(A,'No, niente mensa'),(A,'Serve anche la firma sul modulo della gita, e 15 euro da dare alla maestra entro lunedì'),(D,'15 euro? Vanno sulla luna?'),(A,'Ahah no, a Parma, al museo'),(S,'Io lunedì non ci sono, qualcuno li porta anche per me?'),(D,'Li porto io')],
+ scala=[(D,'Ti serve ancora la scala?','Mi puoi prestare la scala sabato?'),(D,'Sabato la usa mio fratello, te la porto domenica mattina'),(D,'Però mi devi una birra 🍺')])
 # (surely jokes, surely serious)
-T=dict(scherzi=({4,10},{1,2,3}),richiesta=({7},{1,2,4,5,6,8,9,10,11,12}),risposta=(set(),{1,2,3}),sololol=({1,2,3},set()),serio=(set(),{1,2,3,4,5}),calcetto=({4,5,7},{1,3,6,8}),gatto=({2,3},{4,5,6}),idraulico=({2,4},{1,5}),uff=({2,4,7},{1,5,6,8}),nonna=({6},{1,3,4,5}),regalo=({2,8},{1,4,5,6,7,9}),voli=(set(),{1,2,3,4,5,6,7}))
+T=dict(scherzi=({4,10},{1,2,3}),richiesta=({7},{1,2,4,5,6,8,9,10,11,12}),risposta=(set(),{1,2,3}),sololol=({1,2,3},set()),serio=(set(),{1,2,3,4,5}),calcetto=({4,5,7},{1,3,6,8}),gatto=({2,3},{4,5,6}),idraulico=({2,4},{1,5}),uff=({2,4,7},{1,5,6,8}),nonna=({6},{1,3,4,5}),regalo=({2,8},{1,4,5,6,7,9}),voli=(set(),{1,2,3,4,5,6,7}),pizza=({2,5},{1,3,4,6,7}),scuola=({5},{1,2,3,4,6,7,8}),scala=(set(),{1,2}))
 def shift(*names):
     out=[]
     for n in names:
@@ -70,20 +74,13 @@ def summary(u,topics,s):
     if topics: return ask(prompt(CHAT,f'{u}\n\n---\nWrite the line "Topics:" with all the different things they talk about, in two words each, separated by commas. Then write the line "Summary:" and below it what the reader missed in the messages above, in Italian. Length: one short line for each topic and not for each message. Do not leave out a topic. Start each line with "- ".','Topics:'),s,400)[0].split('Summary:')[-1].strip()
     return ask(prompt(CHAT,f'{u}\n\n---\nWrite in Italian what the reader missed in the messages above. Length: {L} Write only the summary.'),s,400)[0]
 say=lambda *a: print(*a,'\n',flush=True)
-if part=='jokes':
-    for h,how in (('each',PICK),('kinds',KINDS)):
-        miss=wrong=0; out=[]
-        for n,c in C.items():
-            for s in (42,7,1) if len(c)<20 else (42,):
-                f=find(how,c,s); j,k=T[n]; miss+=len(j-f); wrong+=len(f&k); out.append(f'{n}{s}: -{sorted(j-f)} +{sorted(f&k)}')
-        say(f'## {h} missed {miss} wrong {wrong}\n'+'\n'.join(out))
-if part=='chats':
-    for n,c in C.items():
-        for s in (42,7):
-            if n!='sololol': say(f'## {n} ideal {s}\n'+summary(text(c,T[n][0]),0,s))
-            if len(c)>20: say(f'## {n} topics {s}\n'+summary(text(c,T[n][0]),1,s))
-        say(f'## {n} direct\n'+summary(text(c,set()),0,42))
-if part=='voices':
-    for n,(u,op) in P['voices'].items():
-        for s in (42,7): say(f'## {n} {s}\n{op}',ask(prompt(P['voice'],u,op),s,600)[0])
+SURE=re.compile(r'\?|\d[.:]\d\d|[€$£]|\b(euro|eur|alle|all[’\']|at)\s*\d|\d\s*(€|euro)',re.I)
+if part=='all': CHAT=CHAT.replace('- Say who asks','- A request or a question to nobody in particular is for everyone, the reader too: say that the person asks "you", and not only who answered.\n- Say who asks'); assert 'nobody in particular' in CHAT
+for n,c in C.items():
+    for s in (42,7):
+        f={x for x in find(PICK,c,s) if x<=len(c) and not SURE.search(c[x-1][1])}; j,k=T[n]
+        u=text(c,f)
+        if not u: a=ask(prompt(FUN,merged(whole(c))),s)[0]
+        else: a=summary(u,'e4b' in name and len(u.split())>=150,s)
+        say(f'## {n} {s} -{sorted(j-f)} +{sorted(f&k)}\n{a}')
 p.kill()
