@@ -1,3 +1,9 @@
+## [1.11.0-dev.34](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.33...v1.11.0-dev.34) (2027-01-02)
+
+### ✨ New Features
+
+* **WhatsPosed:** Transcribe with Cohere Nano and GigaAM v2 on the device ([#49](https://github.com/tiaxter/morphe-patches/issues/49)) ([98830e7](https://github.com/tiaxter/morphe-patches/commit/98830e7b0d5b2c75ecbf93990f1685acb5c7a9bd))
+
 ## [1.11.0-dev.33](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.32...v1.11.0-dev.33) (2027-01-02)
 
 ### ✨ New Features
