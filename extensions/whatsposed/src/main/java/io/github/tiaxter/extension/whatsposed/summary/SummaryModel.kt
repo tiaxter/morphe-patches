@@ -23,7 +23,9 @@ internal class SummaryModel(
     /** It leaves out fewer things in a long chat if it names them first. The others leave out more. */
     val namesTopics: Boolean = false,
     /** In a group it takes the "you" in a message for the reader, if it is not told that it is someone else. */
-    val mistakesYou: Boolean = false
+    val mistakesYou: Boolean = false,
+    /** The SHA-256 of an older file with the same name, which is removed when this one is downloaded. */
+    val replaced: String? = null
 ) {
     val url = "https://huggingface.co/$repository/resolve/$commit/$file?download=true"
 
@@ -40,19 +42,21 @@ internal class SummaryModel(
         val all = listOf(
             SummaryModel(
                 "gemma-4-e4b-gpu", "Gemma 4 E4B (GPU)",
-                "litert-community/gemma-4-E4B-it-litert-lm", "f254b5ba6e36f7d89cc7892e268e9877bc20f0a0",
+                "litert-community/gemma-4-E4B-it-litert-lm", "b36a48015f01c40eb6f973fc4dd3b7e67d1f734e",
                 "gemma-4-E4B-it.litertlm",
-                "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
-                megabytes = 3660, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true,
-                findsJokesIn = 100, namesTopics = true
+                "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+                megabytes = 3490, minimumMemoryGb = 12, Format.GEMMA, usesGpu = true,
+                findsJokesIn = 100, namesTopics = true,
+                replaced = "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0"
             ),
             SummaryModel(
                 "gemma-4-e2b-gpu", "Gemma 4 E2B (GPU)",
-                "litert-community/gemma-4-E2B-it-litert-lm", "2d74ac41a33d7da82f39f7d5720a04c68514a103",
+                "litert-community/gemma-4-E2B-it-litert-lm", "c6a1202a829ddd234650c1adaebfa7215c935c8b",
                 "gemma-4-E2B-it.litertlm",
-                "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
-                megabytes = 2590, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
-                findsJokesIn = 15, mistakesYou = true
+                "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+                megabytes = 2490, minimumMemoryGb = 8, Format.GEMMA, usesGpu = true,
+                findsJokesIn = 15, mistakesYou = true,
+                replaced = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
             ),
             SummaryModel(
                 "gemma-4-e4b", "Gemma 4 E4B",
