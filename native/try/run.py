@@ -21,8 +21,11 @@ C.update(
  pizza=[(S,'Stasera pizza o sushi?'),(D,'Io mangio solo aria e sogni'),(Z,'Pizza'),(S,'Chi passa a prenderla alle 20?'),(D,'Mando il mio maggiordomo, lo vedi?'),(Z,'Vado io'),(S,'Mandatemi i gusti entro le 18')],
  scuola=[(A,'Domani i bambini escono alle 12.30 per lo sciopero'),(S,"Grazie! La mensa c'è?"),(A,'No, niente mensa'),(A,'Serve anche la firma sul modulo della gita, e 15 euro da dare alla maestra entro lunedì'),(D,'15 euro? Vanno sulla luna?'),(A,'Ahah no, a Parma, al museo'),(S,'Io lunedì non ci sono, qualcuno li porta anche per me?'),(D,'Li porto io')],
  scala=[(D,'Ti serve ancora la scala?','Mi puoi prestare la scala sabato?'),(D,'Sabato la usa mio fratello, te la porto domenica mattina'),(D,'Però mi devi una birra 🍺')])
+C.update(
+ passaggio=[(G,'Qualcuno passa dal centro domani?'),(Z,'Io alle 18, ti serve qualcosa?'),(G,'Sì, mi ritiri un pacco alle poste?'),(Z,'Ok, mandami il codice'),(G,'Grazie, ti offro un gelato')],
+ capo=[(D,'Ciao, domani puoi arrivare alle 8 invece che alle 9?'),(D,'Arriva il fornitore e io sono bloccato a Milano'),(D,'Le chiavi te le lascio dal portiere'),(D,'Ah, porta anche il contratto firmato')])
 # (surely jokes, surely serious)
-T=dict(scherzi=({4,10},{1,2,3}),richiesta=({7},{1,2,4,5,6,8,9,10,11,12}),risposta=(set(),{1,2,3}),sololol=({1,2,3},set()),serio=(set(),{1,2,3,4,5}),calcetto=({4,5,7},{1,3,6,8}),gatto=({2,3},{4,5,6}),idraulico=({2,4},{1,5}),uff=({2,4,7},{1,5,6,8}),nonna=({6},{1,3,4,5}),regalo=({2,8},{1,4,5,6,7,9}),voli=(set(),{1,2,3,4,5,6,7}),pizza=({2,5},{1,3,4,6,7}),scuola=({5},{1,2,3,4,6,7,8}),scala=(set(),{1,2}))
+T=dict(scherzi=({4,10},{1,2,3}),richiesta=({7},{1,2,4,5,6,8,9,10,11,12}),risposta=(set(),{1,2,3}),sololol=({1,2,3},set()),serio=(set(),{1,2,3,4,5}),calcetto=({4,5,7},{1,3,6,8}),gatto=({2,3},{4,5,6}),idraulico=({2,4},{1,5}),uff=({2,4,7},{1,5,6,8}),nonna=({6},{1,3,4,5}),regalo=({2,8},{1,4,5,6,7,9}),voli=(set(),{1,2,3,4,5,6,7}),pizza=({2,5},{1,3,4,6,7}),scuola=({5},{1,2,3,4,6,7,8}),scala=(set(),{1,2}),passaggio=(set(),{1,2,3,4}),capo=(set(),{1,2,3,4}))
 def shift(*names):
     out=[]
     for n in names:
@@ -52,7 +55,7 @@ def merged(msgs):
     return '\n'.join(o[1] for o in out)
 def whole(c): return [(m[0],m[1],c[m[2]-1] if isinstance(m[2],int) else m[2]) if len(m)>2 else m for m in c]
 def length(t):
-    w=len(t.split()); return 'one sentence, or two if needed.' if w<40 else 'one to three sentences, without a list.' if w<150 else 'three to six lines, one for each topic and not for each message. Start each line with "- ".'
+    w=len(t.split()); return 'one sentence, or two if needed.' if w<40 else 'one to three sentences, without a list.' if w<100 else 'three to six lines, one for each topic and not for each message. Start each line with "- ".'
 p=subprocess.Popen(['build/bin/llama-server','-m',model,'-c','8192','-t','4','--port','8099','-np','1'],stdout=open('log','w'),stderr=subprocess.STDOUT)
 for _ in range(300):
     try: urllib.request.urlopen('http://127.0.0.1:8099/health'); break
@@ -71,16 +74,18 @@ def find(how,c,s): return {int(x) for x in re.findall(r'(\d+)\W* joke',ask(promp
 def text(c,bad): return merged([m for n,m in enumerate(whole(c),1) if n not in bad and re.search(r'\w',re.sub(r'(?i)\b(a*(ha)+h?|ah)\b','',m[1]))])
 def summary(u,topics,s):
     L=length(u)
+    if part=='you':
+        one=len({l.split(':')[0].split(' (')[0] for l in u.split('\n')}-{'Reader'})<2
+        L+=' In these messages "you" is '+('the reader.' if one else 'mostly the one who wrote just before, and not the reader: write their name.')
     if topics: return ask(prompt(CHAT,f'{u}\n\n---\nWrite the line "Topics:" with all the different things they talk about, in two words each, separated by commas. Then write the line "Summary:" and below it what the reader missed in the messages above, in Italian. Length: one short line for each topic and not for each message. Do not leave out a topic. Start each line with "- ".','Topics:'),s,400)[0].split('Summary:')[-1].strip()
     return ask(prompt(CHAT,f'{u}\n\n---\nWrite in Italian what the reader missed in the messages above. Length: {L} Write only the summary.'),s,400)[0]
 say=lambda *a: print(*a,'\n',flush=True)
 SURE=re.compile(r'\?|\d[.:]\d\d|[€$£]|\b(euro|eur|alle|all[’\']|at)\s*\d|\d\s*(€|euro)',re.I)
-if part=='all': CHAT=CHAT.replace('- Say who asks','- A request or a question to nobody in particular is for everyone, the reader too: say that the person asks "you", and not only who answered.\n- Say who asks'); assert 'nobody in particular' in CHAT
 for n,c in C.items():
     for s in (42,7):
         f={x for x in find(PICK,c,s) if x<=len(c) and not SURE.search(c[x-1][1])}; j,k=T[n]
         u=text(c,f)
         if not u: a=ask(prompt(FUN,merged(whole(c))),s)[0]
-        else: a=summary(u,'e4b' in name and len(u.split())>=150,s)
+        else: a=summary(u,'e4b' in name and len(u.split())>=100,s)
         say(f'## {n} {s} -{sorted(j-f)} +{sorted(f&k)}\n{a}')
 p.kill()

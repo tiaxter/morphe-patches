@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [now, all]
+        part: [now, you]
         id: [gemma-4-e2b, gemma-4-e4b, qwen3.5-4b]
         include:
           - {id: gemma-4-e2b, url: unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf}
