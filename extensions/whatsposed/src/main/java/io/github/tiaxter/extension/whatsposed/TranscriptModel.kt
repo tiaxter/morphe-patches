@@ -1,7 +1,7 @@
 package io.github.tiaxter.extension.whatsposed
 
 import android.content.SharedPreferences
-import io.github.tiaxter.extension.whatsposed.parakeet.Parakeet
+import io.github.tiaxter.extension.whatsposed.speech.SpeechModel
 import org.json.JSONObject
 
 /**
@@ -14,11 +14,10 @@ internal object TranscriptModel {
     private const val SEPARATOR = "\n\n— "
 
     const val TINYASR = "tinyasr"
-    const val PARAKEET = "Parakeet"
     const val GROQ = "Whisper (Groq)"
     private const val ASSEMBLY_AI = "AssemblyAI"
 
-    private val lines = listOf(TINYASR, PARAKEET, GROQ, ASSEMBLY_AI).map { SEPARATOR + it }
+    private val lines = (SpeechModel.entries.map { it.title } + listOf(TINYASR, GROQ, ASSEMBLY_AI)).map { SEPARATOR + it }
 
     /** Adds the line to the "text" of [result]. The words have their place before it. */
     fun add(result: JSONObject, model: String, preferences: SharedPreferences): JSONObject {
@@ -32,16 +31,20 @@ internal object TranscriptModel {
     fun nameOf(provider: String?) = when (provider) {
         "groq" -> GROQ
         TinyAsrPatch.PROVIDER -> TINYASR
-        Parakeet.PROVIDER -> PARAKEET
-        else -> ASSEMBLY_AI
+        else -> SpeechModel.of(provider)?.title ?: ASSEMBLY_AI
     }
 
     /**
      * The words with a lower confidence are uncertain. With synthetic Italian voices, clean and with noise, 6-7 out
-     * of 10 of those of Parakeet and 4-7 out of 10 of those of tinyasr were wrong. Not measured for AssemblyAI. Groq has no
+     * of 10 of those of Parakeet and 4-7 out of 10 of those of tinyasr were wrong. With real ones in noise, 5 out of 10
+     * of Cohere and 6 out of 10 of GigaAM, which is less sure of everything. Not measured for AssemblyAI. Groq has no
      * confidence.
      */
-    fun sureFrom(model: String) = if (model == PARAKEET) 0.7 else 0.5
+    fun sureFrom(model: String) = when (model) {
+        SpeechModel.PARAKEET.title -> 0.7
+        SpeechModel.COHERE.title -> 0.6
+        else -> 0.5
+    }
 
     /** The name at the end of [transcript], if it is there. */
     fun find(transcript: String): String? = lines.firstOrNull(transcript::endsWith)?.removePrefix(SEPARATOR)

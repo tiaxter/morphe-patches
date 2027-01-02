@@ -1,4 +1,4 @@
-package io.github.tiaxter.extension.whatsposed.parakeet
+package io.github.tiaxter.extension.whatsposed.speech
 
 /** JNI bridge to Parakeet and sherpa-onnx (native/parakeet). One call at a time for each handle. */
 internal object ParakeetNative {
@@ -15,9 +15,8 @@ internal object ParakeetNative {
     external fun free(handle: Long)
 
     /**
-     * Transcribes the beginning of [audio], where there must be 30 seconds unless it is the end. Returns lines in UTF-8:
-     * how many samples were used, and then the start, the end, the probability and the text of each word. The times are in
-     * seconds, from [offset].
+     * Returns a line in UTF-8 for each word of the first [size] samples of [audio]: the start and the end in seconds, the
+     * probability and the text.
      */
-    external fun transcribe(handle: Long, audio: FloatArray, size: Int, offset: Float): ByteArray
+    external fun transcribe(handle: Long, audio: FloatArray, size: Int): ByteArray
 }

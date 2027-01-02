@@ -6,7 +6,7 @@
     <string name="live_transcription_listening">Listening…</string>
     <string name="live_transcription_send">Send</string>
     <string name="live_transcription_sending">Sending…</string>
-    <string name="live_transcription_checking">Checking the text with Parakeet…</string>
+    <string name="live_transcription_checking">Checking the text with %1$s…</string>
     <string name="live_transcription_language">Transcription language</string>
     <string name="live_transcription_lock_first">Slide up to lock the recording first, then tap Send</string>
     <string name="live_transcription_empty">There is no text to send yet</string>

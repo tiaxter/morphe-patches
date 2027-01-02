@@ -93,13 +93,48 @@ voice messages, these are the wrong words:
 
 | Part | Role |
 | --- | --- |
-| `Parakeet` | When it can be used, called by `TinyAsrPatch` |
-| `ParakeetClient`, `ParakeetService` | The model runs in a process of its own of the WhatsPosed app. WhatsApp decodes the audio and sends it |
-| `ParakeetFiles` | Downloads and checks the model |
-| `native/parakeet` | The bridge to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which runs the model with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) |
+| `LocalSpeech` | When it can be used, called by `TinyAsrPatch` |
+| `SpeechModel` | The files and the languages of each model |
+| `SpeechClient`, `SpeechService` | The model runs in a process of its own of the WhatsPosed app. WhatsApp decodes the audio and sends it |
+| `SpeechFiles` | Downloads and checks the model |
+| `ParakeetEngine`, `native/parakeet` | The bridge to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which runs the model with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) |
 
 The libraries are not in git. Run `native/build-parakeet.sh` before building the patches; the release workflow does it.
 The model is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted by the authors of sherpa-onnx.
+
+## WhatsPosed: Cohere and GigaAM transcription
+
+Adds two more transcription providers that work on the device, next to Parakeet and with its rules: the model is downloaded
+over Wi-Fi after choosing it, deleted after choosing another one, and tinyasr transcribes when it cannot be used.
+
+- [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (Apache 2.0): 490 MB, and about
+  1.5 GB of memory. Arabic, simplified Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish,
+  Portuguese, Spanish and Vietnamese.
+- [GigaAM Multilingual v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2) (MIT): 800 MB, and about 1.7 GB of memory.
+  Dutch, English, French, German, Italian, Polish, Portuguese, Romanian, Russian, Spanish and 11 languages of Eastern
+  Europe and Central Asia. It sometimes writes nothing for a short message: tinyasr transcribes it then.
+
+The same 60 Italian sentences of FLEURS, and 60 of each of two sets of spontaneous speech
+([MInDS-14](https://huggingface.co/datasets/PolyAI/minds14) and [mTEDx](https://huggingface.co/datasets/deepdml/mtedx)),
+whose references have mistakes too:
+
+| Wrong words | Cohere Nano | GigaAM v2 | Parakeet |
+| --- | --- | --- | --- |
+| Clean | 1.3% | 1.3% | 2.2% |
+| Faster, with noise | 3.2% | 3.2% | 5.4% |
+| Joined into long messages | 1.7% | 1.7% | 2.2% |
+| Phone calls | 9.0% | 9.7% | 10.5% |
+| Talks | 16.6% | 15.9% | 16.5% |
+
+In silence and in some noises Cohere writes sentences that nobody said. It is not sure of them, so they are left out.
+
+| Part | Role |
+| --- | --- |
+| `CohereEngine`, `GigaamEngine` | Turn the tokens of the models into words |
+| `CohereAlignment` | Finds when each word was said. A port from [onnx-asr](https://github.com/istupakov/onnx-asr) (MIT) |
+| `native/onnx-asr` | Runs the models with the ONNX Runtime of Parakeet, like onnx-asr, whose author converted them |
+
+The rest is the one of Parakeet, so the patch brings that one too. `native/build-parakeet.sh` also builds its library.
 
 ## WhatsPosed: live transcription while recording
 
@@ -116,7 +151,8 @@ uses the transcription provider selected in WhatsPosed, and needs the "tinyasr t
   languages chosen in the settings and the others of the same models.
 - tinyasr writes word by word. Groq and AssemblyAI only take whole files, so their text comes a sentence at a time, and
   the audio is sent to them while recording, even if it is then discarded.
-- If Parakeet is the provider and its model was already downloaded, it transcribes the recording again when it is paused and
+- If Parakeet, Cohere Nano or GigaAM is the provider and its model was already downloaded, it transcribes the recording
+  again when it is paused and
   before the text is sent. The text is replaced, unless the user edited it. If it takes too long (8 seconds and a fifth of
   the recording), the text of tinyasr is sent.
 - It can be turned off in the WhatsPosed settings, with the other ones of the transcription.
@@ -129,7 +165,7 @@ How it works, in `extensions/whatsposed/.../live/`:
 | `MicrophoneCapture` | Nothing: a second `AudioRecord`, because WhatsApp records with native code |
 | `TranscriptWindow` | The ids of the recording bar of WhatsApp, such as `voice_note_cancel_btn_v2` |
 | `WhatsPosedBridge` | Classes of WhatsPosed, by reflection; the patch checks that they exist |
-| `SecondPass` | `ParakeetClient` |
+| `SecondPass` | `SpeechClient` |
 | `TinyAsrLive` | `native/live_jni.cpp`, built into `libtinyasr_jni.so` by `native/build.sh` |
 
 The names of WhatsApp were checked in version 2.27.1.71. Errors are in the log with the tag `LiveTranscription`.
@@ -162,7 +198,7 @@ Errors are in the log with the tag `VoiceReplay`.
 The words in the transcript of a voice message that may be wrong have a wavy grey underline. They do nothing else: a tap on
 them works as on the rest of the transcript. It can be turned off with the other transcription settings of WhatsPosed.
 
-- It works with tinyasr, Parakeet and AssemblyAI, which tell how sure they are of each word. Groq does not.
+- It works with the models on the device and AssemblyAI, which tell how sure they are of each word. Groq does not.
 - Only for the messages transcribed after adding the patch.
 - An engine can be sure of a wrong word, and unsure of a right one. These are the words of 40 Italian sentences read by
   two synthetic voices, compressed like voice messages. Real voices can be different, and AssemblyAI was not measured.

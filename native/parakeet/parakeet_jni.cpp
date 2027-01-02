@@ -6,7 +6,7 @@
 #include "parakeet.h"
 
 #define PARAKEET_JNI(type, name) extern "C" JNIEXPORT type JNICALL \
-    Java_io_github_tiaxter_extension_whatsposed_parakeet_ParakeetNative_##name
+    Java_io_github_tiaxter_extension_whatsposed_speech_ParakeetNative_##name
 
 namespace {
 
@@ -32,24 +32,19 @@ PARAKEET_JNI(void, free)(JNIEnv *, jobject, jlong handle) {
     delete reinterpret_cast<parakeet::Recognizer *>(handle);
 }
 
-// The first line is how many samples were used. Then there is a line for each word: start, end, probability and text, in
+// A line for each word: start, end, probability and text, in UTF-8. Bytes and not a String: NewStringUTF takes modified
 // UTF-8.
-// Bytes and not a String: NewStringUTF takes modified UTF-8.
-PARAKEET_JNI(jbyteArray, transcribe)(JNIEnv *env, jobject, jlong handle, jfloatArray audio, jint size, jfloat offset) {
+PARAKEET_JNI(jbyteArray, transcribe)(JNIEnv *env, jobject, jlong handle, jfloatArray audio, jint size) {
     try {
         if (size < 0 || size > env->GetArrayLength(audio)) throw std::runtime_error("Invalid length");
         std::vector<float> samples(size);
         env->GetFloatArrayRegion(audio, 0, size, samples.data());
-        std::vector<parakeet::Word> words;
-        const size_t used = reinterpret_cast<parakeet::Recognizer *>(handle)
-            ->transcribe(samples.data(), samples.size(), offset, words);
-
-        std::string lines = std::to_string(used);
-        for (const auto &word : words) {
+        std::string lines;
+        for (const auto &word : reinterpret_cast<parakeet::Recognizer *>(handle)
+                 ->transcribe(samples.data(), samples.size())) {
             char numbers[64];
-            snprintf(numbers, sizeof numbers, "\n%.2f %.2f %.3f ", word.start, word.end,
-                     std::exp(word.logProbability));
-            lines += numbers + word.text;
+            snprintf(numbers, sizeof numbers, "%.2f %.2f %.3f ", word.start, word.end, std::exp(word.logProbability));
+            lines += numbers + word.text + '\n';
         }
         jbyteArray result = env->NewByteArray(static_cast<jsize>(lines.size()));
         if (result) {
