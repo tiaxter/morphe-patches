@@ -178,16 +178,34 @@ class SummaryService : Service() {
                 }
             }
         }
-        val answer = try {
-            engine.summarize(
+        fun ask(more: String, onText: (String) -> Unit): String? {
+            val answer = engine.summarize(
                 instructions(request, model), text,
-                reminder + model.after() + opening, onText
-            )
+                reminder + more + model.after() + opening, onText
+            ) ?: return null
+            return SummaryPrompt.clean(opening + answer).takeIf { it != opening }.orEmpty()
+        }
+        var summary = try {
+            ask("", onText)
         } catch (e: SummaryEngine.TextTooLong) {
             throw Failure("summary_too_long", e.message)
         } ?: return
-        val summary = SummaryPrompt.clean(opening + answer)
-        if (summary.isEmpty() || summary == opening) throw Failure("summary_failed", "Empty summary")
+        if (summary.isEmpty()) throw Failure("summary_failed", "Empty summary")
+        // The answer about the jokes has numbers of its own, and a joke has no facts
+        if (kind(request) != SummaryProtocol.KIND_JOKES && kind(request) != SummaryProtocol.KIND_FUN) {
+            val check = FactCheck(text, language)
+            val unknown = check.unknown(summary)
+            if (unknown.isNotEmpty()) {
+                // The first one stays on the screen meanwhile
+                val second = try {
+                    ask(SummaryPrompt.correction(unknown.map(summary::substring))) {} ?: return
+                } catch (_: SummaryEngine.TextTooLong) {
+                    ""
+                }
+                if (second.isNotEmpty() && check.unknown(second).size < unknown.size) summary = second
+                summary = check.mark(summary)
+            }
+        }
         send(request, SummaryProtocol.DONE) {
             putString(SummaryProtocol.TEXT, summary)
             putBoolean(SummaryProtocol.IS_ON_GPU, engine.isOnGpu)
