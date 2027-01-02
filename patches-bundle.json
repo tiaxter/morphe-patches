@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T03:24:13",
-  "description": "## [1.11.0-dev.32](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.31...v1.11.0-dev.32) (2027-01-02)\n\n### ✨ New Features\n\n* **WhatsPosed:** Use the newer files of Gemma 4 for the GPU ([#47](https://github.com/tiaxter/morphe-patches/issues/47)) ([a7061c3](https://github.com/tiaxter/morphe-patches/commit/a7061c37d6c576162d0c2ce50218c45f7f8e7cff))",
-  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.32/patches-1.11.0-dev.32.mpp",
+  "created_at": "2027-01-02T03:57:03",
+  "description": "## [1.11.0-dev.33](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.32...v1.11.0-dev.33) (2027-01-02)\n\n### ✨ New Features\n\n* **WhatsPosed:** Check the numbers, times and names of the summaries ([#48](https://github.com/tiaxter/morphe-patches/issues/48)) ([9500073](https://github.com/tiaxter/morphe-patches/commit/9500073e6449b6d69d3d00d407fd3a04e92a77e2))",
+  "download_url": "https://github.com/tiaxter/morphe-patches/releases/download/v1.11.0-dev.33/patches-1.11.0-dev.33.mpp",
   "signature_download_url": "",
-  "version": "1.11.0-dev.32"
+  "version": "1.11.0-dev.33"
 }
