@@ -95,7 +95,11 @@ internal class ModelFiles(private val context: Context) {
         return true
     }
 
-    fun remove(model: SummaryModel) = remove(model.file, model.sha256)
+    fun remove(model: SummaryModel) {
+        listOfNotNull(model.replaced, model.sha256).forEach { remove(model.file, it) }
+        // What LiteRT-LM compiled from the file
+        context.cacheDir.listFiles { file -> file.name.startsWith(model.file) }?.forEach { it.deleteRecursively() }
+    }
 
     private fun remove(name: String, sha256: String) {
         val id = state.getLong(downloadKey(sha256), -1)
@@ -105,10 +109,12 @@ internal class ModelFiles(private val context: Context) {
     }
 
     /** Only one model is kept, because they are large. */
-    fun removeAllExcept(kept: SummaryModel?) =
-        (SummaryModel.all.filter { it.id != kept?.id }.associate { it.file to it.sha256 } + SummaryModel.removed)
+    fun removeAllExcept(kept: SummaryModel?) {
+        SummaryModel.all.filter { it.id != kept?.id && (isDownloading(it) || file(it).exists()) }.forEach(::remove)
+        SummaryModel.removed
             .filter { (name, sha256) -> state.contains(downloadKey(sha256)) || File(directory(), name).exists() }
             .forEach { (name, sha256) -> remove(name, sha256) }
+    }
 
     private fun downloadKey(model: SummaryModel) = downloadKey(model.sha256)
     private fun downloadKey(sha256: String) = "download:$sha256"
