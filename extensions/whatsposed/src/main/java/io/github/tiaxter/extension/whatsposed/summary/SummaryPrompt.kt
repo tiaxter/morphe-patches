@@ -49,6 +49,11 @@ internal object SummaryPrompt {
         else -> voiceReminder(language, text, length, attempt)
     }
 
+    /** Comes after the [reminder], if the first summary has [unknown] numbers, times or names. See [FactCheck]. */
+    fun correction(unknown: List<String>) =
+        "\n\nA first try was wrong: it had ${unknown.distinct().joinToString { "\"$it\"" }}, which the text above never " +
+            "says. Look for the right one in the text and write that. If there is none, leave it out."
+
     private fun chatInstructions(language: String) =
         "You tell someone what they missed in a chat, as a friend who read it would do in a few words. The user gives " +
             "you the unread messages, from the oldest to the newest. Each line starts with who wrote it. More messages " +
