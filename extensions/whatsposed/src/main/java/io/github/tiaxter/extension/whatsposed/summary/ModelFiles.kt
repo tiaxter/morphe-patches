@@ -95,19 +95,25 @@ internal class ModelFiles(private val context: Context) {
         return true
     }
 
-    fun remove(model: SummaryModel) {
-        val id = state.getLong(downloadKey(model), -1)
+    fun remove(model: SummaryModel) = remove(model.file, model.sha256)
+
+    private fun remove(name: String, sha256: String) {
+        val id = state.getLong(downloadKey(sha256), -1)
         if (id >= 0) manager.remove(id)
-        file(model).delete()
-        state.edit().remove(downloadKey(model)).remove(verifiedKey(model)).commit()
+        File(directory(), name).delete()
+        state.edit().remove(downloadKey(sha256)).remove(verifiedKey(sha256)).commit()
     }
 
     /** Only one model is kept, because they are large. */
     fun removeAllExcept(kept: SummaryModel?) =
-        SummaryModel.all.filter { it.id != kept?.id && (isDownloading(it) || file(it).exists()) }.forEach(::remove)
+        (SummaryModel.all.filter { it.id != kept?.id }.associate { it.file to it.sha256 } + SummaryModel.removed)
+            .filter { (name, sha256) -> state.contains(downloadKey(sha256)) || File(directory(), name).exists() }
+            .forEach { (name, sha256) -> remove(name, sha256) }
 
-    private fun downloadKey(model: SummaryModel) = "download:${model.sha256}"
-    private fun verifiedKey(model: SummaryModel) = "verified:${model.sha256}"
+    private fun downloadKey(model: SummaryModel) = downloadKey(model.sha256)
+    private fun downloadKey(sha256: String) = "download:$sha256"
+    private fun verifiedKey(model: SummaryModel) = verifiedKey(model.sha256)
+    private fun verifiedKey(sha256: String) = "verified:$sha256"
 
     private companion object {
         private const val DIRECTORY = "summary"

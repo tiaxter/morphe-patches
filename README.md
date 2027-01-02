@@ -187,7 +187,7 @@ The summary appears in a window above the list. It uses the model chosen for the
 - The item is only there if one chat is selected. Chats marked as unread by hand have no number, so they are left out.
 - Only text is read for now, with the captions. The window tells how many voice messages and others were left out.
 - The model is first asked which messages are only jokes, and then summarizes the others: Gemma 4 E4B up to 100
-  messages, Gemma 4 E2B and Qwen3.5 4B up to 15. Otherwise it reads all of them at once, and can tell a joke as a fact.
+  messages, Gemma 4 E2B up to 15. Otherwise it reads all of them at once, and can tell a joke as a fact.
 - A message with a question, a time or an amount is never left out as a joke: small models take some of them for jokes.
 - If there is more text than the model can read at once, it is summarized in parts, and then the parts together.
 
@@ -345,5 +345,6 @@ works with every transcription provider and needs the "tinyasr transcription" pa
 `native/fetch-litert.sh` downloads its libraries.
 
 The libraries are not in git. Run `native/build-summary.sh` before building the patches; the release workflow does it.
-To add a model, add it to `SummaryModel.kt` and its `summary_model_…` description to the strings. To update llama.cpp, change the commit
+To add a model, add it to `SummaryModel.kt` and its `summary_model_…` description to the strings. To remove one, move its file to
+`removed` there, so that it is deleted from the phones. To update llama.cpp, change the commit
 in `native/build-summary.sh`.

@@ -16,10 +16,6 @@
     <string name="summary_model_gemma_4_e2b_gpu">Good quality, fast</string>
     <string name="summary_model_gemma_4_e4b">Best quality, slow</string>
     <string name="summary_model_gemma_4_e2b">Good quality</string>
-    <string name="summary_model_qwen3_5_4b">High quality</string>
-    <string name="summary_model_qwen3_5_2b">Balanced</string>
-    <string name="summary_model_qwen3_5_0_8b">Light, less accurate</string>
-    <string name="summary_model_lfm3_1_7b">Experimental</string>
     <string name="summary_length">Length of the summary</string>
     <string name="summary_length_sum">%s</string>
     <string name="summary_length_short">Short: only the main point</string>
