@@ -1,3 +1,9 @@
+## [1.11.0-dev.33](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.32...v1.11.0-dev.33) (2027-01-02)
+
+### ✨ New Features
+
+* **WhatsPosed:** Check the numbers, times and names of the summaries ([#48](https://github.com/tiaxter/morphe-patches/issues/48)) ([9500073](https://github.com/tiaxter/morphe-patches/commit/9500073e6449b6d69d3d00d407fd3a04e92a77e2))
+
 ## [1.11.0-dev.32](https://github.com/tiaxter/morphe-patches/compare/v1.11.0-dev.31...v1.11.0-dev.32) (2027-01-02)
 
 ### ✨ New Features
